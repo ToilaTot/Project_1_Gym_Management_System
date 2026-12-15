@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 
 #include "models.h"
 
@@ -34,3 +35,9 @@ std::string GenerateStaffID();
 // Tạo nhân viên và tài khoản STAFF (mật khẩu = staffID), trả staffID.
 // Tên chứa '|' hoặc xuống dòng: trả "" và không tạo gì.
 std::string AddStaff(const std::string& name);
+
+// Mọi khách đang có trong customers (khách đã xóa không còn), sắp theo customerID tăng dần.
+std::vector<Customer> GetAllCustomers();
+
+// Số ngày còn lại của thẻ so với hôm nay: dương = còn, 0 = hết hạn hôm nay, âm = đã hết hạn.
+int DaysLeft(const Customer& c);

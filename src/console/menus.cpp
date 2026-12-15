@@ -264,7 +264,7 @@ void ViewMyInfo(const string& customerID) {
     Customer* c = FindCustomer(customerID);
     if (!c) { cout << "Không tìm thấy thông tin.\n"; return; }
     PrintCustomer(*c);
-    int left = ConvertToDays(c->expiryDate) - ConvertToDays(today);
+    int left = DaysLeft(*c);
     if (left > 0) cout << "Thẻ còn " << left << " ngày.\n";
     else if (left == 0) cout << "Thẻ hết hạn hôm nay.\n";
     else cout << "Thẻ đã hết hạn " << -left << " ngày.\n";
@@ -307,7 +307,7 @@ void StaffMenu(const string& staffID) {
                 " 4. Tra cứu khách hàng\n 5. Đếm khách đăng ký từ ngày A đến B\n"
                 " 6. Thẻ sắp hết hạn\n 7. Duyệt yêu cầu gia hạn\n 8. Gia hạn trực tiếp\n"
                 " 9. Quản lý bài tập\n10. Gợi ý bài tập\n11. Thêm nhân viên\n"
-                "12. Đổi mật khẩu\n 0. Đăng xuất\n";
+                "12. Đổi mật khẩu\n13. Hiển thị toàn bộ khách hàng\n 0. Đăng xuất\n";
         switch (ReadInt("Chọn: ")) {
             case 0: return;
             case 1: DoAddCustomer(); break;
@@ -322,6 +322,7 @@ void StaffMenu(const string& staffID) {
             case 10: SuggestExercises(); break;
             case 11: DoAddStaff(); break;
             case 12: ChangePassword(staffID); break;
+            case 13: ListAllCustomers(); break;
             default: cout << "Lựa chọn không hợp lệ.\n";
         }
     }
@@ -368,4 +369,36 @@ void MainMenu() {
         SaveAll();
         cout << "Đã lưu dữ liệu.\n";
     }
+}
+
+namespace {
+// Đệm khoảng trắng bên phải theo số ký tự (không phải số byte), để tên có dấu UTF-8 vẫn thẳng cột.
+string Pad(const string& s, size_t width) {
+    size_t chars = 0;
+    for (unsigned char ch : s) if ((ch & 0xC0) != 0x80) chars++;
+    return chars >= width ? s : s + string(width - chars, ' ');
+}
+}  // namespace
+
+int ListAllCustomers() {
+    vector<Customer> all = GetAllCustomers();
+    if (all.empty()) {
+        cout << "Chưa có khách hàng nào\n";
+        return 0;
+    }
+    cout << Pad("Mã", 9) << Pad("Họ tên", 24) << Pad("SĐT", 12)
+         << Pad("Đăng ký", 12) << Pad("Hết hạn", 12) << "Trạng thái\n";
+    cout << string(80, '-') << "\n";
+    for (const Customer& c : all) {
+        int left = DaysLeft(c);
+        string status = left > 0 ? "còn " + to_string(left) + " ngày"
+                      : left == 0 ? "hết hạn hôm nay"
+                                  : "hết hạn " + to_string(-left) + " ngày";
+        cout << Pad(c.customerID, 9) << Pad(c.name, 24)
+             << Pad(c.phone.empty() ? "-" : c.phone, 12)
+             << Pad(c.registerDate, 12) << Pad(c.expiryDate, 12) << status << "\n";
+    }
+    cout << string(80, '-') << "\n";
+    cout << "Tổng: " << all.size() << " khách\n";
+    return (int)all.size();
 }

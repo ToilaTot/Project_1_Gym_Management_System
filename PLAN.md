@@ -136,6 +136,7 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 ## Điểm cần quyết định (1–2 đã quyết, 3–4 còn mở)
 
 1. **Đã quyết: thêm mục "Thêm nhân viên" vào `StaffMenu`** (thành 12 chức năng, gọi `AddStaff`; mật khẩu mặc định = staffID). `FUNCTIONS.md` đã cập nhật.
+   Sau A8 bổ sung thêm mục 13 "Hiển thị toàn bộ khách hàng" (`GetAllCustomers` trong core, `ListAllCustomers` trong console); `StaffMenu` thành 13 chức năng.
 2. **Đã quyết: không làm benchmark `unordered_map` so với mảng.** Đã bỏ ghi chú "Có đo so sánh với duyệt mảng" khỏi bảng mục 5 của `SPEC.md`; báo cáo không nhắc phép đo này.
 3. **Ngày B trước 1_1_2000** (`ConvertToDays` trả -1) hiện rơi vào thông báo "Ngày nhập vào không hợp lệ". Chấp nhận được; nếu muốn rõ hơn thì thêm thông báo riêng cho ngày kết thúc.
 4. **`today` chỉ gán lúc khởi động**, nên chương trình chạy qua nửa đêm vẫn dùng ngày cũ. Với đồ án thì chấp nhận được, nên ghi chú trong báo cáo.

@@ -134,6 +134,35 @@ int main() {
     assert(line.find("(không có)") != string::npos);
     assert(line.find('\n') == line.size() - 1);                // đúng một dòng
 
+    // ---- GetAllCustomers / ListAllCustomers ----
+    Reset();
+    {
+        customerCounter = 0;
+        assert(GetAllCustomers().empty());
+        ostringstream o0;
+        streambuf* b0 = cout.rdbuf(o0.rdbuf());
+        assert(ListAllCustomers() == 0);
+        cout.rdbuf(b0);
+        assert(o0.str().find("Chưa có khách hàng nào") != string::npos);
+
+        assert(AddCustomer("Cuong", "", "1M"));
+        assert(AddCustomer("An", "0901", "1M"));
+        assert(AddCustomer("Binh", "0902", "3M"));
+        assert(RemoveCustomer("KH000002"));
+        vector<Customer> all = GetAllCustomers();
+        assert(all.size() == 2);
+        assert(all[0].customerID == "KH000001" && all[1].customerID == "KH000003");
+        assert(DaysLeft(all[0]) == 30 && DaysLeft(all[1]) == 90);
+
+        ostringstream o1;
+        streambuf* b1 = cout.rdbuf(o1.rdbuf());
+        assert(ListAllCustomers() == 2);
+        cout.rdbuf(b1);
+        string t = o1.str();
+        assert(t.find("KH000001") != string::npos && t.find("KH000002") == string::npos);
+        assert(t.find("còn 90 ngày") != string::npos && t.find("Tổng: 2 khách") != string::npos);
+    }
+
     cout << "test_customers: tat ca deu dat\n";
     return 0;
 }

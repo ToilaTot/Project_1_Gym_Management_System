@@ -29,6 +29,8 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
 | 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời lượng S giờ (người dùng nhập cân nặng và S; cả nhân viên và hội viên dùng được). |
 | 10 | Xem thông tin cá nhân | Hội viên xem hạn thẻ của chính mình. |
 | 11 | Tra cứu khách hàng | Nhân viên nhập customerID để xem họ tên, SĐT, ngày đăng ký, ngày hết hạn thẻ. |
+| 12 | Thêm nhân viên | Nhân viên tạo tài khoản nhân viên mới (mã NVxxx tự sinh, mật khẩu mặc định trùng mã). |
+| 13 | Hiển thị toàn bộ khách hàng | Nhân viên xem bảng mọi khách (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái thẻ) kèm tổng số khách, sắp theo mã. |
 
 ### 2.3. Bảng phân quyền
 
@@ -41,6 +43,8 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
 | Duyệt yêu cầu gia hạn | Có | Không |
 | Quản lý bài tập | Có | Không |
 | Xem thông tin khách | Của mọi khách | Chỉ của mình |
+| Hiển thị toàn bộ khách hàng | Có | Không |
+| Thêm nhân viên | Có | Không |
 | Gợi ý bài tập trong S giờ | Có | Có |
 | Đổi mật khẩu | Có | Có |
 

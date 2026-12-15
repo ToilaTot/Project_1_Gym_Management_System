@@ -110,6 +110,9 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | void ViewMyInfo(customerID)                        | Hội viên xem thông tin và số ngày còn lại của chính mình (hoặc đã hết hạn bao nhiêu ngày)                                                                                        |
 | string GenerateStaffID()                           | Tăng staffCounter, trả "NV" + 3 chữ số                                                                                                                                           |
 | string AddStaff(name)                              | Tạo nhân viên và account STAFF (mật khẩu = staffID), trả staffID                                                                                                                 |
+| vector\<Customer\> GetAllCustomers()               | Mọi khách đang có trong customers, sắp theo customerID tăng dần (core, Qt dùng lại). Khách đã xóa không còn trong map nên không hiện                                                |
+| int DaysLeft(const Customer&)                    | Số ngày còn lại của thẻ so với hôm nay: dương = còn, 0 = hết hạn hôm nay, âm = đã hết hạn (dùng chung cho ViewMyInfo và ListAllCustomers)                                         |
+| int ListAllCustomers()                             | Console: in mọi khách dạng bảng (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái còn/hết hạn X ngày) và tổng số khách; rỗng thì in "Chưa có khách hàng nào"             |
 
 ### 6. Đếm khách đăng ký (prefixSum)
 
@@ -150,7 +153,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 |-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | void ExerciseMenu()         | Xem, thêm, sửa, xóa bài tập                                                                                                                                   |
 | void SuggestExercises()     | Nhập cân nặng và S (phải \> 0), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên                                                                  |
-| void StaffMenu(staffID)     | 12 chức năng: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; quản lý bài tập; gợi ý bài tập; thêm nhân viên (gọi AddStaff); đổi mật khẩu |
+| void StaffMenu(staffID)     | 13 chức năng: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; quản lý bài tập; gợi ý bài tập; thêm nhân viên (gọi AddStaff); đổi mật khẩu; hiển thị toàn bộ khách hàng (ListAllCustomers) |
 | void MemberMenu(customerID) | 4 chức năng: xem thông tin, gửi yêu cầu gia hạn, gợi ý bài tập, đổi mật khẩu. Chỉ nhận customerID của chính mình                                              |
 | void MainMenu()             | Lặp: đăng nhập, rẽ nhánh theo Role, SaveAll sau mỗi phiên                                                                                                     |
 | int main()                  | LoadAll, MainMenu, SaveAll                                                                                                                                    |

@@ -1,7 +1,9 @@
 #include "customers.h"
 
+#include <algorithm>
 #include <cstdio>
 
+#include "date_utils.h"
 #include "globals.h"
 #include "registrations.h"
 #include "renewal.h"
@@ -61,4 +63,18 @@ string AddStaff(const string& name) {
     staffs[id] = {id, name};
     accounts[id] = {id, id, Role::STAFF};   // mật khẩu mặc định = staffID
     return id;
+}
+
+vector<Customer> GetAllCustomers() {
+    vector<Customer> all;
+    all.reserve(customers.size());
+    for (const auto& kv : customers) all.push_back(kv.second);
+    sort(all.begin(), all.end(), [](const Customer& a, const Customer& b) {
+        return a.customerID < b.customerID;
+    });
+    return all;
+}
+
+int DaysLeft(const Customer& c) {
+    return ConvertToDays(c.expiryDate) - ConvertToDays(today);
 }

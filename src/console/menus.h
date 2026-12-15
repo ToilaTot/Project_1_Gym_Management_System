@@ -43,7 +43,7 @@ void ExerciseMenu();
 // Nhập cân nặng và S (phải > 0), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên.
 void SuggestExercises();
 
-// 12 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.
+// 13 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.
 void StaffMenu(const std::string& staffID);
 
 // 4 chức năng của hội viên; chỉ làm việc trên customerID của chính mình.
@@ -51,3 +51,7 @@ void MemberMenu(const std::string& customerID);
 
 // Lặp: đăng nhập, rẽ nhánh theo Role, SaveAll sau mỗi phiên.
 void MainMenu();
+
+// Nhân viên: in mọi khách dạng bảng (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái)
+// và tổng số khách. Trả số khách đã in.
+int ListAllCustomers();
