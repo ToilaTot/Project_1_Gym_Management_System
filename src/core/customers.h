@@ -1,7 +1,26 @@
 #pragma once
 #include <string>
 
-// Nhóm 5: khách hàng và nhân viên (A3 mới có GenerateCustomerID; A4 bổ sung phần còn lại).
+#include "models.h"
+
+// Nhóm 5: khách hàng (GenerateStaffID, AddStaff, ViewMyInfo làm ở bước sau).
 
 // Tăng customerCounter, trả "KH" + 6 chữ số: KH000001, KH000002, ...
 std::string GenerateCustomerID();
+
+// Gói không tồn tại, hoặc name/phone chứa '|' hay xuống dòng: trả false, không tạo gì.
+// Ngược lại: tạo khách (registerDate = expiryDate = today), tạo tài khoản MEMBER
+// (mật khẩu = customerID), gọi RenewPackage để tính hạn, gọi AddRegistration.
+bool AddCustomer(const std::string& name, const std::string& phone,
+                 const std::string& gymPackageID);
+
+// Trả con trỏ tới khách, nullptr nếu không có.
+Customer* FindCustomer(const std::string& customerID);
+
+// Sửa tên và SĐT; chuỗi rỗng thì giữ nguyên. Khách không tồn tại hoặc
+// chuỗi chứa '|' / xuống dòng: trả false, không đổi gì.
+bool UpdateCustomer(const std::string& customerID, const std::string& newName,
+                    const std::string& newPhone);
+
+// Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests.
+bool RemoveCustomer(const std::string& customerID);

@@ -16,12 +16,14 @@ add_library(gym_core STATIC
     src/core/date_utils.cpp
     src/core/registrations.cpp
     src/core/customers.cpp
+    src/core/renewal.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 
 # ---- phần console (nhập/in); menus sẽ thêm vào đây ----
 add_library(gym_console_lib STATIC
     src/console/input.cpp
+    src/console/menus.cpp
 )
 target_include_directories(gym_console_lib PUBLIC src/console)
 target_link_libraries(gym_console_lib PUBLIC gym_core)
@@ -44,3 +46,7 @@ set_tests_properties(test_input PROPERTIES TIMEOUT 10)
 add_executable(test_prefix tests/test_prefix.cpp)
 target_link_libraries(test_prefix PRIVATE gym_core)
 add_test(NAME test_prefix COMMAND test_prefix)
+
+add_executable(test_customers tests/test_customers.cpp)
+target_link_libraries(test_customers PRIVATE gym_console_lib)
+add_test(NAME test_customers COMMAND test_customers)
