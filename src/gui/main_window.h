@@ -1,29 +1,45 @@
 #pragma once
 #include <QMainWindow>
 #include <QString>
+#include <QStringList>
+#include <string>
+
+#include "models.h"
 
 class QStackedWidget;
 class Sidebar;
 
-// Cửa sổ chính: Sidebar bên trái, QStackedWidget bên phải (mỗi trang một màn hình).
-// B2: mỗi trang tạm là một QLabel ghi tên trang; các bước B4–B6 thay bằng trang thật.
+// Cửa sổ chính của một phiên đăng nhập: Sidebar bên trái, QStackedWidget bên phải
+// (mỗi trang một màn hình). Chỉ có các nhóm menu đúng vai trò: nhân viên thấy
+// Nhân viên + Chung, hội viên thấy Hội viên + Chung.
+// Trang hiện là QLabel tạm; các bước B4–B6 thay bằng trang thật.
 // Đóng cửa sổ thì gọi SaveAll.
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget* parent = nullptr);
+    // username: staffID hoặc customerID đã đăng nhập đúng (có trong accounts).
+    explicit MainWindow(const std::string& username, QWidget* parent = nullptr);
+
+signals:
+    // Người dùng bấm Đăng xuất (MainWindow tự đóng sau khi phát; ai nhận thì mở lại LoginWindow).
+    void LogoutRequested();
 
 protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
+    // Thêm một nhóm menu: tiêu đề nhóm và các trang của nhóm.
+    void AddSection(const QString& title, const QStringList& pageTitles);
+
     // Thêm page vào stack và một nút cùng tên vào sidebar.
     void AddPage(const QString& title, QWidget* page);
 
     // Trang tạm: một QLabel ghi tên trang.
     QWidget* MakePlaceholderPage(const QString& title);
 
+    std::string username;
+    Role role;
     Sidebar* sidebar;
     QStackedWidget* stack;
 };

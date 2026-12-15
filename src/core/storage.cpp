@@ -1,5 +1,6 @@
 #include "storage.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -62,6 +63,20 @@ bool ParseDouble(const string& s, double& v) {
 // Ngày hợp lệ và từ 1_1_2000 trở đi (để ConvertToDays không trả -1).
 bool GoodDate(const string& s) { return IsValidDate(s) && ConvertToDays(s) >= 0; }
 
+// Con trỏ tới các giá trị của map, sắp theo key tăng dần. unordered_map duyệt theo thứ tự
+// tùy ý, nên ghi theo thứ tự này để file ổn định (lưu hai lần cho ra file giống hệt).
+template <class Map>
+vector<const typename Map::mapped_type*> SortedByKey(const Map& m) {
+    vector<const typename Map::value_type*> items;
+    items.reserve(m.size());
+    for (const auto& kv : m) items.push_back(&kv);
+    sort(items.begin(), items.end(), [](auto a, auto b) { return a->first < b->first; });
+    vector<const typename Map::mapped_type*> values;
+    values.reserve(items.size());
+    for (auto kv : items) values.push_back(&kv->second);
+    return values;
+}
+
 }  // namespace
 
 vector<string> Split(const string& line, char sep) {
@@ -89,9 +104,9 @@ void LoadCustomers() {
 }
 void SaveCustomers() {
     WriteFile("customers.txt", [](ostream& out) {
-        for (auto& [id, c] : customers)
-            out << c.customerID << '|' << c.name << '|' << c.phone << '|'
-                << c.registerDate << '|' << c.expiryDate << '\n';
+        for (const Customer* c : SortedByKey(customers))
+            out << c->customerID << '|' << c->name << '|' << c->phone << '|'
+                << c->registerDate << '|' << c->expiryDate << '\n';
     });
 }
 
@@ -106,7 +121,7 @@ void LoadStaffs() {
 }
 void SaveStaffs() {
     WriteFile("staffs.txt", [](ostream& out) {
-        for (auto& [id, s] : staffs) out << s.staffID << '|' << s.name << '\n';
+        for (const Staff* s : SortedByKey(staffs)) out << s->staffID << '|' << s->name << '\n';
     });
 }
 
@@ -125,9 +140,9 @@ void LoadAccounts() {
 }
 void SaveAccounts() {
     WriteFile("accounts.txt", [](ostream& out) {
-        for (auto& [id, a] : accounts)
-            out << a.username << '|' << a.password << '|'
-                << (a.role == Role::STAFF ? "STAFF" : "MEMBER") << '\n';
+        for (const Account* a : SortedByKey(accounts))
+            out << a->username << '|' << a->password << '|'
+                << (a->role == Role::STAFF ? "STAFF" : "MEMBER") << '\n';
     });
 }
 
@@ -159,7 +174,11 @@ void LoadExercises() {
 void SaveExercises() {
     WriteFile("exercises.txt", [](ostream& out) {
         out.precision(15);   // không mất chữ số khi ghi double
-        for (auto& e : exercises) out << e.name << '|' << e.MET << '|' << e.hours << '\n';
+        // Ghi theo tên tăng dần (so từng byte UTF-8); không đổi thứ tự của exercises trong bộ nhớ.
+        vector<const Exercise*> list;
+        for (const Exercise& e : exercises) list.push_back(&e);
+        sort(list.begin(), list.end(), [](auto a, auto b) { return a->name < b->name; });
+        for (const Exercise* e : list) out << e->name << '|' << e->MET << '|' << e->hours << '\n';
     });
 }
 

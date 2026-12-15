@@ -1,8 +1,11 @@
 #undef NDEBUG
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
+#include <map>
 #include <sstream>
 #include <string>
 
@@ -96,7 +99,8 @@ int main() {
     assert(staffs.size() == 1);                       // không tạo thêm nhân viên
     assert(CheckLogin("KH000001", "mk1", role) && role == Role::MEMBER);
     assert(!CheckLogin("KH000001", "KH000001", role));
-    assert(exercises.size() == 2 && exercises[0].name == "Chay bo" && exercises[1].hours == 0.75);
+    // File ghi bài tập theo tên tăng dần nên nạp lại thì "Boi" đứng trước "Chay bo"
+    assert(exercises.size() == 2 && exercises[0].name == "Boi" && exercises[0].hours == 0.75);
     assert(renewQueue.size() == 2 && renewQueue.front() == "KH000002");
     assert(renewRequests["KH000001"] == "1M");
     string id, pkg;
@@ -172,6 +176,58 @@ int main() {
         bool ok = ChangePassword("KH000001");
         cin.rdbuf(oi); cout.rdbuf(oo);
         assert(ok && accounts["KH000001"].password == "mk2");
+    }
+
+    // ---- File ổn định: bản ghi theo mã tăng dần, lưu hai lần cho ra file giống hệt ----
+    {
+        fs::remove_all(dataDir);
+        fs::create_directories(dataDir);
+        ClearAll();
+        today = GetToday();
+        Write("gym_packages.txt", "1M|Goi 1 thang|30|300000\n");
+        LoadGymPackages();
+        for (int i = 0; i < 40; i++) assert(AddCustomer("Khach " + to_string(i), "", "1M"));
+        for (int i = 0; i < 12; i++) AddStaff("Nhan vien " + to_string(i));
+        for (const char* name : {"Yoga", "Chay bo", "Boi", "Dap xe", "Nhay day"})
+            assert(AddExercise(name, 5, 0.5));
+        assert(SendRenewRequest("KH000030", "1M") && SendRenewRequest("KH000004", "1M"));
+        SaveAll();
+        assert(exercises[0].name == "Yoga");          // thứ tự trong bộ nhớ không đổi
+
+        const vector<string> files = {"customers.txt", "staffs.txt", "accounts.txt", "exercises.txt",
+                                      "renew_requests.txt", "prefix_sum.txt", "counters.txt"};
+        auto snapshot = [&] {
+            map<string, string> m;
+            for (const string& f : files) {
+                ifstream in(dataDir + "/" + f, ios::binary);
+                m[f] = string(istreambuf_iterator<char>(in), {});
+            }
+            return m;
+        };
+        // Trường đầu (mã) của mọi dòng trong file
+        auto firstFields = [&](const string& file) {
+            vector<string> keys;
+            ifstream in(dataDir + "/" + file);
+            for (string line; getline(in, line);) keys.push_back(Split(line)[0]);
+            return keys;
+        };
+        auto first = snapshot();
+        for (const char* f : {"customers.txt", "staffs.txt", "accounts.txt", "exercises.txt"}) {
+            vector<string> keys = firstFields(f);
+            assert(!keys.empty() && is_sorted(keys.begin(), keys.end()));
+        }
+        assert(firstFields("customers.txt").front() == "KH000001" &&
+               firstFields("customers.txt").back() == "KH000040");
+        assert(firstFields("exercises.txt").front() == "Boi");
+        // Hàng đợi vẫn ghi theo thứ tự gửi, không sắp lại
+        assert((firstFields("renew_requests.txt") == vector<string>{"KH000030", "KH000004"}));
+
+        SaveAll();
+        assert(snapshot() == first);                  // lưu hai lần liên tiếp: giống hệt
+        ClearAll();
+        LoadAll();                                    // nạp lại (map dựng lại theo thứ tự khác) rồi lưu
+        SaveAll();
+        assert(snapshot() == first);
     }
 
     fs::remove_all(dataDir);

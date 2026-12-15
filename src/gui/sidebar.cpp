@@ -20,7 +20,23 @@ Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
     subtitle->setObjectName("appSubtitle");
     layout->addWidget(title);
     layout->addWidget(subtitle);
-    layout->addSpacing(14);
+    layout->addSpacing(12);
+
+    // Người đang đăng nhập
+    auto* userCard = new QFrame(this);
+    userCard->setObjectName("userCard");
+    auto* userLayout = new QVBoxLayout(userCard);
+    userLayout->setContentsMargins(12, 10, 12, 10);
+    userLayout->setSpacing(2);
+    userNameLabel = new QLabel(userCard);
+    userNameLabel->setObjectName("userName");
+    userNameLabel->setWordWrap(true);
+    userInfoLabel = new QLabel(userCard);
+    userInfoLabel->setObjectName("userInfo");
+    userLayout->addWidget(userNameLabel);
+    userLayout->addWidget(userInfoLabel);
+    layout->addWidget(userCard);
+    layout->addSpacing(10);
 
     itemLayout = new QVBoxLayout();
     itemLayout->setSpacing(4);
@@ -31,10 +47,22 @@ Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
     footer->setObjectName("sidebarFooter");
     footer->setWordWrap(true);
     layout->addWidget(footer);
+    layout->addSpacing(6);
+
+    auto* logoutButton = new QPushButton("Đăng xuất", this);
+    logoutButton->setObjectName("logoutButton");
+    logoutButton->setCursor(Qt::PointingHandCursor);
+    layout->addWidget(logoutButton);
+    connect(logoutButton, &QPushButton::clicked, this, &Sidebar::LogoutClicked);
 
     buttonGroup = new QButtonGroup(this);
     buttonGroup->setExclusive(true);
     connect(buttonGroup, &QButtonGroup::idClicked, this, &Sidebar::PageSelected);
+}
+
+void Sidebar::SetUser(const QString& name, const QString& ID, const QString& roleText) {
+    userNameLabel->setText(name.isEmpty() ? ID : name);
+    userInfoLabel->setText(ID + "  ·  " + roleText);
 }
 
 void Sidebar::AddSection(const QString& title) {

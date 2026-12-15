@@ -80,20 +80,31 @@ find_package(Qt6 QUIET COMPONENTS Widgets)
 if(Qt6_FOUND)
     set(CMAKE_AUTOMOC ON)
 
-    add_executable(gym_gui WIN32
-        src/gui/main.cpp
+    # Mọi phần giao diện trừ main.cpp, để test dùng lại được.
+    add_library(gym_gui_lib STATIC
+        src/gui/date_format.cpp
+        src/gui/date_format.h
+        src/gui/gui_app.cpp
+        src/gui/gui_app.h
+        src/gui/login_window.cpp
+        src/gui/login_window.h
         src/gui/main_window.cpp
         src/gui/main_window.h
         src/gui/sidebar.cpp
         src/gui/sidebar.h
     )
-    target_include_directories(gym_gui PRIVATE src/gui)
-    target_link_libraries(gym_gui PRIVATE gym_core Qt6::Widgets)
-    qt_add_resources(gym_gui "gym_gui_resources"
+    target_include_directories(gym_gui_lib PUBLIC src/gui)
+    target_link_libraries(gym_gui_lib PUBLIC gym_core Qt6::Widgets)
+    # style.qss nhúng vào thư viện (Qt 6 tự khởi tạo resource của thư viện tĩnh),
+    # nên cả gym_gui và test_gui đều đọc được ":/style.qss".
+    qt_add_resources(gym_gui_lib "gym_gui_resources"
         PREFIX "/"
         BASE resources
         FILES resources/style.qss
     )
+
+    add_executable(gym_gui WIN32 src/gui/main.cpp)
+    target_link_libraries(gym_gui PRIVATE gym_gui_lib)
 
     # Chép DLL của Qt (và runtime g++ libstdc++-6.dll, libgcc_s_seh-1.dll,
     # libwinpthread-1.dll) vào cạnh gym_gui.exe để chạy được mà không phụ thuộc PATH.
@@ -112,6 +123,23 @@ if(Qt6_FOUND)
             message(WARNING "Không tìm thấy windeployqt trong ${GYM_QT_DIR}/bin; gym_gui.exe cần Qt trong PATH")
         endif()
     endif()
+
+    # Test phần gui. Không link tĩnh runtime vì dùng Qt; chạy được nhờ DLL Qt và runtime g++
+    # mà windeployqt đã chép vào cùng thư mục build khi dựng gym_gui. Chạy với platform
+    # "offscreen" (chép thêm qoffscreen.dll) nên cửa sổ không hiện lên màn hình.
+    add_executable(test_gui tests/test_gui.cpp)
+    target_link_libraries(test_gui PRIVATE gym_gui_lib)
+    add_dependencies(test_gui gym_gui)
+    add_custom_command(TARGET test_gui POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:test_gui>/platforms"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${GYM_QT_DIR}/plugins/platforms/qoffscreen.dll"
+                "$<TARGET_FILE_DIR:test_gui>/platforms/"
+        VERBATIM
+    )
+    add_test(NAME test_gui COMMAND test_gui)
+    set_tests_properties(test_gui PROPERTIES TIMEOUT 20
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 else()
     message(STATUS "Không tìm thấy Qt 6 Widgets (GYM_QT_DIR = ${GYM_QT_DIR}): bỏ qua gym_gui")
 endif()

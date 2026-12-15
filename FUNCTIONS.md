@@ -89,7 +89,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | LoadCounters, SaveCounters           | counters.txt ↔ customerCounter, staffCounter                                                                                        |
 | void BuildExpiryHeap()               | Xóa heap cũ, đẩy (ConvertToDays(expiryDate), customerID) của mọi khách: O(n log n)                                                  |
 | void LoadAll()                       | Gán today = GetToday(); gọi mọi load; ExtendPrefixSum đến hôm nay; BuildExpiryHeap; nếu chưa có nhân viên thì tạo sẵn một nhân viên |
-| void SaveAll()                       | Gọi mọi save; gọi sau mỗi phiên đăng nhập và khi thoát                                                                              |
+| void SaveAll()                       | Gọi mọi save; gọi sau mỗi phiên đăng nhập và khi thoát. Các save ghi bản ghi theo mã tăng dần (customerID, staffID, username, tên bài tập) để lưu hai lần cho ra file giống hệt; renew_requests.txt vẫn ghi theo thứ tự hàng đợi |
 
 ### 4. Đăng nhập
 

@@ -136,7 +136,13 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
   - `resources/style.qss` nhúng vào exe bằng `qt_add_resources`; `main.cpp` dùng style Fusion, bảng màu tối, nạp qss.
   - `main.cpp` tự tìm thư mục `data/` (thư mục hiện tại, rồi thư mục chứa exe và tối đa 3 cấp cha), nên mở thẳng `build\gym_gui.exe` vẫn dùng chung dữ liệu với bản console. Đóng cửa sổ thì `MainWindow::closeEvent` gọi `SaveAll`.
   - Sidebar chia ba nhóm Nhân viên / Hội viên / Chung; B3 sẽ ẩn nhóm không đúng Role. Có thêm trang "Thêm nhân viên" (chức năng 12 của `StaffMenu`, bảng màn hình ở trên chưa có).
-- [ ] **B3.** `LoginWindow`, hiện mục menu theo Role.
+- [x] **Sửa `SaveAll`:** ghi customers, staffs, accounts theo mã tăng dần, exercises theo tên (thứ tự `exercises` trong bộ nhớ không đổi; hàng đợi gia hạn vẫn ghi theo thứ tự gửi). `test_storage`: lưu hai lần liên tiếp, và nạp lại rồi lưu, đều cho file giống hệt.
+- [x] **Ngày trên giao diện dạng dd/mm/yyyy** (ví dụ 15/12/2026); bên trong và file vẫn là d_m_y. Hàm dùng chung trong `src/gui/date_format`: `ToDisplayDate` (d_m_y → dd/mm/yyyy), `ParseDataDate` (d_m_y → `QDate`), `ToDataDate` (`QDate` → d_m_y), hằng `DISPLAY_DATE_FORMAT` cho `QDateEdit`.
+- [x] **B3.** `LoginWindow`, hiện mục menu theo Role.
+  - Ô mã, ô mật khẩu ẩn ký tự, nút Đăng nhập; Enter ở ô mật khẩu đăng nhập, Enter ở ô mã khi chưa có mật khẩu thì chuyển sang ô mật khẩu. Sai thì báo lỗi màu đỏ ngay trên cửa sổ và xóa ô mật khẩu; gõ lại thì ẩn lỗi. Kiểm tra bằng `CheckLogin` của core.
+  - `MainWindow(username)`: nhân viên thấy nhóm Nhân viên + Chung, hội viên thấy Hội viên + Chung. Thanh bên hiện tên, mã và vai trò; cuối thanh bên là ngày hôm nay và nút Đăng xuất.
+  - Luồng nằm trong `ConnectLoginFlow` (`src/gui/gui_app`): đăng nhập đúng → mở `MainWindow` mới; Đăng xuất → `SaveAll`, đóng `MainWindow`, quay lại `LoginWindow` (giữ mã, xóa mật khẩu). Đóng cửa sổ bằng X thì thoát chương trình (có `SaveAll`).
+  - Phần gui (trừ `main.cpp`) gom vào thư viện `gym_gui_lib`. `test_gui` chạy với platform `offscreen` (cửa sổ không hiện lên): đổi ngày cho mọi ngày 2000–2100, đăng nhập sai/đúng/Enter, menu theo vai trò, cả luồng đăng nhập → đăng xuất → đăng nhập lại. Đặt biến môi trường `GYM_SHOT_DIR` (và `QT_QPA_FONTDIR=C:/Windows/Fonts`) thì `test_gui` lưu ảnh các cửa sổ vào thư mục đó, dùng được cho B7.
 - [ ] **B4.** Trang Quản lý khách hàng + Gia hạn trực tiếp.
 - [ ] **B5.** Trang Duyệt yêu cầu, Gửi yêu cầu, Thông tin của tôi, Thẻ sắp hết hạn.
 - [ ] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu.

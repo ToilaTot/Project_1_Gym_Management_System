@@ -7,12 +7,28 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "date_format.h"
 #include "globals.h"
 #include "sidebar.h"
 #include "storage.h"
 
-MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
-    setWindowTitle("Quản lý phòng gym");
+// Tên của người đăng nhập: nhân viên lấy trong staffs, hội viên lấy trong customers.
+static QString NameOf(const std::string& username, Role role) {
+    if (role == Role::STAFF) {
+        auto it = staffs.find(username);
+        if (it != staffs.end()) return QString::fromStdString(it->second.name);
+    } else {
+        auto it = customers.find(username);
+        if (it != customers.end()) return QString::fromStdString(it->second.name);
+    }
+    return QString();
+}
+
+MainWindow::MainWindow(const std::string& username, QWidget* parent)
+    : QMainWindow(parent), username(username), role(accounts.at(username).role) {
+    QString ID = QString::fromStdString(username);
+    QString name = NameOf(username, role);
+    setWindowTitle("Quản lý phòng gym - " + (name.isEmpty() ? ID : name + " (" + ID + ")"));
     resize(1100, 700);
     setMinimumSize(900, 600);
 
@@ -29,23 +45,27 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setCentralWidget(central);
 
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
-    // B3 sẽ chỉ hiện nhóm phù hợp với Role của người đăng nhập.
-    const QList<QPair<QString, QStringList>> sections = {
-        {"NHÂN VIÊN", {"Quản lý khách hàng", "Gia hạn trực tiếp", "Duyệt yêu cầu gia hạn",
-                       "Thẻ sắp hết hạn", "Thống kê đăng ký", "Quản lý bài tập",
-                       "Thêm nhân viên"}},
-        {"HỘI VIÊN", {"Thông tin của tôi", "Gửi yêu cầu gia hạn"}},
-        {"CHUNG", {"Gợi ý bài tập", "Đổi mật khẩu"}},
-    };
-    for (const auto& section : sections) {
-        sidebar->AddSection(section.first);
-        for (const QString& title : section.second) AddPage(title, MakePlaceholderPage(title));
+    if (role == Role::STAFF) {
+        sidebar->SetUser(name, ID, "Nhân viên");
+        AddSection("NHÂN VIÊN", {"Quản lý khách hàng", "Gia hạn trực tiếp", "Duyệt yêu cầu gia hạn",
+                                 "Thẻ sắp hết hạn", "Thống kê đăng ký", "Quản lý bài tập",
+                                 "Thêm nhân viên"});
+    } else {
+        sidebar->SetUser(name, ID, "Hội viên");
+        AddSection("HỘI VIÊN", {"Thông tin của tôi", "Gửi yêu cầu gia hạn"});
     }
+    AddSection("CHUNG", {"Gợi ý bài tập", "Đổi mật khẩu"});
 
-    sidebar->SetFooter("Hôm nay: " + QString::fromStdString(today));
+    sidebar->SetFooter("Hôm nay: " + ToDisplayDate(today));
     connect(sidebar, &Sidebar::PageSelected, stack, &QStackedWidget::setCurrentIndex);
+    connect(sidebar, &Sidebar::LogoutClicked, this, &MainWindow::LogoutRequested);
     stack->setCurrentIndex(0);
     sidebar->SelectButton(0);
+}
+
+void MainWindow::AddSection(const QString& title, const QStringList& pageTitles) {
+    sidebar->AddSection(title);
+    for (const QString& pageTitle : pageTitles) AddPage(pageTitle, MakePlaceholderPage(pageTitle));
 }
 
 void MainWindow::AddPage(const QString& title, QWidget* page) {
@@ -61,6 +81,6 @@ QWidget* MainWindow::MakePlaceholderPage(const QString& title) {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
-    SaveAll();
+    SaveAll();   // lưu sau mỗi phiên (đăng xuất hoặc đóng cửa sổ)
     event->accept();
 }
