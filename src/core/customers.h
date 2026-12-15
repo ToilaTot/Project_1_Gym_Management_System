@@ -5,6 +5,9 @@
 
 // Nhóm 5: khách hàng (GenerateStaffID, AddStaff, ViewMyInfo làm ở bước sau).
 
+// Chuỗi chứa '|' (ký tự phân cách trong file), '\r' hoặc '\n' (làm vỡ bản ghi một dòng).
+bool HasForbiddenChar(const std::string& s);
+
 // Tăng customerCounter, trả "KH" + 6 chữ số: KH000001, KH000002, ...
 std::string GenerateCustomerID();
 

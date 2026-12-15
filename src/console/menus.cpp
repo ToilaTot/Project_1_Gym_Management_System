@@ -1,11 +1,13 @@
 #include "menus.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include "date_utils.h"
+#include "exercises.h"
 #include "globals.h"
 #include "input.h"
 #include "renewal.h"
@@ -53,6 +55,37 @@ void ListGymPackages() {
     for (const GymPackage* p : list)
         cout << "  " << p->ID << " | " << p->name << " | " << p->durationDays
              << " ngày | " << p->price << " VNĐ\n";
+}
+
+void ListExercises() {
+    if (exercises.empty()) {
+        cout << "Chưa có bài tập nào.\n";
+        return;
+    }
+    cout << "Danh sách bài tập (" << exercises.size() << " bài):\n";
+    for (const Exercise& e : exercises)
+        cout << "  " << e.name << " | MET: " << e.MET << " | " << e.hours << " giờ ("
+             << lround(e.hours * 60) << " phút)\n";
+}
+
+int RecommendExercises(double S, double weight) {
+    Recommendation r = SolveRecommendation(S, weight);
+    if (r.totalCalories < 0) {
+        cout << "Thời lượng hoặc cân nặng không hợp lệ.\n";
+        return -1;
+    }
+    if (r.chosen.empty()) {
+        cout << "Không có bài tập nào vừa trong " << lround(S * 60) << " phút.\n";
+        return 0;
+    }
+    cout << "Gợi ý cho " << weight << " kg trong " << lround(S * 60) << " phút:\n";
+    for (int i : r.chosen) {
+        const Exercise& e = exercises[i];
+        cout << "  " << e.name << " | " << lround(e.hours * 60) << " phút | "
+             << Calories(e, weight) << " kcal\n";
+    }
+    cout << "Tổng: " << r.totalMinutes << " phút, " << r.totalCalories << " kcal\n";
+    return r.totalCalories;
 }
 
 void ReviewNextRequest() {

@@ -8,8 +8,7 @@
 
 using namespace std;
 
-// '|' là ký tự phân cách trong file; xuống dòng sẽ làm vỡ bản ghi một dòng.
-static bool HasForbiddenChar(const string& s) {
+bool HasForbiddenChar(const string& s) {
     return s.find_first_of("|\r\n") != string::npos;
 }
 

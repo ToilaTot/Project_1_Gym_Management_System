@@ -15,6 +15,13 @@ int ListExpiringSoon();
 // In các gói tập, sắp theo số ngày tăng dần, để người dùng chọn.
 void ListGymPackages();
 
+// In toàn bộ bài tập.
+void ListExercises();
+
+// Gọi SolveRecommendation, in các bài được chọn và tổng calo.
+// Trả tổng calo, -1 nếu S hoặc weight không hợp lệ.
+int RecommendExercises(double S, double weight);
+
 // Nhân viên: xem yêu cầu đầu hàng đợi, hỏi đồng ý (y/n), gọi ProcessNextRequest.
 // Khách đã bị xóa thì chỉ bỏ yêu cầu, không hỏi.
 void ReviewNextRequest();

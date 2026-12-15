@@ -137,12 +137,12 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | Hàm                                             | Chức năng                                                                                                                                                                 |
 |-------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | int FindExercise(name)                          | Chỉ số trong exercises, -1 nếu không có                                                                                                                                   |
-| bool AddExercise(name, MET, hours)              | Không cho trùng tên, MET và hours phải \> 0                                                                                                                               |
-| bool UpdateExercise(name, MET, hours)           | Sửa MET và hours của bài đã có                                                                                                                                            |
+| bool AddExercise(name, MET, hours)              | Không cho trùng tên, tên rỗng hoặc chứa '\|', '\r', '\n'. MET trong (0, 30], hours trong (0, 24] và round(hours × 60) ≥ 1 phút                                            |
+| bool UpdateExercise(name, MET, hours)           | Sửa MET và hours của bài đã có, cùng điều kiện giá trị như AddExercise                                                                                                    |
 | bool RemoveExercise(name)                       | Xóa theo tên                                                                                                                                                              |
 | void ListExercises()                            | In toàn bộ bài tập                                                                                                                                                        |
 | int Calories(const Exercise&, double weight)    | round(MET × weight × hours)                                                                                                                                               |
-| int RecommendExercises(double S, double weight) | Knapsack 0/1: dung lượng sMinutes = round(S × 60), t_i = round(hours × 60), c_i = Calories. Bảng dp hai chiều để truy vết, in các bài được chọn và tổng calo. O(n × sMinutes) |
+| int RecommendExercises(double S, double weight) | Knapsack 0/1: dung lượng sMinutes = round(S × 60), t_i = round(hours × 60), c_i = Calories. Bảng dp hai chiều để truy vết, in các bài được chọn và tổng calo. O(n × sMinutes). S trong (0, 24] giờ, weight trong (0, 300] kg, sai thì trả -1. Code tách thành SolveRecommendation (core, trả struct Recommendation) và RecommendExercises (console, in) |
 
 ### 9. Menu
 

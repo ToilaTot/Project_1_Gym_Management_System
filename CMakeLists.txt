@@ -17,6 +17,7 @@ add_library(gym_core STATIC
     src/core/registrations.cpp
     src/core/customers.cpp
     src/core/renewal.cpp
+    src/core/exercises.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 
@@ -55,3 +56,7 @@ add_executable(test_renewal tests/test_renewal.cpp)
 target_link_libraries(test_renewal PRIVATE gym_console_lib)
 add_test(NAME test_renewal COMMAND test_renewal)
 set_tests_properties(test_renewal PROPERTIES TIMEOUT 10)
+
+add_executable(test_exercises tests/test_exercises.cpp)
+target_link_libraries(test_exercises PRIVATE gym_console_lib)
+add_test(NAME test_exercises COMMAND test_exercises)
