@@ -160,12 +160,12 @@ int main() {
     assert(RemoveCustomer("KH2"));
 
     out = Capture([] { ReviewNextRequest(); }, "abc\ny\n");   // nhập sai rồi đồng ý
-    assert(out.find("Hãy nhập y hoặc n") != string::npos);
+    assert(out.find("Hãy nhập y, n hoặc 0") != string::npos);
     assert(out.find("Đã gia hạn") != string::npos);
     assert(customers.at("KH1").expiryDate == ToDateString(T + 40));
 
     out = Capture([] { ReviewNextRequest(); });               // KH2 đã xóa: không hỏi
-    assert(out.find("đã bị xóa") != string::npos && out.find("(y/n)") == string::npos);
+    assert(out.find("đã bị xóa") != string::npos && out.find("Đồng ý gia hạn") == string::npos);
     assert(renewQueue.size() == 1);
 
     out = Capture([] { ReviewNextRequest(); }, "n\n");        // từ chối KH3

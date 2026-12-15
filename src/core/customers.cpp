@@ -11,7 +11,7 @@
 using namespace std;
 
 bool HasForbiddenChar(const string& s) {
-    return s.find_first_of("|\r\n") != string::npos;
+    return s == "0" || s.find_first_of("|\r\n") != string::npos;
 }
 
 string GenerateCustomerID() {

@@ -6,7 +6,8 @@
 
 // Nhóm 5: khách hàng và nhân viên (ViewMyInfo làm ở bước sau).
 
-// Chuỗi chứa '|' (ký tự phân cách trong file), '\r' hoặc '\n' (làm vỡ bản ghi một dòng).
+// Chuỗi không được dùng làm họ tên, SĐT, mật khẩu, tên bài tập: chứa '|' (ký tự phân cách trong
+// file), '\r' hoặc '\n' (làm vỡ bản ghi một dòng), hoặc đúng bằng "0" (dành cho lệnh quay lại).
 bool HasForbiddenChar(const std::string& s);
 
 // Tăng customerCounter, trả "KH" + 6 chữ số: KH000001, KH000002, ...

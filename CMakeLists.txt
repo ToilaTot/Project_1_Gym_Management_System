@@ -74,3 +74,8 @@ set_tests_properties(test_storage PROPERTIES TIMEOUT 10)
 # ---- công cụ sinh dữ liệu mẫu (không chạy trong ctest) ----
 add_executable(gen_sample_data tools/gen_sample_data.cpp)
 target_link_libraries(gen_sample_data PRIVATE gym_core)
+
+add_executable(test_cancel tests/test_cancel.cpp)
+target_link_libraries(test_cancel PRIVATE gym_console_lib)
+add_test(NAME test_cancel COMMAND test_cancel)
+set_tests_properties(test_cancel PROPERTIES TIMEOUT 10)

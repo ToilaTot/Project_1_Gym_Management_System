@@ -121,9 +121,9 @@ void ReviewNextRequest() {
 
     string answer;
     while (true) {
-        answer = ReadLine("Đồng ý gia hạn? (y/n): ");
+        answer = ReadLine("Đồng ý gia hạn? (y = đồng ý, n = từ chối, 0 = quay lại): ", true);
         if (answer == "y" || answer == "Y" || answer == "n" || answer == "N") break;
-        cout << "Hãy nhập y hoặc n.\n";
+        cout << "Hãy nhập y, n hoặc 0.\n";
     }
     bool approve = (answer == "y" || answer == "Y");
     bool renewed = ProcessNextRequest(approve);
@@ -133,8 +133,14 @@ void ReviewNextRequest() {
 }
 
 bool Login(string& username) {
-    string id = ReadLine("Mã đăng nhập: ");
-    string password = ReadLine("Mật khẩu: ");
+    string id, password;
+    try {
+        id = ReadLine("Mã đăng nhập: ", true);
+        password = ReadLine("Mật khẩu: ", true);
+    } catch (const InputCancelled&) {
+        cout << "Đã hủy, quay về màn hình chính.\n";
+        return false;
+    }
     Role role;
     if (!CheckLogin(id, password, role)) {
         cout << "Sai mã hoặc mật khẩu.\n";
@@ -145,13 +151,13 @@ bool Login(string& username) {
 }
 
 bool ChangePassword(const string& username) {
-    string oldPassword = ReadLine("Mật khẩu cũ: ");
-    string newPassword = ReadLine("Mật khẩu mới: ");
+    string oldPassword = ReadLine("Mật khẩu cũ: ", true);
+    string newPassword = ReadLine("Mật khẩu mới: ", true);
     if (!IsValidPassword(newPassword)) {
         cout << "Mật khẩu mới không được rỗng và không chứa '|'.\n";
         return false;
     }
-    if (ReadLine("Nhập lại mật khẩu mới: ") != newPassword) {
+    if (ReadLine("Nhập lại mật khẩu mới: ", true) != newPassword) {
         cout << "Hai lần nhập không khớp.\n";
         return false;
     }
@@ -169,28 +175,28 @@ namespace {
 
 bool AskYesNo(const string& prompt) {
     while (true) {
-        string a = ReadLine(prompt);
+        string a = ReadLine(prompt, true);
         if (a == "y" || a == "Y") return true;
         if (a == "n" || a == "N") return false;
-        cout << "Hãy nhập y hoặc n.\n";
+        cout << "Hãy nhập y, n hoặc 0.\n";
     }
 }
 
 // Đọc số > 0, hỏi lại nếu không.
 double ReadPositive(const string& prompt) {
     while (true) {
-        double v = ReadDouble(prompt);
+        double v = ReadDouble(prompt, true);
         if (v > 0) return v;
         cout << "Giá trị phải lớn hơn 0.\n";
     }
 }
 
 void DoAddCustomer() {
-    string name = ReadLine("Họ tên: ");
+    string name = ReadLine("Họ tên: ", true);
     if (name.empty()) { cout << "Họ tên không được rỗng.\n"; return; }
-    string phone = ReadLine("SĐT (có thể để trống): ");
+    string phone = ReadLine("SĐT (có thể để trống): ", true);
     ListGymPackages();
-    string pkg = ReadLine("Mã gói tập: ");
+    string pkg = ReadLine("Mã gói tập: ", true);
     if (!gymPackages.count(pkg)) { cout << "Gói tập không tồn tại.\n"; return; }
     if (!AddCustomer(name, phone, pkg)) {
         cout << "Họ tên hoặc SĐT không được chứa '|' hay xuống dòng.\n";
@@ -202,7 +208,7 @@ void DoAddCustomer() {
 }
 
 void DoRemoveCustomer() {
-    string id = ReadLine("Mã khách cần xóa: ");
+    string id = ReadLine("Mã khách cần xóa: ", true);
     Customer* c = FindCustomer(id);
     if (!c) { cout << "Không có khách " << id << ".\n"; return; }
     PrintCustomer(*c);
@@ -212,12 +218,12 @@ void DoRemoveCustomer() {
 }
 
 void DoUpdateCustomer() {
-    string id = ReadLine("Mã khách cần sửa: ");
+    string id = ReadLine("Mã khách cần sửa: ", true);
     Customer* c = FindCustomer(id);
     if (!c) { cout << "Không có khách " << id << ".\n"; return; }
     PrintCustomer(*c);
-    string name = ReadLine("Họ tên mới (để trống = giữ nguyên): ");
-    string phone = ReadLine("SĐT mới (để trống = giữ nguyên): ");
+    string name = ReadLine("Họ tên mới (để trống = giữ nguyên): ", true);
+    string phone = ReadLine("SĐT mới (để trống = giữ nguyên): ", true);
     if (!UpdateCustomer(id, name, phone)) {
         cout << "Họ tên hoặc SĐT không được chứa '|' hay xuống dòng.\n";
         return;
@@ -227,31 +233,31 @@ void DoUpdateCustomer() {
 }
 
 void DoFindCustomer() {
-    string id = ReadLine("Mã khách: ");
+    string id = ReadLine("Mã khách: ", true);
     Customer* c = FindCustomer(id);
     if (c) PrintCustomer(*c);
     else cout << "Không có khách " << id << ".\n";
 }
 
 void DoCountRegistered() {
-    string a = ReadDate("Từ ngày (d_m_y): ");
-    string b = ReadDate("Đến ngày (d_m_y): ");
+    string a = ReadDate("Từ ngày (d_m_y): ", true);
+    string b = ReadDate("Đến ngày (d_m_y): ", true);
     int n = CountRegistered(a, b);
     if (n >= 0) cout << "Số khách đăng ký từ " << a << " đến " << b << ": " << n << "\n";
 }
 
 void DoDirectRenew() {
-    string id = ReadLine("Mã khách cần gia hạn: ");
+    string id = ReadLine("Mã khách cần gia hạn: ", true);
     Customer* c = FindCustomer(id);
     if (!c) { cout << "Không có khách " << id << ".\n"; return; }
     ListGymPackages();
-    string pkg = ReadLine("Mã gói tập: ");
+    string pkg = ReadLine("Mã gói tập: ", true);
     if (!RenewPackage(id, pkg)) { cout << "Gói tập không tồn tại.\n"; return; }
     cout << "Đã gia hạn. Hạn mới: " << c->expiryDate << "\n";
 }
 
 void DoAddStaff() {
-    string name = ReadLine("Họ tên nhân viên: ");
+    string name = ReadLine("Họ tên nhân viên: ", true);
     if (name.empty()) { cout << "Họ tên không được rỗng.\n"; return; }
     string id = AddStaff(name);
     if (id.empty()) { cout << "Họ tên không được chứa '|' hay xuống dòng.\n"; return; }
@@ -278,14 +284,14 @@ void ExerciseMenu() {
         if (ch == 0) return;
         if (ch == 1) { ListExercises(); continue; }
         if (ch < 1 || ch > 4) { cout << "Lựa chọn không hợp lệ.\n"; continue; }
-        string name = ReadLine("Tên bài tập: ");
+        string name = ReadLine("Tên bài tập: ", true);
         if (ch == 4) {
             cout << (RemoveExercise(name) ? "Đã xóa.\n" : "Không có bài tập này.\n");
             continue;
         }
         if (ch == 3 && FindExercise(name) < 0) { cout << "Không có bài tập này.\n"; continue; }
-        double met = ReadDouble("MET (0 < MET <= 30): ");
-        double hours = ReadDouble("Thời lượng (giờ, 0 < giờ <= 24): ");
+        double met = ReadDouble("MET (0 < MET <= 30): ", true);
+        double hours = ReadDouble("Thời lượng (giờ, 0 < giờ <= 24): ", true);
         bool ok = ch == 2 ? AddExercise(name, met, hours) : UpdateExercise(name, met, hours);
         if (ok) cout << (ch == 2 ? "Đã thêm.\n" : "Đã cập nhật.\n");
         else cout << "Không hợp lệ: tên rỗng/trùng/chứa '|', MET ngoài (0, 30], hoặc giờ ngoài (0, 24].\n";
@@ -308,8 +314,10 @@ void StaffMenu(const string& staffID) {
                 " 6. Thẻ sắp hết hạn\n 7. Duyệt yêu cầu gia hạn\n 8. Gia hạn trực tiếp\n"
                 " 9. Quản lý bài tập\n10. Gợi ý bài tập\n11. Thêm nhân viên\n"
                 "12. Đổi mật khẩu\n13. Hiển thị toàn bộ khách hàng\n 0. Đăng xuất\n";
-        switch (ReadInt("Chọn: ")) {
-            case 0: return;
+        int ch = ReadInt("Chọn: ");
+        if (ch == 0) return;
+        try {
+        switch (ch) {
             case 1: DoAddCustomer(); break;
             case 2: DoRemoveCustomer(); break;
             case 3: DoUpdateCustomer(); break;
@@ -325,6 +333,9 @@ void StaffMenu(const string& staffID) {
             case 13: ListAllCustomers(); break;
             default: cout << "Lựa chọn không hợp lệ.\n";
         }
+        } catch (const InputCancelled&) {
+            cout << "Đã hủy, quay về menu.\n";
+        }
     }
 }
 
@@ -333,8 +344,10 @@ void MemberMenu(const string& customerID) {
         cout << "\n=== MENU HỘI VIÊN ===\n"
                 "1. Xem thông tin của tôi\n2. Gửi yêu cầu gia hạn\n"
                 "3. Gợi ý bài tập\n4. Đổi mật khẩu\n0. Đăng xuất\n";
-        switch (ReadInt("Chọn: ")) {
-            case 0: return;
+        int ch = ReadInt("Chọn: ");
+        if (ch == 0) return;
+        try {
+        switch (ch) {
             case 1: ViewMyInfo(customerID); break;
             case 2: {
                 if (renewRequests.count(customerID)) {
@@ -342,7 +355,7 @@ void MemberMenu(const string& customerID) {
                     break;
                 }
                 ListGymPackages();
-                string pkg = ReadLine("Mã gói muốn gia hạn: ");
+                string pkg = ReadLine("Mã gói muốn gia hạn: ", true);
                 if (SendRenewRequest(customerID, pkg)) cout << "Đã gửi yêu cầu, chờ nhân viên duyệt.\n";
                 else cout << "Gói tập không tồn tại.\n";
                 break;
@@ -350,6 +363,9 @@ void MemberMenu(const string& customerID) {
             case 3: SuggestExercises(); break;
             case 4: ChangePassword(customerID); break;
             default: cout << "Lựa chọn không hợp lệ.\n";
+        }
+        } catch (const InputCancelled&) {
+            cout << "Đã hủy, quay về menu.\n";
         }
     }
 }

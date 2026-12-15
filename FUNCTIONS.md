@@ -68,10 +68,11 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 
 | Hàm                       | Chức năng                                                                        |
 |---------------------------|----------------------------------------------------------------------------------|
-| string ReadLine(prompt)   | In prompt, đọc cả dòng bằng getline; hết dữ liệu thì exit(0) để không lặp vô hạn |
-| int ReadInt(prompt)       | Đọc dòng, stoi, phải hết chuỗi; sai thì hỏi lại                                  |
-| double ReadDouble(prompt) | Tương tự ReadInt với stod                                                        |
-| string ReadDate(prompt)   | Hỏi lại đến khi IsValidDate đúng                                                 |
+| string ReadLine(prompt, allowCancel = false) | In prompt, đọc cả dòng bằng getline; hết dữ liệu thì exit(0) để không lặp vô hạn. allowCancel = true: thêm gợi ý "(0 = quay lại)" vào prompt, và dòng đúng "0" thì ném InputCancelled |
+| int ReadInt(prompt, allowCancel = false)       | Đọc dòng, stoi, phải hết chuỗi; sai thì hỏi lại. allowCancel như ReadLine |
+| double ReadDouble(prompt, allowCancel = false) | Tương tự ReadInt với stod |
+| string ReadDate(prompt, allowCancel = false)   | Hỏi lại đến khi IsValidDate đúng. allowCancel như ReadLine |
+| class InputCancelled                    | Exception ném khi người dùng gõ "0" ở ô nhập có allowCancel. StaffMenu, MemberMenu và Login bắt nó, in "Đã hủy, quay về menu." (Login: về màn hình chính). Ô chọn mục trong menu không dùng allowCancel, "0" ở đó vẫn là đăng xuất/thoát |
 
 ### 3. Đọc và ghi file
 
@@ -205,3 +206,9 @@ Mỗi bước có thể biên dịch và test riêng trước khi sang bước s
 
 - Knapsack dùng số nguyên phút: sMinutes, t_i, c_i đều là int sau khi làm
   tròn. Cân nặng do người dùng nhập mỗi lần.
+
+## Quay lại (hủy) khi đang nhập
+
+- Mọi chức năng có nhập liệu cho phép gõ đúng "0" ở bất kỳ ô nhập nào để hủy và về menu, không đổi dữ liệu: thêm, xóa, sửa, tra cứu khách; đếm A–B; duyệt yêu cầu (câu hỏi "y = đồng ý, n = từ chối, 0 = quay lại", chọn 0 thì yêu cầu vẫn ở đầu hàng đợi); gia hạn trực tiếp; quản lý bài tập (thêm, sửa, xóa); gợi ý bài tập; thêm nhân viên; đổi mật khẩu; gửi yêu cầu gia hạn (hội viên); đăng nhập (về màn hình chính). Chức năng chỉ hiển thị (thẻ sắp hết hạn, hiển thị toàn bộ khách, xem thông tin của tôi) không có ô nhập nên không cần.
+- Quy tắc cài đặt: mọi lời gọi hàm core làm thay đổi dữ liệu nằm SAU khi đã nhập xong mọi thông tin của chức năng, nên hủy giữa chừng không để lại thay đổi dở dang.
+- Vì "0" dành cho lệnh quay lại, họ tên, SĐT, mật khẩu và tên bài tập không được đúng bằng "0" (HasForbiddenChar trả true cho "0"; AddExercise cũng chặn qua hàm này).
