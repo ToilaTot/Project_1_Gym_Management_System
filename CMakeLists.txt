@@ -70,3 +70,7 @@ add_executable(test_storage tests/test_storage.cpp)
 target_link_libraries(test_storage PRIVATE gym_console_lib)
 add_test(NAME test_storage COMMAND test_storage)
 set_tests_properties(test_storage PROPERTIES TIMEOUT 10)
+
+# ---- công cụ sinh dữ liệu mẫu (không chạy trong ctest) ----
+add_executable(gen_sample_data tools/gen_sample_data.cpp)
+target_link_libraries(gen_sample_data PRIVATE gym_core)
