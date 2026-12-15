@@ -7,6 +7,7 @@
 #include "customers.h"
 #include "date_utils.h"
 #include "globals.h"
+#include "menus.h"
 #include "registrations.h"
 
 using namespace std;
@@ -61,6 +62,26 @@ int main() {
 
     // Hôm nay là ngày cuối cùng được phép (B = hôm nay): không báo lỗi
     assert(Count("15_12_2026", "15_12_2026", msg) == 0 && msg.empty());
+
+    // ---- Phần tính ComputeRegistered (core, Qt dùng): cờ lỗi đúng, không in gì ----
+    {
+        ostringstream out;
+        streambuf* old = cout.rdbuf(out.rdbuf());
+        RegisteredCount r = ComputeRegistered("31_12_1999", "1_1_2026");
+        assert(r.badStart && !r.badEnd && !r.badOrder && r.count == -1);
+        r = ComputeRegistered("1_1_2026", "16_12_2026");
+        assert(!r.badStart && r.badEnd && !r.badOrder && r.count == -1);
+        r = ComputeRegistered("1_1_1990", "1_1_2030");
+        assert(r.badStart && r.badEnd && !r.badOrder && r.count == -1);
+        r = ComputeRegistered("10_12_2026", "5_12_2026");
+        assert(!r.badStart && !r.badEnd && r.badOrder && r.count == -1);
+        r = ComputeRegistered("1_1_2026", "31_12_1999");   // B trước 2000: rơi vào "A sau B"
+        assert(!r.badStart && !r.badEnd && r.badOrder && r.count == -1);
+        r = ComputeRegistered("15_12_2026", "15_12_2026");
+        assert(!r.badStart && !r.badEnd && !r.badOrder && r.count == 0);
+        cout.rdbuf(old);
+        assert(out.str().empty());
+    }
 
     // ---- Đếm đúng: hai khách hôm nay thì đếm được 2 ----
     prefixSum.clear();

@@ -1,0 +1,192 @@
+/* Giao diện tối cho gym_gui. Bảng màu theo PLAN.md:
+   nền chính #111827, nền thẻ/menu/bảng #1e293b, viền/ô nhập #374151,
+   chữ chính #f9fafb, chữ phụ #9ca3af, điểm nhấn #8b5cf6, rê chuột #7c3aed,
+   cảnh báo #ef4444. */
+
+* {
+    font-family: "Segoe UI";
+    font-size: 10pt;
+}
+
+QMainWindow, QDialog, QStackedWidget#pageStack {
+    background-color: #111827;
+    color: #f9fafb;
+}
+
+QLabel {
+    color: #f9fafb;
+    background: transparent;
+}
+
+/* ---- Thanh menu bên trái ---- */
+QFrame#sidebar {
+    background-color: #1e293b;
+    border-right: 1px solid #374151;
+}
+
+QLabel#appTitle {
+    color: #8b5cf6;
+    font-size: 16pt;
+    font-weight: bold;
+    padding-left: 6px;
+}
+
+QLabel#appSubtitle, QLabel#sidebarFooter {
+    color: #9ca3af;
+    padding-left: 6px;
+}
+
+QLabel#sectionTitle {
+    color: #9ca3af;
+    font-size: 8pt;
+    font-weight: bold;
+    padding: 4px 6px 2px 6px;
+}
+
+QPushButton#navButton {
+    background-color: transparent;
+    color: #9ca3af;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    text-align: left;
+}
+
+QPushButton#navButton:hover {
+    background-color: #374151;
+    color: #f9fafb;
+}
+
+QPushButton#navButton:checked {
+    background-color: #8b5cf6;
+    color: #f9fafb;
+}
+
+QPushButton#navButton:checked:hover {
+    background-color: #7c3aed;
+}
+
+/* ---- Trang tạm (B2) ---- */
+QLabel#placeholderPage {
+    color: #9ca3af;
+    font-size: 20pt;
+}
+
+/* ---- Nút thường: màu điểm nhấn; nút nguy hiểm (Xóa, Từ chối): đặt objectName "dangerButton" ---- */
+QPushButton {
+    background-color: #8b5cf6;
+    color: #f9fafb;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+}
+
+QPushButton:hover {
+    background-color: #7c3aed;
+}
+
+QPushButton:disabled {
+    background-color: #374151;
+    color: #9ca3af;
+}
+
+QPushButton#dangerButton {
+    background-color: #ef4444;
+}
+
+QPushButton#dangerButton:hover {
+    background-color: #dc2626;
+}
+
+/* ---- Ô nhập ---- */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {
+    background-color: #1e293b;
+    color: #f9fafb;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    padding: 6px 8px;
+    selection-background-color: #8b5cf6;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus {
+    border: 1px solid #8b5cf6;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1e293b;
+    color: #f9fafb;
+    border: 1px solid #374151;
+    selection-background-color: #8b5cf6;
+}
+
+/* ---- Bảng ---- */
+QTableView, QTableWidget, QListView, QListWidget {
+    background-color: #1e293b;
+    alternate-background-color: #243247;
+    color: #f9fafb;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    gridline-color: #374151;
+    selection-background-color: #8b5cf6;
+    selection-color: #f9fafb;
+}
+
+QHeaderView::section {
+    background-color: #111827;
+    color: #9ca3af;
+    border: none;
+    border-bottom: 1px solid #374151;
+    padding: 6px 8px;
+    font-weight: bold;
+}
+
+QTableCornerButton::section {
+    background-color: #111827;
+    border: none;
+}
+
+/* ---- Thanh cuộn ---- */
+QScrollBar:vertical {
+    background: #1e293b;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #374151;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar:horizontal {
+    background: #1e293b;
+    height: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:horizontal {
+    background: #374151;
+    border-radius: 5px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:hover {
+    background: #8b5cf6;
+}
+
+QScrollBar::add-line, QScrollBar::sub-line,
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
+    width: 0;
+    height: 0;
+}
+
+QToolTip {
+    background-color: #1e293b;
+    color: #f9fafb;
+    border: 1px solid #374151;
+}
+
+QMessageBox {
+    background-color: #1e293b;
+}

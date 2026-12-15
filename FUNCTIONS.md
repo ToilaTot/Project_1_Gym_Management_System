@@ -121,7 +121,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 |-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | void ExtendPrefixSum(int T) | Kéo dài mảng đến ngày T, mỗi ngày mới lặp lại giá trị của ngày trước                                                                                                                                                                                      |
 | void AddRegistration()      | ExtendPrefixSum(hôm nay) rồi prefixSum\[hôm nay\]++, O(1)                                                                                                                                                                                                |
-| int CountRegistered(A, B)   | A trước 1_1_2000: in "Ngày bắt đầu không hợp lệ". B sau hôm nay: in "Ngày kết thúc chỉ được tính đến ngày hôm nay" (sai cả hai thì in cả hai). A sau B: in "Ngày nhập vào không hợp lệ". Sai thì trả -1, đúng thì trả prefixSum\[b\] - prefixSum\[a-1\] |
+| int CountRegistered(A, B)   | A trước 1_1_2000: in "Ngày bắt đầu không hợp lệ". B sau hôm nay: in "Ngày kết thúc chỉ được tính đến ngày hôm nay" (sai cả hai thì in cả hai). A sau B: in "Ngày nhập vào không hợp lệ". Sai thì trả -1, đúng thì trả prefixSum\[b\] - prefixSum\[a-1\]. Code tách thành ComputeRegistered (core, trả struct RegisteredCount gồm cờ badStart, badEnd, badOrder và count) và CountRegistered (console, in thông báo) |
 
 ### 7. Thẻ hết hạn và gia hạn
 

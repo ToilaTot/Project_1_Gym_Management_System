@@ -58,7 +58,8 @@ Project_1_Gym_Management_System/
 │   │   ├── input.*          # nhóm 2: ReadLine, ReadInt, ReadDouble, ReadDate
 │   │   ├── menus.*          # nhóm 9 + các hàm print*, ReviewNextRequest, SuggestExercises
 │   │   └── main.cpp
-│   └── gui/                 # giai đoạn B
+│   └── gui/                 # giai đoạn B: main.cpp, main_window.*, sidebar.*, các trang
+├── resources/style.qss      # giao diện tối, nhúng vào gym_gui.exe
 ├── tests/                   # test_dates.cpp, test_prefix.cpp, ...
 └── data/                    # 8 file .txt theo FUNCTIONS.md
 ```
@@ -107,6 +108,7 @@ MainWindow đóng ──> SaveAll
 | Thẻ sắp hết hạn | Nhân viên | phần tính của `ListExpiringSoon` |
 | Thống kê đăng ký A–B | Nhân viên | phần tính của `CountRegistered` (hai `QDateEdit`) |
 | Quản lý bài tập | Nhân viên | `FindExercise`, `AddExercise`, `UpdateExercise`, `RemoveExercise` |
+| Thêm nhân viên | Nhân viên | `AddStaff` |
 | Thông tin của tôi | Hội viên | `FindCustomer`, số ngày còn lại như `ViewMyInfo` |
 | Gửi yêu cầu gia hạn | Hội viên | `SendRenewRequest` |
 | Gợi ý bài tập (nhập số phút) | Cả hai | phần tính của `RecommendExercises`, `Calories` |
@@ -127,8 +129,13 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 
 ### Các bước
 
-- [ ] **B1.** Tách phần tính/in của 3 hàm nói trên; chạy lại test giai đoạn A. (`ListExpiringSoon` đã tách từ A5: phần tính là `CollectExpiringSoon` trong `core/renewal`, phần in trong `console/menus`; `RecommendExercises` đã tách từ A6: phần tính là `SolveRecommendation` trong `core/exercises`. Còn lại `CountRegistered`.)
-- [ ] **B2.** Target `gym_gui` trong CMake, `MainWindow` + `Sidebar` + `QStackedWidget`, mỗi trang tạm là một `QLabel`; `style.qss`.
+- [x] **B1.** Tách phần tính/in của 3 hàm nói trên; chạy lại test giai đoạn A. (`ListExpiringSoon` đã tách từ A5: phần tính là `CollectExpiringSoon` trong `core/renewal`, phần in trong `console/menus`; `RecommendExercises` đã tách từ A6: phần tính là `SolveRecommendation` trong `core/exercises`. `CountRegistered` tách ở B1: phần tính là `ComputeRegistered` trong `core/registrations`, trả `RegisteredCount` gồm ba cờ lỗi và số khách; phần in `CountRegistered` chuyển sang `console/menus`.)
+- [x] **B2.** Target `gym_gui` trong CMake, `MainWindow` + `Sidebar` + `QStackedWidget`, mỗi trang tạm là một `QLabel`; `style.qss`.
+  - `gym_gui` chỉ link `gym_core` và `Qt6::Widgets`; chỉ dựng khi tìm thấy Qt (biến cache `GYM_QT_DIR`, mặc định `C:/Qt/6.12.1/mingw_64`), không có Qt thì bản console vẫn build được.
+  - Link tĩnh runtime g++ (`-static-libstdc++ -static-libgcc`) chỉ còn áp cho console, test, `gen_sample_data`. `gym_gui` dùng DLL runtime; bước POST_BUILD chạy `windeployqt --compiler-runtime` chép DLL của Qt và runtime g++ vào cạnh `gym_gui.exe`, nên chạy được không cần PATH. `WIN32_EXECUTABLE`: không hiện cửa sổ console.
+  - `resources/style.qss` nhúng vào exe bằng `qt_add_resources`; `main.cpp` dùng style Fusion, bảng màu tối, nạp qss.
+  - `main.cpp` tự tìm thư mục `data/` (thư mục hiện tại, rồi thư mục chứa exe và tối đa 3 cấp cha), nên mở thẳng `build\gym_gui.exe` vẫn dùng chung dữ liệu với bản console. Đóng cửa sổ thì `MainWindow::closeEvent` gọi `SaveAll`.
+  - Sidebar chia ba nhóm Nhân viên / Hội viên / Chung; B3 sẽ ẩn nhóm không đúng Role. Có thêm trang "Thêm nhân viên" (chức năng 12 của `StaffMenu`, bảng màn hình ở trên chưa có).
 - [ ] **B3.** `LoginWindow`, hiện mục menu theo Role.
 - [ ] **B4.** Trang Quản lý khách hàng + Gia hạn trực tiếp.
 - [ ] **B5.** Trang Duyệt yêu cầu, Gửi yêu cầu, Thông tin của tôi, Thẻ sắp hết hạn.

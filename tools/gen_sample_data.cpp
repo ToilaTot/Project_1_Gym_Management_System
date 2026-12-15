@@ -114,7 +114,7 @@ int main() {
     cout << "Đã sinh " << customers.size() << " khách, " << soon.size() << " thẻ sắp hết hạn, "
          << renewQueue.size() << " yêu cầu chờ duyệt.\n";
     cout << "Đăng ký từ " << ToDateString(T - plans.front().daysAgo) << " đến " << today << ": "
-         << CountRegistered(ToDateString(T - plans.front().daysAgo), today) << " khách\n";
+         << ComputeRegistered(ToDateString(T - plans.front().daysAgo), today).count << " khách\n";
     cout << "Mật khẩu mặc định của mỗi tài khoản = mã đăng nhập (NV001, KH000001, ...).\n";
     return 0;
 }

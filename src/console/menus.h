@@ -20,6 +20,14 @@ void ListGymPackages();
 // In toàn bộ bài tập.
 void ListExercises();
 
+// Gọi ComputeRegistered; ngày sai thì in thông báo và trả -1:
+//   A trước 1_1_2000        -> "Ngày bắt đầu không hợp lệ"
+//   B sau hôm nay           -> "Ngày kết thúc chỉ được tính đến ngày hôm nay"
+//   (hai lỗi trên in cả hai nếu sai cả hai)
+//   A sau B                 -> "Ngày nhập vào không hợp lệ"
+// Đúng thì trả số khách đăng ký từ A đến B (không in, DoCountRegistered in kết quả).
+int CountRegistered(const std::string& A, const std::string& B);
+
 // Gọi SolveRecommendation, in các bài được chọn và tổng calo.
 // Trả tổng calo, -1 nếu sMinutes (1..1440 phút) hoặc weight không hợp lệ.
 int RecommendExercises(int sMinutes, double weight);

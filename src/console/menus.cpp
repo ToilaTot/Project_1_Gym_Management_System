@@ -72,6 +72,14 @@ void ListExercises() {
              << lround(e.hours * 60) << " phút)\n";
 }
 
+int CountRegistered(const string& A, const string& B) {
+    RegisteredCount r = ComputeRegistered(A, B);
+    if (r.badStart) cout << "Ngày bắt đầu không hợp lệ\n";
+    if (r.badEnd) cout << "Ngày kết thúc chỉ được tính đến ngày hôm nay\n";
+    if (r.badOrder) cout << "Ngày nhập vào không hợp lệ\n";
+    return r.count;
+}
+
 int RecommendExercises(int sMinutes, double weight) {
     Recommendation r = SolveRecommendation(sMinutes, weight);
     if (r.totalCalories < 0) {
