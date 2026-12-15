@@ -14,6 +14,8 @@ endif()
 add_library(gym_core STATIC
     src/core/globals.cpp
     src/core/date_utils.cpp
+    src/core/registrations.cpp
+    src/core/customers.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 
@@ -38,3 +40,7 @@ add_executable(test_input tests/test_input.cpp)
 target_link_libraries(test_input PRIVATE gym_console_lib)
 add_test(NAME test_input COMMAND test_input)
 set_tests_properties(test_input PROPERTIES TIMEOUT 10)
+
+add_executable(test_prefix tests/test_prefix.cpp)
+target_link_libraries(test_prefix PRIVATE gym_core)
+add_test(NAME test_prefix COMMAND test_prefix)
