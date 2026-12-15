@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+
 #include "models.h"
 
 // Nhóm 9 và các hàm in ra màn hình (các menu sẽ thêm ở bước A8).
@@ -25,3 +27,9 @@ int RecommendExercises(double S, double weight);
 // Nhân viên: xem yêu cầu đầu hàng đợi, hỏi đồng ý (y/n), gọi ProcessNextRequest.
 // Khách đã bị xóa thì chỉ bỏ yêu cầu, không hỏi.
 void ReviewNextRequest();
+
+// Nhóm 4: nhập mã và mật khẩu, so với accounts; đúng thì gán username và trả true.
+bool Login(std::string& username);
+
+// Hỏi mật khẩu cũ, nhập mới hai lần (không rỗng, không chứa '|'). Trả true nếu đã đổi.
+bool ChangePassword(const std::string& username);

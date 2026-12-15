@@ -3,7 +3,7 @@
 
 #include "models.h"
 
-// Nhóm 5: khách hàng (GenerateStaffID, AddStaff, ViewMyInfo làm ở bước sau).
+// Nhóm 5: khách hàng và nhân viên (ViewMyInfo làm ở bước sau).
 
 // Chuỗi chứa '|' (ký tự phân cách trong file), '\r' hoặc '\n' (làm vỡ bản ghi một dòng).
 bool HasForbiddenChar(const std::string& s);
@@ -27,3 +27,10 @@ bool UpdateCustomer(const std::string& customerID, const std::string& newName,
 
 // Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests.
 bool RemoveCustomer(const std::string& customerID);
+
+// Tăng staffCounter, trả "NV" + 3 chữ số: NV001, NV002, ...
+std::string GenerateStaffID();
+
+// Tạo nhân viên và tài khoản STAFF (mật khẩu = staffID), trả staffID.
+// Tên chứa '|' hoặc xuống dòng: trả "" và không tạo gì.
+std::string AddStaff(const std::string& name);

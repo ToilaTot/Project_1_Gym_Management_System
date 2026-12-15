@@ -48,3 +48,17 @@ bool RemoveCustomer(const string& customerID) {
     accounts.erase(customerID);
     return true;
 }
+
+string GenerateStaffID() {
+    char buf[16];
+    snprintf(buf, sizeof(buf), "NV%03d", ++staffCounter);
+    return buf;
+}
+
+string AddStaff(const string& name) {
+    if (HasForbiddenChar(name)) return "";
+    string id = GenerateStaffID();
+    staffs[id] = {id, name};
+    accounts[id] = {id, id, Role::STAFF};   // mật khẩu mặc định = staffID
+    return id;
+}

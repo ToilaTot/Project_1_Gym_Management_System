@@ -7,6 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra)
+    # Link tĩnh runtime của g++: tránh nạp nhầm libstdc++-6.dll của bản MinGW khác trong PATH
+    # (std::filesystem cần symbol mới, bản cũ báo lỗi 0xc0000139).
+    add_link_options(-static-libstdc++ -static-libgcc)
 endif()
 
 # ---- core: phần xử lý, không dùng cin, không dùng Qt ----
@@ -18,6 +21,8 @@ add_library(gym_core STATIC
     src/core/customers.cpp
     src/core/renewal.cpp
     src/core/exercises.cpp
+    src/core/storage.cpp
+    src/core/auth.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 
@@ -60,3 +65,8 @@ set_tests_properties(test_renewal PROPERTIES TIMEOUT 10)
 add_executable(test_exercises tests/test_exercises.cpp)
 target_link_libraries(test_exercises PRIVATE gym_console_lib)
 add_test(NAME test_exercises COMMAND test_exercises)
+
+add_executable(test_storage tests/test_storage.cpp)
+target_link_libraries(test_storage PRIVATE gym_console_lib)
+add_test(NAME test_storage COMMAND test_storage)
+set_tests_properties(test_storage PROPERTIES TIMEOUT 10)

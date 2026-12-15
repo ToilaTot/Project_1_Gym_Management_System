@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "auth.h"
 #include "date_utils.h"
 #include "exercises.h"
 #include "globals.h"
@@ -126,4 +127,35 @@ void ReviewNextRequest() {
     if (!approve) cout << "Đã từ chối yêu cầu.\n";
     else if (renewed) cout << "Đã gia hạn. Hạn mới: " << customers.at(customerID).expiryDate << "\n";
     else cout << "Không gia hạn được (gói không tồn tại), yêu cầu đã được bỏ.\n";
+}
+
+bool Login(string& username) {
+    string id = ReadLine("Mã đăng nhập: ");
+    string password = ReadLine("Mật khẩu: ");
+    Role role;
+    if (!CheckLogin(id, password, role)) {
+        cout << "Sai mã hoặc mật khẩu.\n";
+        return false;
+    }
+    username = id;
+    return true;
+}
+
+bool ChangePassword(const string& username) {
+    string oldPassword = ReadLine("Mật khẩu cũ: ");
+    string newPassword = ReadLine("Mật khẩu mới: ");
+    if (!IsValidPassword(newPassword)) {
+        cout << "Mật khẩu mới không được rỗng và không chứa '|'.\n";
+        return false;
+    }
+    if (ReadLine("Nhập lại mật khẩu mới: ") != newPassword) {
+        cout << "Hai lần nhập không khớp.\n";
+        return false;
+    }
+    if (!SetPassword(username, oldPassword, newPassword)) {
+        cout << "Mật khẩu cũ sai.\n";
+        return false;
+    }
+    cout << "Đã đổi mật khẩu.\n";
+    return true;
 }
