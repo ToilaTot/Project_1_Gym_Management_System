@@ -181,6 +181,40 @@ int main() {
     assert(out.find("1M") != string::npos && out.find("3M") != string::npos);
     assert(out.find("1M") < out.find("3M"));
 
+    // ---- GetGymPackages: sắp theo số ngày, bằng nhau thì theo ID ----
+    Reset();
+    gymPackages["12M"] = {"12M", "Goi 12 thang", 360, 4000000};
+    gymPackages["A30"] = {"A30", "Goi A", 30, 1};      // cùng 30 ngày với 1M: 1M đứng trước
+    auto pkgs = GetGymPackages();
+    assert(pkgs.size() == 4);
+    assert(pkgs[0].ID == "1M" && pkgs[1].ID == "A30" && pkgs[2].ID == "3M" && pkgs[3].ID == "12M");
+    gymPackages.clear();
+    assert(GetGymPackages().empty());
+
+    // ---- PreviewRenewal: cùng kết quả với RenewPackage, không đổi gì ----
+    Reset();
+    Put("CON", 5);                                      // còn hạn: cộng nối tiếp
+    Put("HET", -10);                                    // đã hết hạn: tính từ hôm nay
+    Put("HOM", 0);                                      // hết hạn đúng hôm nay
+    size_t heapSize = expiryHeap.size();
+    for (const char* id : {"CON", "HET", "HOM"}) {
+        for (const char* pkg : {"1M", "3M"}) {
+            string before = customers[id].expiryDate;
+            string preview = PreviewRenewal(id, pkg);
+            assert(!preview.empty());
+            assert(customers[id].expiryDate == before && expiryHeap.size() == heapSize);  // không đổi gì
+            assert(RenewPackage(id, pkg));
+            assert(customers[id].expiryDate == preview);
+            customers[id].expiryDate = before;          // trả lại để thử gói tiếp theo
+            heapSize = expiryHeap.size();
+        }
+    }
+    assert(PreviewRenewal("CON", "1M") == ToDateString(T + 5 + 30));
+    assert(PreviewRenewal("HET", "1M") == ToDateString(T + 30));
+    assert(PreviewRenewal("HOM", "3M") == ToDateString(T + 90));
+    assert(PreviewRenewal("KHONGCO", "1M").empty());
+    assert(PreviewRenewal("CON", "KHONGCO").empty());
+
     cout << "test_renewal: tat ca deu dat\n";
     return 0;
 }

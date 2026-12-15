@@ -163,6 +163,17 @@ int main() {
         assert(t.find("còn 90 ngày") != string::npos && t.find("Tổng: 2 khách") != string::npos);
     }
 
+    // ---- CreateCustomer: trả mã khách mới, "" nếu không tạo được ----
+    Reset();
+    assert(CreateCustomer("An", "0901", "1M") == "KH000001");
+    assert(CreateCustomer("Binh", "", "3M") == "KH000002");
+    assert(customers.at("KH000002").expiryDate == ToDateString(T + 90));
+    assert(CreateCustomer("Chi", "", "XX").empty());          // gói không tồn tại
+    assert(CreateCustomer("a|b", "", "1M").empty());          // ký tự cấm
+    assert(CreateCustomer("Dung", "0", "1M").empty());
+    assert(customers.size() == 2 && customerCounter == 2);    // không tạo gì, không tốn mã
+    assert(AddCustomer("Em", "", "1M") && customers.count("KH000003"));
+
     cout << "test_customers: tat ca deu dat\n";
     return 0;
 }

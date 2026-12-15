@@ -20,15 +20,19 @@ string GenerateCustomerID() {
     return buf;
 }
 
-bool AddCustomer(const string& name, const string& phone, const string& gymPackageID) {
-    if (!gymPackages.count(gymPackageID)) return false;      // gói không tồn tại
-    if (HasForbiddenChar(name) || HasForbiddenChar(phone)) return false;
+string CreateCustomer(const string& name, const string& phone, const string& gymPackageID) {
+    if (!gymPackages.count(gymPackageID)) return "";         // gói không tồn tại
+    if (HasForbiddenChar(name) || HasForbiddenChar(phone)) return "";
     string id = GenerateCustomerID();
     customers[id] = {id, name, phone, today, today};         // expiryDate = registerDate
     accounts[id] = {id, id, Role::MEMBER};                   // mật khẩu mặc định = customerID
     RenewPackage(id, gymPackageID);                          // tính hạn thẻ, đẩy vào heap
     AddRegistration();                                       // prefixSum[hôm nay]++
-    return true;
+    return id;
+}
+
+bool AddCustomer(const string& name, const string& phone, const string& gymPackageID) {
+    return !CreateCustomer(name, phone, gymPackageID).empty();
 }
 
 Customer* FindCustomer(const string& customerID) {

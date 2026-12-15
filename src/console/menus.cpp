@@ -45,20 +45,15 @@ int ListExpiringSoon() {
 }
 
 void ListGymPackages() {
-    vector<const GymPackage*> list;
-    for (const auto& kv : gymPackages) list.push_back(&kv.second);
-    sort(list.begin(), list.end(), [](const GymPackage* a, const GymPackage* b) {
-        return a->durationDays != b->durationDays ? a->durationDays < b->durationDays
-                                                  : a->ID < b->ID;
-    });
+    vector<GymPackage> list = GetGymPackages();
     if (list.empty()) {
         cout << "Chưa có gói tập nào.\n";
         return;
     }
     cout << "Các gói tập:\n";
-    for (const GymPackage* p : list)
-        cout << "  " << p->ID << " | " << p->name << " | " << p->durationDays
-             << " ngày | " << p->price << " VNĐ\n";
+    for (const GymPackage& p : list)
+        cout << "  " << p.ID << " | " << p.name << " | " << p.durationDays
+             << " ngày | " << p.price << " VNĐ\n";
 }
 
 void ListExercises() {

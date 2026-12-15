@@ -7,10 +7,17 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "customers_page.h"
 #include "date_format.h"
 #include "globals.h"
+#include "page_base.h"
+#include "renew_page.h"
 #include "sidebar.h"
 #include "storage.h"
+
+// Tên mục menu của các trang đã làm thật (MakePage so tên để chọn trang).
+static const QString PAGE_CUSTOMERS = "Quản lý khách hàng";
+static const QString PAGE_RENEW = "Gia hạn trực tiếp";
 
 // Tên của người đăng nhập: nhân viên lấy trong staffs, hội viên lấy trong customers.
 static QString NameOf(const std::string& username, Role role) {
@@ -47,7 +54,7 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
     if (role == Role::STAFF) {
         sidebar->SetUser(name, ID, "Nhân viên");
-        AddSection("NHÂN VIÊN", {"Quản lý khách hàng", "Gia hạn trực tiếp", "Duyệt yêu cầu gia hạn",
+        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, "Duyệt yêu cầu gia hạn",
                                  "Thẻ sắp hết hạn", "Thống kê đăng ký", "Quản lý bài tập",
                                  "Thêm nhân viên"});
     } else {
@@ -57,7 +64,10 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     AddSection("CHUNG", {"Gợi ý bài tập", "Đổi mật khẩu"});
 
     sidebar->SetFooter("Hôm nay: " + ToDisplayDate(today));
-    connect(sidebar, &Sidebar::PageSelected, stack, &QStackedWidget::setCurrentIndex);
+    connect(sidebar, &Sidebar::PageSelected, this, [this](int id) {
+        stack->setCurrentIndex(id);
+        if (auto* page = qobject_cast<PageBase*>(stack->widget(id))) page->Refresh();   // dữ liệu mới nhất
+    });
     connect(sidebar, &Sidebar::LogoutClicked, this, &MainWindow::LogoutRequested);
     stack->setCurrentIndex(0);
     sidebar->SelectButton(0);
@@ -65,7 +75,7 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
 
 void MainWindow::AddSection(const QString& title, const QStringList& pageTitles) {
     sidebar->AddSection(title);
-    for (const QString& pageTitle : pageTitles) AddPage(pageTitle, MakePlaceholderPage(pageTitle));
+    for (const QString& pageTitle : pageTitles) AddPage(pageTitle, MakePage(pageTitle));
 }
 
 void MainWindow::AddPage(const QString& title, QWidget* page) {
@@ -73,7 +83,10 @@ void MainWindow::AddPage(const QString& title, QWidget* page) {
     sidebar->AddButton(title, id);
 }
 
-QWidget* MainWindow::MakePlaceholderPage(const QString& title) {
+QWidget* MainWindow::MakePage(const QString& title) {
+    // Trang thật theo từng bước B4–B6; chưa làm thì là trang tạm.
+    if (title == PAGE_CUSTOMERS) return new CustomersPage;
+    if (title == PAGE_RENEW) return new RenewPage;
     auto* label = new QLabel(title);
     label->setObjectName("placeholderPage");
     label->setAlignment(Qt::AlignCenter);

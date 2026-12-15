@@ -35,8 +35,8 @@ private:
     // Thêm page vào stack và một nút cùng tên vào sidebar.
     void AddPage(const QString& title, QWidget* page);
 
-    // Trang tạm: một QLabel ghi tên trang.
-    QWidget* MakePlaceholderPage(const QString& title);
+    // Trang ứng với tên mục menu: trang thật nếu đã làm, không thì QLabel ghi tên trang.
+    QWidget* MakePage(const QString& title);
 
     std::string username;
     Role role;

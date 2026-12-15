@@ -7,13 +7,35 @@
 
 using namespace std;
 
+// Hạn mới (số ngày kể từ 1_1_2000) = max(hạn cũ, hôm nay) + durationDays.
+// Công thức duy nhất, dùng chung cho RenewPackage và PreviewRenewal.
+static int NewExpiryDays(const Customer& c, const GymPackage& p) {
+    return max(ConvertToDays(c.expiryDate), ConvertToDays(today)) + p.durationDays;
+}
+
+string PreviewRenewal(const string& customerID, const string& gymPackageID) {
+    auto cit = customers.find(customerID);
+    auto pit = gymPackages.find(gymPackageID);
+    if (cit == customers.end() || pit == gymPackages.end()) return "";
+    return ToDateString(NewExpiryDays(cit->second, pit->second));
+}
+
+vector<GymPackage> GetGymPackages() {
+    vector<GymPackage> list;
+    list.reserve(gymPackages.size());
+    for (const auto& kv : gymPackages) list.push_back(kv.second);
+    sort(list.begin(), list.end(), [](const GymPackage& a, const GymPackage& b) {
+        return a.durationDays != b.durationDays ? a.durationDays < b.durationDays : a.ID < b.ID;
+    });
+    return list;
+}
+
 bool RenewPackage(const string& customerID, const string& gymPackageID) {
     auto cit = customers.find(customerID);
     auto pit = gymPackages.find(gymPackageID);
     if (cit == customers.end() || pit == gymPackages.end()) return false;
     Customer& c = cit->second;
-    int base = max(ConvertToDays(c.expiryDate), ConvertToDays(today));
-    int newExpiry = base + pit->second.durationDays;
+    int newExpiry = NewExpiryDays(c, pit->second);
     c.expiryDate = ToDateString(newExpiry);
     expiryHeap.push({newExpiry, customerID});   // phần tử cũ để lại trong heap (lazy deletion)
     return true;
@@ -23,7 +45,7 @@ vector<pair<string, int>> CollectExpiringSoon() {
     int T = ConvertToDays(today);
     vector<ExpiryEntry> keep;                    // phần tử hợp lệ, sẽ đẩy lại vào heap
     vector<pair<string, int>> result;
-    while (!expiryHeap.empty() && expiryHeap.top().first <= T + 7) {
+    while (!expiryHeap.empty() && expiryHeap.top().first <= T + EXPIRING_SOON_DAYS) {
         ExpiryEntry e = expiryHeap.top();
         expiryHeap.pop();
         auto it = customers.find(e.second);

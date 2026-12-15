@@ -13,6 +13,10 @@ bool HasForbiddenChar(const std::string& s);
 // Tăng customerCounter, trả "KH" + 6 chữ số: KH000001, KH000002, ...
 std::string GenerateCustomerID();
 
+// Như AddCustomer nhưng trả customerID của khách mới; trả "" nếu không tạo được.
+std::string CreateCustomer(const std::string& name, const std::string& phone,
+                           const std::string& gymPackageID);
+
 // Gói không tồn tại, hoặc name/phone chứa '|' hay xuống dòng: trả false, không tạo gì.
 // Ngược lại: tạo khách (registerDate = expiryDate = today), tạo tài khoản MEMBER
 // (mật khẩu = customerID), gọi RenewPackage để tính hạn, gọi AddRegistration.

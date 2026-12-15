@@ -236,3 +236,98 @@ QToolTip {
 QMessageBox {
     background-color: #1e293b;
 }
+
+/* ---- Trang nội dung (B4) ---- */
+QLabel#pageTitle {
+    color: #f9fafb;
+    font-size: 16pt;
+    font-weight: bold;
+}
+
+QLabel#hintLabel {
+    color: #9ca3af;
+}
+
+QLabel#dialogTitle {
+    color: #f9fafb;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+/* Dòng thông báo kết quả; property error = true thì màu cảnh báo */
+QLabel#statusLabel {
+    color: #f9fafb;
+    background-color: #1e293b;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+QLabel#statusLabel[error="true"] {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+QFrame#infoCard {
+    background-color: #1e293b;
+    border: 1px solid #374151;
+    border-radius: 8px;
+}
+
+QLabel#newExpiryLabel {
+    color: #8b5cf6;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+/* Nút phụ (viền) và nút nguy hiểm: theo objectName (hộp thoại) hoặc property variant (trang) */
+QPushButton#secondaryButton, QPushButton[variant="secondary"] {
+    background-color: transparent;
+    color: #f9fafb;
+    border: 1px solid #374151;
+}
+
+QPushButton#secondaryButton:hover, QPushButton[variant="secondary"]:hover {
+    background-color: #374151;
+}
+
+QPushButton#secondaryButton:disabled, QPushButton[variant="secondary"]:disabled {
+    background-color: transparent;
+    color: #6b7280;
+    border-color: #374151;
+}
+
+QPushButton[variant="danger"] {
+    background-color: #ef4444;
+}
+
+QPushButton[variant="danger"]:hover {
+    background-color: #dc2626;
+}
+
+QPushButton[variant="danger"]:disabled {
+    background-color: #374151;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox::down-arrow {
+    image: url(:/arrow_down.png);
+    width: 12px;
+    height: 8px;
+}
+
+QTableView::item {
+    padding: 4px 8px;
+}
+
+QFrame#infoCard QLabel#sectionTitle {
+    padding: 0;
+}
+
+QComboBox:disabled, QLineEdit:disabled {
+    color: #6b7280;
+}
