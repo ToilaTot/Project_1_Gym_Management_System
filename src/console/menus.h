@@ -33,3 +33,21 @@ bool Login(std::string& username);
 
 // Hỏi mật khẩu cũ, nhập mới hai lần (không rỗng, không chứa '|'). Trả true nếu đã đổi.
 bool ChangePassword(const std::string& username);
+
+// Hội viên xem thông tin và số ngày còn lại (hoặc đã hết hạn bao nhiêu ngày) của chính mình.
+void ViewMyInfo(const std::string& customerID);
+
+// Xem, thêm, sửa, xóa bài tập.
+void ExerciseMenu();
+
+// Nhập cân nặng và S (phải > 0), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên.
+void SuggestExercises();
+
+// 12 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.
+void StaffMenu(const std::string& staffID);
+
+// 4 chức năng của hội viên; chỉ làm việc trên customerID của chính mình.
+void MemberMenu(const std::string& customerID);
+
+// Lặp: đăng nhập, rẽ nhánh theo Role, SaveAll sau mỗi phiên.
+void MainMenu();

@@ -144,7 +144,7 @@ queue<string> renewQueue;                         // customerID theo thứ tự 
 | Chức năng | Cách thực hiện | Độ phức tạp | Ghi chú |
 | --- | --- | --- | --- |
 | Đăng nhập, phân quyền | unordered_map tài khoản; so sánh mật khẩu nhập với Account.password; chọn menu theo Role. | O(1) trung bình | Hội viên chỉ truy cập dữ liệu của chính mình |
-| Thêm, xóa, sửa, tìm theo mã khách hàng | unordered_map, key là customerID (tự sinh, không đổi). Sửa SĐT chỉ sửa một trường, không xóa rồi chèn lại. | O(1) trung bình | Có đo so sánh với duyệt mảng |
+| Thêm, xóa, sửa, tìm theo mã khách hàng | unordered_map, key là customerID (tự sinh, không đổi). Sửa SĐT chỉ sửa một trường, không xóa rồi chèn lại. | O(1) trung bình | |
 | Đếm khách đăng ký từ A đến B | Mảng prefixSum, kết quả prefixSum[B] – prefixSum[A-1] | O(1) | prefixSum lưu trong prefix_sum.txt; thêm khách mới cập nhật O(1) |
 | Thẻ sắp hết hạn | Min-heap theo số ngày hết hạn (đổi d_m_y sang số nguyên bằng ConvertToDays); lấy gốc ra đến khi hạn > T + 7 (T = hôm nay). Hạn < T: đã hết hạn, lấy ra và loại luôn. Hạn từ T đến T + 7: sắp hết hạn. | O((e + k) log n) | e: số thẻ đã hết hạn bị loại ở lần này (mỗi thẻ chỉ bị loại một lần), k: số thẻ sắp hết hạn |
 | Gia hạn thẻ | RenewPackage: đổi expiryDate sang số ngày, cộng durationDays, đổi lại chuỗi, đẩy phần tử mới vào heap. | O(log n) | Cộng từ hạn cũ nếu còn hiệu lực, từ hôm nay nếu đã hết |

@@ -150,7 +150,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 |-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | void ExerciseMenu()         | Xem, thêm, sửa, xóa bài tập                                                                                                                                   |
 | void SuggestExercises()     | Nhập cân nặng và S (phải \> 0), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên                                                                  |
-| void StaffMenu(staffID)     | 11 chức năng: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; quản lý bài tập; gợi ý bài tập; đổi mật khẩu |
+| void StaffMenu(staffID)     | 12 chức năng: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; quản lý bài tập; gợi ý bài tập; thêm nhân viên (gọi AddStaff); đổi mật khẩu |
 | void MemberMenu(customerID) | 4 chức năng: xem thông tin, gửi yêu cầu gia hạn, gợi ý bài tập, đổi mật khẩu. Chỉ nhận customerID của chính mình                                              |
 | void MainMenu()             | Lặp: đăng nhập, rẽ nhánh theo Role, SaveAll sau mỗi phiên                                                                                                     |
 | int main()                  | LoadAll, MainMenu, SaveAll                                                                                                                                    |

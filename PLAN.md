@@ -75,7 +75,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 - [x] **A5. Nhóm 7, thẻ hết hạn và yêu cầu gia hạn.** Test: khách còn 0, 3, 7, 8 ngày và đã hết hạn, chỉ 0/3/7 được liệt kê; gia hạn xong không còn trong danh sách (lazy deletion); gửi trùng yêu cầu bị chặn; duyệt đúng thứ tự gửi; khách bị xóa thì `PeekNextRequest` trả `CUSTOMER_DELETED`.
 - [x] **A6. Nhóm 8, bài tập + knapsack.** Test: 3–4 bộ số tính tay (ví dụ S = 1 giờ, các bài 30/30/45 phút), kiểm tra tổng calo và danh sách bài được chọn; tên trùng bị chặn; MET hoặc hours ≤ 0 bị chặn.
 - [x] **A7. Nhóm 3, file + nhóm 4, đăng nhập.** Test: lưu rồi nạp lại thì dữ liệu giữ nguyên, kể cả SĐT trống và thứ tự hàng đợi; xóa hết file `data/` rồi chạy thì tự tạo nhân viên NV001; sai mật khẩu thì không vào được; khi load, dòng nào có ngày không qua `IsValidDate` thì bỏ qua và in cảnh báo.
-- [ ] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
+- [x] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
 - [ ] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
 
 ## Giai đoạn B: giao diện Qt
@@ -133,10 +133,10 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 - [ ] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu.
 - [ ] **B7.** Chụp ảnh màn hình cho báo cáo.
 
-## Điểm cần quyết định trước khi code
+## Điểm cần quyết định (1–2 đã quyết, 3–4 còn mở)
 
-1. **"Có đo so sánh với duyệt mảng"** (`SPEC.md` mục 5) chưa có hàm nào trong `FUNCTIONS.md`. Đề xuất thêm một chương trình nhỏ `tests/benchmark_lookup.cpp`: tạo n khách (10³, 10⁴, 10⁵), đo thời gian tìm theo mã bằng `unordered_map` và bằng duyệt `vector`, in bảng kết quả cho báo cáo. Nếu không cần thì bỏ câu đó khỏi báo cáo.
-2. **`AddStaff` không có trong menu.** Hiện chỉ có nhân viên tạo sẵn lúc khởi động (`LoadAll`). Cần chọn: thêm mục "Thêm nhân viên" vào `StaffMenu` (thành 12 chức năng), hay giữ một nhân viên duy nhất.
+1. **Đã quyết: thêm mục "Thêm nhân viên" vào `StaffMenu`** (thành 12 chức năng, gọi `AddStaff`; mật khẩu mặc định = staffID). `FUNCTIONS.md` đã cập nhật.
+2. **Đã quyết: không làm benchmark `unordered_map` so với mảng.** Đã bỏ ghi chú "Có đo so sánh với duyệt mảng" khỏi bảng mục 5 của `SPEC.md`; báo cáo không nhắc phép đo này.
 3. **Ngày B trước 1_1_2000** (`ConvertToDays` trả -1) hiện rơi vào thông báo "Ngày nhập vào không hợp lệ". Chấp nhận được; nếu muốn rõ hơn thì thêm thông báo riêng cho ngày kết thúc.
 4. **`today` chỉ gán lúc khởi động**, nên chương trình chạy qua nửa đêm vẫn dùng ngày cũ. Với đồ án thì chấp nhận được, nên ghi chú trong báo cáo.
 
