@@ -83,6 +83,12 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 
 ## Giai đoạn B: giao diện Qt
 
+### Việc tiếp theo
+
+1. Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho giao diện Qt: ghi đè họ tên và SĐT đúng như truyền vào, SĐT trống nghĩa là xóa SĐT (họ tên vẫn không được trống). Hộp thoại Sửa điền sẵn giá trị hiện tại và gọi hàm này. Console vẫn dùng `UpdateCustomer` (để trống = giữ nguyên). Thêm test core, cập nhật `FUNCTIONS.md` và bỏ ghi chú "không xóa trắng SĐT được" ở B4.
+2. Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ (hiện nền tím của dòng chọn che mất màu cảnh báo).
+3. Sau đó làm B5.
+
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
 
 **Việc chuẩn bị trong core.** Ba hàm theo `FUNCTIONS.md` vừa tính vừa in ra màn hình: `CountRegistered`, `ListExpiringSoon`, `RecommendExercises`. Tách mỗi hàm thành phần tính (trả dữ liệu, ví dụ `vector` các khách sắp hết hạn kèm số ngày còn lại) và phần in. Bản console gọi cả hai nên chạy y như cũ, còn Qt chỉ gọi phần tính.
