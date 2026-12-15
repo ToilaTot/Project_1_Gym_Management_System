@@ -21,8 +21,8 @@ void ListGymPackages();
 void ListExercises();
 
 // Gọi SolveRecommendation, in các bài được chọn và tổng calo.
-// Trả tổng calo, -1 nếu S hoặc weight không hợp lệ.
-int RecommendExercises(double S, double weight);
+// Trả tổng calo, -1 nếu sMinutes (1..1440 phút) hoặc weight không hợp lệ.
+int RecommendExercises(int sMinutes, double weight);
 
 // Nhân viên: xem yêu cầu đầu hàng đợi, hỏi đồng ý (y/n), gọi ProcessNextRequest.
 // Khách đã bị xóa thì chỉ bỏ yêu cầu, không hỏi.
@@ -40,7 +40,7 @@ void ViewMyInfo(const std::string& customerID);
 // Xem, thêm, sửa, xóa bài tập.
 void ExerciseMenu();
 
-// Nhập cân nặng và S (phải > 0), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên.
+// Nhập cân nặng (kg) và tổng thời gian tập (phút, 1..1440), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên.
 void SuggestExercises();
 
 // 13 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.

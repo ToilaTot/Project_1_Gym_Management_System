@@ -129,6 +129,14 @@ int main() {
     out = Run([] { StaffMenu("NV001"); }, "0\n");
     assert(out.find("Đã hủy") == string::npos && Count(out, "MENU NHÂN VIÊN") == 1);
 
+    // Gợi ý bài tập nhập bằng phút: ngoài 1..1440 thì hỏi lại; không đổi dữ liệu
+    Reset();
+    before = Snapshot();
+    out = Run([] { StaffMenu("NV001"); }, "10\n70\n1441\n-5\nabc\n60\n0\n");
+    assert(Count(out, "từ 1 đến 1440 phút") == 2 && out.find("trong 60 phút") != string::npos);
+    assert(out.find("Tổng thời gian tập (phút, 0 = quay lại):") != string::npos);
+    assert(Snapshot() == before);
+
     // ---- Hội viên ----
     const char* memberCases[] = {
         "2\n0\n0\n",                         // gửi yêu cầu: hủy ở mã gói

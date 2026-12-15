@@ -72,17 +72,17 @@ void ListExercises() {
              << lround(e.hours * 60) << " phút)\n";
 }
 
-int RecommendExercises(double S, double weight) {
-    Recommendation r = SolveRecommendation(S, weight);
+int RecommendExercises(int sMinutes, double weight) {
+    Recommendation r = SolveRecommendation(sMinutes, weight);
     if (r.totalCalories < 0) {
         cout << "Thời lượng hoặc cân nặng không hợp lệ.\n";
         return -1;
     }
     if (r.chosen.empty()) {
-        cout << "Không có bài tập nào vừa trong " << lround(S * 60) << " phút.\n";
+        cout << "Không có bài tập nào vừa trong " << sMinutes << " phút.\n";
         return 0;
     }
-    cout << "Gợi ý cho " << weight << " kg trong " << lround(S * 60) << " phút:\n";
+    cout << "Gợi ý cho " << weight << " kg trong " << sMinutes << " phút:\n";
     for (int i : r.chosen) {
         const Exercise& e = exercises[i];
         cout << "  " << e.name << " | " << lround(e.hours * 60) << " phút | "
@@ -300,8 +300,13 @@ void ExerciseMenu() {
 
 void SuggestExercises() {
     double weight = ReadPositive("Cân nặng (kg): ");
-    double S = ReadPositive("Tổng thời gian tập S (giờ): ");
-    RecommendExercises(S, weight);
+    int sMinutes;
+    while (true) {
+        sMinutes = ReadInt("Tổng thời gian tập (phút, 0 = quay lại): ", true);
+        if (sMinutes >= 1 && sMinutes <= MAX_SESSION_MINUTES) break;
+        cout << "Thời gian phải từ 1 đến " << MAX_SESSION_MINUTES << " phút.\n";
+    }
+    RecommendExercises(sMinutes, weight);
 }
 
 void StaffMenu(const string& staffID) {

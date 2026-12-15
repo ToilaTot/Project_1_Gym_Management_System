@@ -7,7 +7,10 @@
 // Nhóm 8: bài tập (phần xử lý, không in). ListExercises và phần in của
 // RecommendExercises nằm trong console/menus.
 
-// S tối đa (giờ) cho một lần gợi ý: một ngày, để bảng dp có kích thước hợp lý.
+// Giới hạn một lần gợi ý: 1..1440 phút (một ngày), để bảng dp có kích thước hợp lý.
+const int MAX_SESSION_MINUTES = 1440;
+
+// Thời lượng tối đa (giờ) của một bài tập.
 const double MAX_SESSION_HOURS = 24.0;
 
 // Chỉ số trong exercises, -1 nếu không có (so tên chính xác).
@@ -26,14 +29,14 @@ bool RemoveExercise(const std::string& name);
 int Calories(const Exercise& e, double weight);
 
 // Kết quả knapsack: chỉ số các bài được chọn (theo thứ tự trong exercises),
-// tổng calo, tổng phút. totalCalories = -1 nếu S hoặc weight không hợp lệ.
+// tổng calo, tổng phút. totalCalories = -1 nếu sMinutes hoặc weight không hợp lệ.
 struct Recommendation {
     std::vector<int> chosen;
     int totalCalories = 0;
     int totalMinutes = 0;
 };
 
-// Phần tính của RecommendExercises: knapsack 0/1, sức chứa sMinutes = round(S × 60),
+// Phần tính của RecommendExercises: knapsack 0/1, sức chứa sMinutes (phút, nhập thẳng),
 // t_i = round(hours × 60), c_i = Calories. Bảng dp hai chiều để truy vết. O(n × sMinutes).
-// S phải trong (0, MAX_SESSION_HOURS], weight phải > 0.
-Recommendation SolveRecommendation(double S, double weight);
+// sMinutes phải trong [1, MAX_SESSION_MINUTES], weight trong (0, MAX_WEIGHT_KG].
+Recommendation SolveRecommendation(int sMinutes, double weight);

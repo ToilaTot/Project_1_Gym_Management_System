@@ -76,9 +76,9 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 - [x] **A6. Nhóm 8, bài tập + knapsack.** Test: 3–4 bộ số tính tay (ví dụ S = 1 giờ, các bài 30/30/45 phút), kiểm tra tổng calo và danh sách bài được chọn; tên trùng bị chặn; MET hoặc hours ≤ 0 bị chặn.
 - [x] **A7. Nhóm 3, file + nhóm 4, đăng nhập.** Test: lưu rồi nạp lại thì dữ liệu giữ nguyên, kể cả SĐT trống và thứ tự hàng đợi; xóa hết file `data/` rồi chạy thì tự tạo nhân viên NV001; sai mật khẩu thì không vào được; khi load, dòng nào có ngày không qua `IsValidDate` thì bỏ qua và in cảnh báo.
 - [x] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
-- [ ] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
+- [x] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
   - Xong: `data/gym_packages.txt` (4 gói) và 30 khách mẫu do `tools/gen_sample_data.cpp` sinh qua các hàm core (6 thẻ sắp hết hạn, vài thẻ đã hết hạn, 2 yêu cầu gia hạn chờ duyệt; chạy `build\gen_sample_data.exe` từ thư mục gốc, giữ lại `gym_packages.txt` và `exercises.txt`).
-  - Còn chờ: `data/exercises.txt` (bài tập, MET do bạn tự tìm); hiện file rỗng.
+  - Còn chờ (không chặn các bước sau): `data/exercises.txt` (bài tập, MET do bạn tự tìm); hiện file rỗng. Có dữ liệu thì chạy lại gợi ý bài tập để kiểm tra.
 
 ## Giai đoạn B: giao diện Qt
 
@@ -109,7 +109,7 @@ MainWindow đóng ──> SaveAll
 | Quản lý bài tập | Nhân viên | `FindExercise`, `AddExercise`, `UpdateExercise`, `RemoveExercise` |
 | Thông tin của tôi | Hội viên | `FindCustomer`, số ngày còn lại như `ViewMyInfo` |
 | Gửi yêu cầu gia hạn | Hội viên | `SendRenewRequest` |
-| Gợi ý bài tập | Cả hai | phần tính của `RecommendExercises`, `Calories` |
+| Gợi ý bài tập (nhập số phút) | Cả hai | phần tính của `RecommendExercises`, `Calories` |
 | Đổi mật khẩu | Cả hai | phần lõi của `ChangePassword` |
 
 ### Phong cách
@@ -142,6 +142,13 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 2. **Đã quyết: không làm benchmark `unordered_map` so với mảng.** Đã bỏ ghi chú "Có đo so sánh với duyệt mảng" khỏi bảng mục 5 của `SPEC.md`; báo cáo không nhắc phép đo này.
 3. **Ngày B trước 1_1_2000** (`ConvertToDays` trả -1) hiện rơi vào thông báo "Ngày nhập vào không hợp lệ". Chấp nhận được; nếu muốn rõ hơn thì thêm thông báo riêng cho ngày kết thúc.
 4. **`today` chỉ gán lúc khởi động**, nên chương trình chạy qua nửa đêm vẫn dùng ngày cũ. Với đồ án thì chấp nhận được, nên ghi chú trong báo cáo.
+
+## Tính năng bổ sung ngoài kế hoạch ban đầu
+
+- **Chức năng 13 "Hiển thị toàn bộ khách hàng"** trong `StaffMenu` (13 chức năng): `GetAllCustomers` và `DaysLeft` trong core, `ListAllCustomers` (bảng, có trạng thái còn/hết hạn X ngày và tổng số khách) trong console.
+- **Quay lại bằng "0"** cho mọi chức năng có nhập liệu: `ReadLine/ReadInt/ReadDouble/ReadDate` có tham số `allowCancel`, ném `InputCancelled`; `StaffMenu`, `MemberMenu`, `Login` bắt. Hủy không để lại thay đổi dở dang (có `test_cancel`). Vì vậy họ tên, SĐT, mật khẩu, tên bài tập không được đúng bằng "0".
+- **Gợi ý bài tập nhập thời gian bằng phút** (1–1440): `SolveRecommendation` và `RecommendExercises` nhận `int sMinutes` thay vì `double S` giờ. Thời lượng mỗi bài trong `exercises.txt` vẫn tính bằng giờ. Phần Qt (B6) dùng ô nhập số phút.
+- **`tools/gen_sample_data.cpp`** sinh dữ liệu mẫu qua các hàm core; link tĩnh runtime g++ trong CMake để tránh nạp nhầm `libstdc++-6.dll`.
 
 ## Lưu ý
 

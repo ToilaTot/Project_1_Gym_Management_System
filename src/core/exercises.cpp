@@ -55,16 +55,15 @@ int Calories(const Exercise& e, double weight) {
     return (int)lround(e.MET * weight * e.hours);
 }
 
-Recommendation SolveRecommendation(double S, double weight) {
+Recommendation SolveRecommendation(int sMinutes, double weight) {
     Recommendation r;
-    if (!isfinite(S) || S <= 0 || S > MAX_SESSION_HOURS ||
+    if (sMinutes < 1 || sMinutes > MAX_SESSION_MINUTES ||
         !isfinite(weight) || weight <= 0 || weight > MAX_WEIGHT_KG) {
         r.totalCalories = -1;
         return r;
     }
 
     int n = (int)exercises.size();
-    int sMinutes = (int)lround(S * 60);
     vector<int> t(n), c(n);
     for (int i = 0; i < n; i++) {
         t[i] = (int)lround(exercises[i].hours * 60);

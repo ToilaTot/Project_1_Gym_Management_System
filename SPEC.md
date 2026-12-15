@@ -26,7 +26,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
 | 6 | Cảnh báo thẻ sắp hết hạn | Liệt kê khách có thẻ còn từ 0 đến 7 ngày. Thẻ đã hết hạn (hạn trước hôm nay) bị loại khỏi heap và không hiển thị. |
 | 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). |
 | 8 | Quản lý bài tập | Nhân viên thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). |
-| 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời lượng S giờ (người dùng nhập cân nặng và S; cả nhân viên và hội viên dùng được). |
+| 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời gian S phút (người dùng nhập cân nặng và S bằng số phút nguyên từ 1 đến 1440; cả nhân viên và hội viên dùng được). |
 | 10 | Xem thông tin cá nhân | Hội viên xem hạn thẻ của chính mình. |
 | 11 | Tra cứu khách hàng | Nhân viên nhập customerID để xem họ tên, SĐT, ngày đăng ký, ngày hết hạn thẻ. |
 | 12 | Thêm nhân viên | Nhân viên tạo tài khoản nhân viên mới (mã NVxxx tự sinh, mật khẩu mặc định trùng mã). |
@@ -45,7 +45,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
 | Xem thông tin khách | Của mọi khách | Chỉ của mình |
 | Hiển thị toàn bộ khách hàng | Có | Không |
 | Thêm nhân viên | Có | Không |
-| Gợi ý bài tập trong S giờ | Có | Có |
+| Gợi ý bài tập trong S phút | Có | Có |
 | Đổi mật khẩu | Có | Có |
 
 ## 3. Sơ đồ tổng quan hệ thống
@@ -58,7 +58,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
           │
  ┌────────────────────┬──────────────────────────────────┬─────────────────────────┐
  Quản lý khách hàng    Quản lý thẻ tập                      Gợi ý bài tập
- Thêm, xóa, sửa,       Gia hạn, truy vấn, cảnh báo,          Tối đa calo trong S giờ
+ Thêm, xóa, sửa,       Gia hạn, truy vấn, cảnh báo,          Tối đa calo trong S phút
  tra cứu               duyệt yêu cầu
  │                     │                                     │
  unordered_map         Min-heap (priority_queue)             Quy hoạch động (Knapsack)
@@ -153,7 +153,7 @@ queue<string> renewQueue;                         // customerID theo thứ tự 
 | Thẻ sắp hết hạn | Min-heap theo số ngày hết hạn (đổi d_m_y sang số nguyên bằng ConvertToDays); lấy gốc ra đến khi hạn > T + 7 (T = hôm nay). Hạn < T: đã hết hạn, lấy ra và loại luôn. Hạn từ T đến T + 7: sắp hết hạn. | O((e + k) log n) | e: số thẻ đã hết hạn bị loại ở lần này (mỗi thẻ chỉ bị loại một lần), k: số thẻ sắp hết hạn |
 | Gia hạn thẻ | RenewPackage: đổi expiryDate sang số ngày, cộng durationDays, đổi lại chuỗi, đẩy phần tử mới vào heap. | O(log n) | Cộng từ hạn cũ nếu còn hiệu lực, từ hôm nay nếu đã hết |
 | Yêu cầu gia hạn của hội viên | Map renewRequests (customerID → mã gói) kết hợp queue renewQueue: hội viên gửi vào, nhân viên duyệt theo thứ tự gửi. Nhân viên xem trước bằng PeekNextRequest (không lấy ra) rồi duyệt bằng ProcessNextRequest. | O(1) | Tránh gửi trùng yêu cầu |
-| Gợi ý bài tập trong S giờ | Quy hoạch động | O(n × sMinutes) | Có truy vết để in danh sách bài; calo và thời lượng được tính, làm tròn rồi đổi sang phút trước khi giải (mục 6.3) |
+| Gợi ý bài tập trong S phút | Quy hoạch động | O(n × sMinutes) | Có truy vết để in danh sách bài; calo và thời lượng bài tập được tính, làm tròn rồi đổi sang phút trước khi giải; S nhập thẳng bằng phút (mục 6.3) |
 
 ## 6. Chi tiết các thuật toán chính
 
@@ -248,13 +248,13 @@ int CountRegistered(const string& A, const string& B) { // -1 nếu ngày không
 }
 ```
 
-### 6.3. Chọn bài tập đốt nhiều calo nhất trong S giờ
+### 6.3. Chọn bài tập đốt nhiều calo nhất trong S phút
 
-Giả định: mỗi bài chỉ tập một lần trong buổi, tổng thời lượng không vượt quá S giờ.
+Giả định: mỗi bài chỉ tập một lần trong buổi, tổng thời lượng không vượt quá S phút.
 
 - Cân nặng w (kg) do người dùng nhập mỗi lần xin gợi ý (không lưu trong Customer). Exercise vẫn lưu hours kiểu double.
 - Với mỗi bài i: c_i = round(MET_i × w × hours_i), làm tròn thành số nguyên.
-- Đổi thời lượng sang phút: t_i = round(hours_i × 60); S cũng đổi thành sMinutes = round(S × 60).
+- Đổi thời lượng bài tập sang phút: t_i = round(hours_i × 60). S do người dùng nhập thẳng bằng phút (số nguyên từ 1 đến 1440), nên sMinutes = S, không cần làm tròn.
 - Sau tiền xử lý, giải ba lô 0/1 với trọng lượng t_i, giá trị c_i, sức chứa sMinutes.
 
 ```text
