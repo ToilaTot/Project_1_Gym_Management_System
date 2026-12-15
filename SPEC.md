@@ -1,0 +1,353 @@
+# Project 1: Hệ thống quản lý phòng gym (báo cáo ý tưởng)
+
+Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung; code mẫu được định dạng lại thành khối code. Sơ đồ ER: `docs/So_do_ER.png`. Danh sách hàm cần code: `FUNCTIONS.md`.
+
+## 1. Mục tiêu
+
+- Xây dựng một ứng dụng quản lý thông tin hội viên của một phòng gym bằng C++.
+- Hệ thống có hai tác nhân: nhân viên (quản lý toàn bộ dữ liệu) và hội viên (chỉ xem thông tin của mình, gửi yêu cầu gia hạn và xin gợi ý bài tập trong khoảng thời gian và cân nặng cho trước). Người dùng đăng nhập trước, sau đó chương trình hiện menu tương ứng với vai trò.
+
+## 2. Yêu cầu chức năng
+
+### 2.1. Tác nhân
+
+- Nhân viên: đăng nhập bằng mã nhân viên (staffID); quản lý khách hàng, thẻ tập, bài tập; xem thống kê; duyệt yêu cầu gia hạn.
+- Hội viên: đăng nhập bằng mã khách hàng (customerID), chỉ xem được dữ liệu của chính mình, gửi yêu cầu gia hạn, xin gợi ý bài tập.
+
+### 2.2. Danh sách chức năng
+
+| STT | Chức năng | Mô tả |
+| --- | --- | --- |
+| 1 | Đăng nhập, phân quyền | Đăng nhập bằng customerID hoặc staffID kèm mật khẩu; hiện menu theo vai trò; đổi mật khẩu. |
+| 2 | Thêm khách hàng | Nhập họ tên, SĐT và chọn gói tập. Hệ thống tự sinh customerID duy nhất, lấy ngày đăng ký là hôm nay, đặt ngày hết hạn bằng ngày đăng ký rồi gọi RenewPackage với gói đã chọn để tính hạn thẻ. Tự tạo tài khoản hội viên với mật khẩu mặc định và tăng prefixSum của ngày hôm nay (mục 6.7). |
+| 3 | Xóa khách hàng | Xóa theo mã khách hàng (kèm tài khoản). |
+| 4 | Sửa thông tin | Sửa họ tên, SĐT (mã khách hàng không đổi). |
+| 5 | Thống kê đăng ký theo khoảng ngày | Nhập hai ngày A và B, đưa ra số khách đã đăng ký trong khoảng đó. A không được trước 1_1_2000 và B không được sau ngày hôm nay (mục 6.2). |
+| 6 | Cảnh báo thẻ sắp hết hạn | Liệt kê khách có thẻ còn từ 0 đến 7 ngày. Thẻ đã hết hạn (hạn trước hôm nay) bị loại khỏi heap và không hiển thị. |
+| 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). |
+| 8 | Quản lý bài tập | Nhân viên thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). |
+| 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời lượng S giờ (người dùng nhập cân nặng và S; cả nhân viên và hội viên dùng được). |
+| 10 | Xem thông tin cá nhân | Hội viên xem hạn thẻ của chính mình. |
+| 11 | Tra cứu khách hàng | Nhân viên nhập customerID để xem họ tên, SĐT, ngày đăng ký, ngày hết hạn thẻ. |
+
+### 2.3. Bảng phân quyền
+
+| Chức năng | Nhân viên | Hội viên |
+| --- | --- | --- |
+| Thêm, xóa, sửa thông tin khách | Có | Không |
+| Thống kê đăng ký theo khoảng ngày | Có | Không |
+| Danh sách thẻ sắp hết hạn | Có | Không |
+| Gia hạn thẻ | Xử lý trực tiếp | Gửi yêu cầu |
+| Duyệt yêu cầu gia hạn | Có | Không |
+| Quản lý bài tập | Có | Không |
+| Xem thông tin khách | Của mọi khách | Chỉ của mình |
+| Gợi ý bài tập trong S giờ | Có | Có |
+| Đổi mật khẩu | Có | Có |
+
+## 3. Sơ đồ tổng quan hệ thống
+
+```text
+                 Đăng nhập, phân quyền (unordered_map accounts)
+                                    │
+          ┌─────────────────────────┴──────────────────────────┐
+ Menu nhân viên: toàn bộ chức năng          Menu hội viên: xem cá nhân, xin gia hạn, gợi ý bài tập
+          │
+ ┌────────────────────┬──────────────────────────────────┬─────────────────────────┐
+ Quản lý khách hàng    Quản lý thẻ tập                      Gợi ý bài tập
+ Thêm, xóa, sửa,       Gia hạn, truy vấn, cảnh báo,          Tối đa calo trong S giờ
+ tra cứu               duyệt yêu cầu
+ │                     │                                     │
+ unordered_map         Min-heap (priority_queue)             Quy hoạch động (Knapsack)
+ key = customerID      Duyệt yêu cầu gia hạn: queue
+ │                     │                                     │
+ └── File lưu trữ: customers.txt, accounts.txt, staffs.txt, gym_packages.txt, exercises.txt,
+                   renew_requests.txt, prefix_sum.txt, counters.txt ──┘
+```
+
+## 4. Thiết kế dữ liệu
+
+### 4.1. Khách hàng
+
+Lưu trong `unordered_map` với key là `customerID` (string, ví dụ "KH000001", hệ thống tự sinh). SĐT là thông tin phụ, có thể để trống.
+
+```cpp
+struct Customer {
+    string customerID;   // key, ví dụ "KH000001"
+    string name;
+    string phone;
+    string registerDate; // ngày đăng ký, dạng d_m_y
+    string expiryDate;   // ngày hết hạn thẻ, dạng d_m_y
+};
+unordered_map<string, Customer> customers;
+```
+
+### 4.2. Nhân viên
+
+```cpp
+struct Staff {
+    string staffID;      // key, ví dụ "NV001"
+    string name;
+};
+unordered_map<string, Staff> staffs;   // key = staffID
+```
+
+### 4.3. Phân quyền đăng nhập
+
+```cpp
+enum class Role { STAFF, MEMBER };
+struct Account {
+    string username;     // staffID (nhân viên) hoặc customerID (hội viên)
+    string password;     // mật khẩu dạng chuỗi thường
+    Role role;
+};
+unordered_map<string, Account> accounts;   // key = username (staffID hoặc customerID)
+```
+
+### 4.4. Bài tập thể lực
+
+```cpp
+struct Exercise {
+    string name;
+    double MET;          // mức tiêu hao năng lượng
+    double hours;        // thời lượng buổi tập (giờ)
+};
+vector<Exercise> exercises;
+```
+
+### 4.5. Gói tập và hàng đợi yêu cầu gia hạn
+
+```cpp
+struct GymPackage {
+    string ID;           // mã gói, ví dụ "1M", "3M"
+    string name;         // tên gói tập
+    int durationDays;    // số ngày của gói
+    int price;           // giá (VNĐ)
+};
+unordered_map<string, GymPackage> gymPackages;   // key = ID gói
+unordered_map<string, string> renewRequests;      // key = customerID, value = gymPackageID
+queue<string> renewQueue;                         // customerID theo thứ tự gửi
+// yêu cầu gia hạn chờ duyệt: map chặn gửi trùng, queue giữ thứ tự gửi
+```
+
+- Mỗi gói có sẵn `durationDays`, nên yêu cầu gia hạn chỉ cần customerID và mã gói. Khi duyệt: hạn mới = max(hạn cũ, hôm nay) + durationDays. Gói tập đọc từ `gym_packages.txt` (khoảng 4 gói: 1, 3, 6, 12 tháng).
+- Mã khách hàng và mã nhân viên tự sinh theo bộ đếm (KH000001, KH000002, ...; NV001, NV002, ...). Hai bộ đếm được lưu trong `counters.txt` để không sinh trùng mã sau khi khởi động lại.
+- Ngày tháng (registerDate, expiryDate) lưu dạng chuỗi `d_m_y`, ví dụ "9_12_2026". Khi so sánh hoặc cộng ngày thì đổi sang số ngày kể từ 1_1_2000 bằng `ConvertToDays`, đổi ngược bằng `ToDateString` (mục 6.1).
+
+**Ghi chú sơ đồ ER**
+
+- **ACCOUNT – STAFF và ACCOUNT – CUSTOMER (1 – 0..1):** mỗi nhân viên và mỗi khách hàng có đúng một tài khoản; mỗi tài khoản thuộc đúng một nhân viên hoặc một khách hàng, phân biệt bằng `role`. `username` vừa là khóa chính của ACCOUNT vừa là khóa ngoại tới `staffID` hoặc `customerID`.
+- **CUSTOMER – RENEW_REQUEST (1 – 0..1):** hệ thống chỉ lưu yêu cầu đang chờ duyệt, mỗi khách tối đa một yêu cầu (`renewRequests` dùng `customerID` làm key, kiểm tra trùng bằng `renewRequests.count(customerID)`). Vì vậy `customerID` vừa là khóa chính vừa là khóa ngoại của RENEW_REQUEST. Yêu cầu bị xóa khi được duyệt hoặc từ chối, hệ thống không lưu lịch sử; sau đó khách có thể gửi yêu cầu mới.
+- **GYM_PACKAGE – RENEW_REQUEST (1 – 0..\*):** nhiều yêu cầu có thể cùng chọn một gói.
+
+## 5. Cấu trúc dữ liệu và giải thuật cho từng chức năng
+
+| Chức năng | Cách thực hiện | Độ phức tạp | Ghi chú |
+| --- | --- | --- | --- |
+| Đăng nhập, phân quyền | unordered_map tài khoản; so sánh mật khẩu nhập với Account.password; chọn menu theo Role. | O(1) trung bình | Hội viên chỉ truy cập dữ liệu của chính mình |
+| Thêm, xóa, sửa, tìm theo mã khách hàng | unordered_map, key là customerID (tự sinh, không đổi). Sửa SĐT chỉ sửa một trường, không xóa rồi chèn lại. | O(1) trung bình | Có đo so sánh với duyệt mảng |
+| Đếm khách đăng ký từ A đến B | Mảng prefixSum, kết quả prefixSum[B] – prefixSum[A-1] | O(1) | prefixSum lưu trong prefix_sum.txt; thêm khách mới cập nhật O(1) |
+| Thẻ sắp hết hạn | Min-heap theo số ngày hết hạn (đổi d_m_y sang số nguyên bằng ConvertToDays); lấy gốc ra đến khi hạn > T + 7 (T = hôm nay). Hạn < T: đã hết hạn, lấy ra và loại luôn. Hạn từ T đến T + 7: sắp hết hạn. | O((e + k) log n) | e: số thẻ đã hết hạn bị loại ở lần này (mỗi thẻ chỉ bị loại một lần), k: số thẻ sắp hết hạn |
+| Gia hạn thẻ | RenewPackage: đổi expiryDate sang số ngày, cộng durationDays, đổi lại chuỗi, đẩy phần tử mới vào heap. | O(log n) | Cộng từ hạn cũ nếu còn hiệu lực, từ hôm nay nếu đã hết |
+| Yêu cầu gia hạn của hội viên | Map renewRequests (customerID → mã gói) kết hợp queue renewQueue: hội viên gửi vào, nhân viên duyệt theo thứ tự gửi. Nhân viên xem trước bằng PeekNextRequest (không lấy ra) rồi duyệt bằng ProcessNextRequest. | O(1) | Tránh gửi trùng yêu cầu |
+| Gợi ý bài tập trong S giờ | Quy hoạch động | O(n × sMinutes) | Có truy vết để in danh sách bài; calo và thời lượng được tính, làm tròn rồi đổi sang phút trước khi giải (mục 6.3) |
+
+## 6. Chi tiết các thuật toán chính
+
+### 6.1. Cảnh báo thẻ sắp hết hạn bằng min-heap
+
+- expiryDate là chuỗi `d_m_y` nên không so sánh trực tiếp được với T + 7. Khi đưa vào heap, chuỗi được đổi sang số ngày kể từ 1_1_2000 bằng `ConvertToDays` (cùng quy ước với 6.2).
+- Mỗi phần tử heap là cặp (expiryDays, customerID); khóa là số nguyên expiryDays. Heap là `priority_queue` với `greater`, nên gốc là khách hết hạn sớm nhất.
+- T = ConvertToDays(hôm nay). Lặp: nếu gốc có expiryDays <= T + 7 thì lấy ra và phân loại, ngược lại dừng. expiryDays < T: đã hết hạn, bỏ qua và không đẩy lại. T <= expiryDays <= T + 7: sắp hết hạn, in kèm số ngày còn lại expiryDays - T.
+- Thẻ đã hết hạn chỉ bị lấy ra một lần rồi bị loại khỏi heap, nên không làm chậm các truy vấn sau (tốn O(e log n) một lần). Khách đó vẫn còn trong customers; khi gia hạn, RenewPackage đẩy phần tử mới vào heap nên khách lại được theo dõi. Khi khởi động lại, heap dựng lại từ customers nên thẻ đã hết hạn bị loại lại ở lần truy vấn đầu.
+- Lazy deletion: khi lấy ra, so expiryDays trong heap với ConvertToDays(customers[customerID].expiryDate); nếu khác hoặc khách không còn tồn tại thì loại bỏ.
+- Sau khi in, các phần tử hợp lệ được đưa lại vào heap. Khi gia hạn, RenewPackage chỉ cần đẩy thêm phần tử mới; khi xóa khách không cần sửa heap. Khi khởi động, heap dựng lại từ customers trong O(n log n).
+- `ToDateString` là hàm ngược của `ConvertToDays`. `ConvertToDays` trả về -1 nếu năm nhỏ hơn 2000, để mục 6.2 nhận biết ngày không hợp lệ.
+- Khi thêm khách mới, expiryDate ban đầu bằng registerDate rồi AddCustomer gọi RenewPackage, nên phần tử của khách được đẩy vào heap ngay (mục 6.7).
+
+```cpp
+bool IsLeap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
+
+int DaysInMonth(int m, int y) {
+    static const int dm[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return (m == 2 && IsLeap(y)) ? 29 : dm[m - 1];
+}
+
+int ConvertToDays(const string& date) { // "d_m_y" -> số ngày kể từ 1_1_2000
+    int d, m, y;
+    sscanf(date.c_str(), "%d_%d_%d", &d, &m, &y);
+    if (y < 2000) return -1;            // trước ngày thành lập: không hợp lệ
+    int days = 0;
+    for (int i = 2000; i < y; i++) days += IsLeap(i) ? 366 : 365;
+    for (int i = 1; i < m; i++) days += DaysInMonth(i, y);
+    return days + d - 1;
+}
+
+string ToDateString(int days) {         // số ngày kể từ 1_1_2000 -> "d_m_y"
+    int y = 2000;
+    while (days >= (IsLeap(y) ? 366 : 365)) { days -= IsLeap(y) ? 366 : 365; y++; }
+    int m = 1;
+    while (days >= DaysInMonth(m, y)) { days -= DaysInMonth(m, y); m++; }
+    return to_string(days + 1) + "_" + to_string(m) + "_" + to_string(y);
+}
+
+priority_queue<pair<int, string>, vector<pair<int, string>>,
+               greater<pair<int, string>>> expiryHeap;
+// 1 phần tử pair<int, string> là (expiryDays, customerID)
+
+int T = ConvertToDays(today);
+vector<pair<int, string>> keep;
+while (!expiryHeap.empty() && expiryHeap.top().first <= T + 7) {
+    auto [days, id] = expiryHeap.top(); expiryHeap.pop();
+    auto it = customers.find(id);
+    if (it == customers.end() || ConvertToDays(it->second.expiryDate) != days)
+        continue;                        // khách đã bị xóa hoặc đã gia hạn
+    if (days < T) continue;              // đã hết hạn: bỏ khỏi heap
+    PrintSoon(it->second, days - T);     // sắp hết hạn, còn days - T ngày
+    keep.push_back({days, id});
+}
+for (auto& e : keep) expiryHeap.push(e);
+```
+
+### 6.2. Đếm khách đăng ký trong khoảng ngày A và B
+
+- prefixSum[i] là tổng số khách đã đăng ký từ ngày thành lập 1_1_2000 đến hết ngày thứ i (i là số ngày kể từ ngày thành lập).
+- Đổi A, B sang số ngày bằng `ConvertToDays` (dùng chung với 6.1).
+- Số khách trong [A, B] = prefixSum[B] – prefixSum[A-1]; nếu A là ngày đầu thì kết quả là prefixSum[B].
+- prefixSum lưu trong `prefix_sum.txt`: đọc khi khởi động, ghi khi thoát. Khi khởi động, mảng được kéo dài đến hôm nay bằng cách sao chép giá trị cuối (những ngày chương trình không chạy thì không có khách mới).
+- Khi có khách mới, hôm nay luôn là phần tử cuối của mảng nên chỉ cần prefixSum[hôm nay]++, O(1).
+- Xóa khách không làm thay đổi mảng, vì đăng ký là dữ liệu lịch sử.
+- Kiểm tra ngày: A trước 1_1_2000 thì in "Ngày bắt đầu không hợp lệ"; B sau hôm nay thì in "Ngày kết thúc chỉ được tính đến ngày hôm nay"; sai cả hai thì in cả hai dòng. A và B đều hợp lệ nhưng A sau B thì in "Ngày nhập vào không hợp lệ". Có ngày không hợp lệ thì không tính kết quả.
+
+```cpp
+vector<int> prefixSum; // prefixSum[i] = số khách đăng ký từ 1_1_2000 đến hết ngày thứ i
+
+void ExtendPrefixSum(int T) {           // kéo dài mảng đến ngày hôm nay T
+    while ((int)prefixSum.size() <= T)
+        prefixSum.push_back(prefixSum.empty() ? 0 : prefixSum.back());
+}
+
+void AddRegistration() {                // có khách mới mua thẻ hôm nay
+    int T = ConvertToDays(today);
+    ExtendPrefixSum(T);
+    prefixSum[T]++;                    // O(1): hôm nay luôn là phần tử cuối
+}
+
+int CountRegistered(const string& A, const string& B) { // -1 nếu ngày không hợp lệ
+    int a = ConvertToDays(A), b = ConvertToDays(B), T = ConvertToDays(today);
+    bool invalid = false;
+    if (a < 0) { cout << "Ngày bắt đầu không hợp lệ\n"; invalid = true; }
+    if (b > T) { cout << "Ngày kết thúc chỉ được tính đến ngày hôm nay\n"; invalid = true; }
+    if (!invalid && a > b) { cout << "Ngày nhập vào không hợp lệ\n"; invalid = true; }
+    if (invalid) return -1;
+    ExtendPrefixSum(T);
+    return prefixSum[b] - (a == 0 ? 0 : prefixSum[a - 1]);
+}
+```
+
+### 6.3. Chọn bài tập đốt nhiều calo nhất trong S giờ
+
+Giả định: mỗi bài chỉ tập một lần trong buổi, tổng thời lượng không vượt quá S giờ.
+
+- Cân nặng w (kg) do người dùng nhập mỗi lần xin gợi ý (không lưu trong Customer). Exercise vẫn lưu hours kiểu double.
+- Với mỗi bài i: c_i = round(MET_i × w × hours_i), làm tròn thành số nguyên.
+- Đổi thời lượng sang phút: t_i = round(hours_i × 60); S cũng đổi thành sMinutes = round(S × 60).
+- Sau tiền xử lý, giải ba lô 0/1 với trọng lượng t_i, giá trị c_i, sức chứa sMinutes.
+
+```text
+dp[j] = số calo lớn nhất với tổng thời lượng không quá j phút
+Với mỗi bài i (thời lượng t_i phút, calo c_i):
+    với j từ sMinutes xuống t_i:
+        dp[j] = max(dp[j], dp[j - t_i] + c_i)
+Kết quả: dp[sMinutes]; truy vết bằng bảng chọn để in ra các bài đã chọn.
+```
+
+### 6.4. Đăng nhập và phân quyền
+
+- Người dùng nhập mã (customerID hoặc staffID) và mật khẩu. Đăng nhập thành công thì kiểm tra Role: nhân viên vào StaffMenu, hội viên vào MemberMenu.
+- MemberMenu chỉ nhận customerID của người đăng nhập làm tham số, nên hội viên không có đường nào xem hay sửa dữ liệu người khác.
+- Mật khẩu lưu dạng chuỗi thường trong Account.password, so sánh trực tiếp khi đăng nhập.
+- Khi thêm khách mới, hệ thống tự sinh customerID và tạo tài khoản với mật khẩu mặc định (trùng customerID). Hội viên không có SĐT vẫn đăng nhập bình thường. Có sẵn một tài khoản nhân viên ban đầu trong accounts.txt.
+
+### 6.5. Hàng đợi yêu cầu gia hạn
+
+- Hội viên chọn "Xin gia hạn" và chọn một gói trong gymPackages. Yêu cầu lưu vào renewRequests (customerID → mã gói) và customerID được đẩy vào renewQueue. Kiểm tra trùng bằng `renewRequests.count(customerID)`: đã có yêu cầu chờ duyệt thì không nhận thêm.
+- Nhân viên chọn "Duyệt yêu cầu": chương trình gọi PeekNextRequest để xem yêu cầu đầu hàng đợi (customerID, mã gói) mà không lấy ra, đồng thời kiểm tra khách còn tồn tại. Nhân viên xem rồi chọn đồng ý hoặc từ chối, chương trình gọi ProcessNextRequest(approve) (6.6). Khách đã bị xóa thì yêu cầu chỉ có thể bị bỏ.
+- Khi thoát, yêu cầu chưa duyệt được ghi ra file, mỗi dòng `customerID|gymPackageID` theo thứ tự trong queue. Khi khởi động, đọc từng dòng và đẩy vào cả map lẫn queue.
+
+### 6.6. Hàm gia hạn gói gym (RenewPackage)
+
+RenewPackage là hàm cốt lõi của chức năng gia hạn. Nhân viên có thể gọi trực tiếp, hoặc ProcessNextRequest gọi sau khi lấy một customerID ra khỏi renewQueue. Trả về true nếu gia hạn thành công.
+
+- Khách hoặc gói không tồn tại (ví dụ khách đã bị xóa sau khi gửi yêu cầu) thì trả về false, không thay đổi gì.
+- Mốc = max(hạn cũ, hôm nay): thẻ còn hiệu lực thì cộng nối tiếp, đã hết hạn thì tính từ hôm nay.
+- Hạn mới = mốc + durationDays; đổi lại chuỗi bằng ToDateString, ghi vào expiryDate.
+- Đẩy (hạn mới, customerID) vào min-heap ở 6.1.
+- PeekNextRequest(customerID, gymPackageID) trả trạng thái yêu cầu đầu hàng đợi (rỗng, khách đã bị xóa, hoặc hợp lệ) mà không lấy ra. ProcessNextRequest(approve) lấy yêu cầu ra và xóa customerID khỏi renewRequests trong cả hai trường hợp; approve = false thì dừng ở đó; approve = true thì kiểm tra khách chưa bị xóa rồi mới gọi RenewPackage. Trả true chỉ khi đã gia hạn thành công.
+
+```cpp
+bool RenewPackage(const string& customerID, const string& gymPackageID) {
+    auto cit = customers.find(customerID);
+    auto pit = gymPackages.find(gymPackageID);
+    if (cit == customers.end() || pit == gymPackages.end()) return false;
+    Customer& c = cit->second;
+    int base = max(ConvertToDays(c.expiryDate), ConvertToDays(today));
+    int newExpiry = base + pit->second.durationDays;
+    c.expiryDate = ToDateString(newExpiry);
+    expiryHeap.push({newExpiry, customerID});
+    return true;
+}
+
+enum class RequestStatus { EMPTY, CUSTOMER_DELETED, OK };
+
+RequestStatus PeekNextRequest(string& customerID, string& gymPackageID) { // xem, không lấy ra
+    if (renewQueue.empty()) return RequestStatus::EMPTY;
+    customerID = renewQueue.front();
+    gymPackageID = renewRequests[customerID];
+    if (!customers.count(customerID)) return RequestStatus::CUSTOMER_DELETED;
+    return RequestStatus::OK;
+}
+
+bool ProcessNextRequest(bool approve) { // nhân viên duyệt
+    if (renewQueue.empty()) return false;
+    string customerID = renewQueue.front();
+    renewQueue.pop();
+    string gymPackageID = renewRequests[customerID];
+    renewRequests.erase(customerID);                  // cả hai trường hợp đều xóa khỏi map
+    if (!approve) return false;                       // từ chối: chỉ bỏ yêu cầu
+    if (!customers.count(customerID)) return false;   // khách đã bị xóa
+    return RenewPackage(customerID, gymPackageID);
+}
+```
+
+### 6.7. Thêm khách hàng mới (AddCustomer)
+
+- Nhân viên nhập họ tên, SĐT và chọn gói tập. Gói không tồn tại thì không tạo khách.
+- customerID do GenerateCustomerID sinh từ bộ đếm customerCounter (lưu trong counters.txt), dạng KH000001, KH000002, ...
+- Khách được tạo với registerDate là hôm nay và expiryDate = registerDate; sau đó gọi RenewPackage với gói đã chọn để tính hạn và đẩy phần tử của khách vào min-heap. Nhờ vậy ngày hết hạn luôn do một hàm duy nhất tính và expiryDate không bao giờ rỗng khi ConvertToDays đọc.
+- Tạo tài khoản hội viên với username là customerID, mật khẩu mặc định trùng customerID (6.4).
+- Gọi AddRegistration để tăng prefixSum của hôm nay (6.2).
+
+```cpp
+int customerCounter = 0; // lưu trong counters.txt
+
+string GenerateCustomerID() {
+    char buf[16];
+    snprintf(buf, sizeof(buf), "KH%06d", ++customerCounter);
+    return buf;
+}
+
+bool AddCustomer(const string& name, const string& phone, const string& gymPackageID) {
+    if (!gymPackages.count(gymPackageID)) return false; // gói không tồn tại
+    string id = GenerateCustomerID();
+    customers[id] = {id, name, phone, today, today};       // expiryDate = registerDate
+    accounts[id] = {id, id, Role::MEMBER};                 // mật khẩu mặc định = customerID
+    RenewPackage(id, gymPackageID);                      // tính hạn thẻ, đẩy vào heap
+    AddRegistration();                                     // prefixSum[hôm nay]++
+    return true;
+}
+```
+
+## 7. Nguồn dữ liệu tham khảo
+
+- Bài tập thể lực: Compendium of Physical Activities, Kaggle.
+- Dữ liệu khách hàng: dùng AI sinh ngẫu nhiên theo định dạng cho trước.

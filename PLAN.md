@@ -1,0 +1,148 @@
+# Kế hoạch thực hiện: ứng dụng quản lý phòng gym C++
+
+Project 1, HUST, CNTT. Làm theo hai giai đoạn: **A. bản console** đúng theo `FUNCTIONS.md` và `SPEC.md` (sản phẩm chính), sau đó **B. giao diện Qt** dùng lại toàn bộ phần xử lý của bản console.
+
+Môi trường: Windows, VS Code + CMake Tools, Qt 6.12.1 MinGW 64-bit tại `C:\Qt\6.12.1\mingw_64`; g++ 15.1, cmake, ninja đã có trong PATH.
+
+## Tài liệu trong thư mục dự án
+
+| File | Nội dung | Dùng khi |
+| --- | --- | --- |
+| `SPEC.md` | Báo cáo ý tưởng: chức năng, phân quyền, thiết kế dữ liệu, giải thuật, code mẫu | Hiểu mỗi chức năng phải làm gì |
+| `FUNCTIONS.md` | Danh sách cấu trúc dữ liệu, file lưu trữ, 9 nhóm hàm và thứ tự code | Nguồn chính khi code: tên hàm, tham số, hành vi |
+| `docs/So_do_ER.png` | Sơ đồ ER | Báo cáo |
+| `docs/*.docx` | File Word gốc | Báo cáo |
+
+Khi hai file nói khác nhau, `FUNCTIONS.md` thắng (bản mới hơn, chi tiết hơn). Code mẫu trong `SPEC.md` (ngày tháng, prefixSum) đã được chạy thử và đúng.
+
+## Quyết định kỹ thuật
+
+- **C++17, CMake, g++ MinGW.** Biến toàn cục đúng như `FUNCTIONS.md` (`customers`, `accounts`, `expiryHeap`...), khai báo `extern` trong một header, định nghĩa một lần trong `globals.cpp`.
+- **Chia file theo 9 nhóm hàm** thay vì dồn vào một `main.cpp`, để mỗi bước test riêng được và giai đoạn B dùng lại được.
+- **Tách phần xử lý (core) khỏi phần nhập/in (console).** `core/` không gọi `cin`, không gọi menu. Các hàm in ra màn hình (`PrintCustomer`, `ListGymPackages`, `ReviewNextRequest`, menu...) nằm trong `console/`.
+- **Tiếng Việt trên console Windows:** gọi `SetConsoleOutputCP(65001)` và `SetConsoleCP(65001)` đầu `main`, lưu mọi file code và `.txt` dạng UTF-8. Nhập họ tên có dấu từ bàn phím trên console Windows dễ lỗi; nếu gặp lỗi, giai đoạn A dùng tên không dấu, giai đoạn B (Qt) xử lý tiếng Việt tốt.
+- **Test mỗi bước** bằng một file trong `tests/` (một `main` nhỏ, dùng `assert`), build thành chương trình riêng qua CMake.
+
+## Quy ước đặt tên
+
+| Loại | Quy ước | Ví dụ |
+| --- | --- | --- |
+| Hàm | Viết hoa chữ cái đầu mọi từ (PascalCase) | `ConvertToDays`, `RenewPackage`, `LoadAll` |
+| Biến, tham số, trường của struct | Từ đầu viết thường, các từ sau viết hoa chữ cái đầu (camelCase) | `customerID`, `gymPackages`, `prefixSum`, `expiryHeap`, `gymPackageID` |
+| Từ viết tắt | Giữ viết hoa | `customerID`, `staffID`, trường `ID` và `MET` |
+| Struct, enum | PascalCase | `Customer`, `GymPackage`, `RequestStatus` |
+| Giá trị enum | Viết hoa toàn bộ | `Role::STAFF`, `RequestStatus::EMPTY` |
+| Ngoại lệ | Giữ nguyên | `main`; tên của thư viện chuẩn (`unordered_map`, `getline`...); tên file (`prefix_sum.txt`, `date_utils.cpp`); biến một chữ cái theo ký hiệu toán (`T`, `S`, `w`, `dp`) |
+
+Đổi so với bản cũ của tài liệu: `gym_packages` → `gymPackages`, `prefix_sum` → `prefixSum`, `ID_gym_package` → `gymPackageID`, `S_phút` → `sMinutes`, mọi tên hàm từ `isLeap`... thành `IsLeap`...
+
+## Cấu trúc thư mục
+
+```text
+Project_1_Gym_Management_System/
+├── CMakeLists.txt
+├── PLAN.md  SPEC.md  FUNCTIONS.md
+├── docs/                    # file Word gốc, So_do_ER.png
+├── src/
+│   ├── core/                # không dùng cin, không dùng Qt
+│   │   ├── models.h         # struct Customer, Staff, Account, GymPackage, Exercise; enum Role, RequestStatus
+│   │   ├── globals.h/.cpp   # biến toàn cục, today, customerCounter, staffCounter
+│   │   ├── date_utils.*     # nhóm 1
+│   │   ├── storage.*        # nhóm 3: Split, load/save, BuildExpiryHeap, LoadAll, SaveAll
+│   │   ├── auth.*           # nhóm 4 (phần kiểm tra mật khẩu)
+│   │   ├── customers.*      # nhóm 5
+│   │   ├── registrations.*  # nhóm 6: prefixSum
+│   │   ├── renewal.*        # nhóm 7
+│   │   └── exercises.*      # nhóm 8
+│   ├── console/
+│   │   ├── input.*          # nhóm 2: ReadLine, ReadInt, ReadDouble, ReadDate
+│   │   ├── menus.*          # nhóm 9 + các hàm print*, ReviewNextRequest, SuggestExercises
+│   │   └── main.cpp
+│   └── gui/                 # giai đoạn B
+├── tests/                   # test_dates.cpp, test_prefix.cpp, ...
+└── data/                    # 8 file .txt theo FUNCTIONS.md
+```
+
+## Giai đoạn A: bản console
+
+Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build được, test qua, mới sang bước sau.
+
+- [x] **A0. Khung dự án:** `CMakeLists.txt` (target `gym_console` + các target test), `models.h`, `globals`, chạy được một `main` in "Hello".
+- [x] **A1. Nhóm 1, ngày tháng** (`date_utils`). Test: vòng `ConvertToDays` ↔ `ToDateString` cho mọi ngày từ 2000 đến 2100; 29_2_2024 hợp lệ, 29_2_2023 không; `IsValidDate` chặn "32_1_2026", "1_13_2026", "1_1_2026x".
+- [ ] **A2. Struct, enum, biến toàn cục + nhóm 2, nhập liệu** (`input`). Test tay: nhập chữ vào `ReadInt` thì bị hỏi lại; Ctrl+Z (hết dữ liệu) thì thoát, không lặp vô hạn.
+- [ ] **A3. Nhóm 6, prefixSum + `GenerateCustomerID`.** Test: các ca báo lỗi của `CountRegistered` (A trước 2000, B sau hôm nay, cả hai, A sau B); thêm 2 khách hôm nay thì đếm được 2; mã sinh ra là KH000001, KH000002.
+- [ ] **A4. `RenewPackage`, `AddCustomer`, `FindCustomer`, `PrintCustomer`, `UpdateCustomer`, `RemoveCustomer`.** Test: gia hạn khi thẻ còn hạn thì cộng nối tiếp, khi đã hết hạn thì tính từ hôm nay; gói không tồn tại thì không tạo khách; xóa khách thì mất cả tài khoản nhưng `prefixSum` giữ nguyên.
+- [ ] **A5. Nhóm 7, thẻ hết hạn và yêu cầu gia hạn.** Test: khách còn 0, 3, 7, 8 ngày và đã hết hạn, chỉ 0/3/7 được liệt kê; gia hạn xong không còn trong danh sách (lazy deletion); gửi trùng yêu cầu bị chặn; duyệt đúng thứ tự gửi; khách bị xóa thì `PeekNextRequest` trả `CUSTOMER_DELETED`.
+- [ ] **A6. Nhóm 8, bài tập + knapsack.** Test: 3–4 bộ số tính tay (ví dụ S = 1 giờ, các bài 30/30/45 phút), kiểm tra tổng calo và danh sách bài được chọn; tên trùng bị chặn; MET hoặc hours ≤ 0 bị chặn.
+- [ ] **A7. Nhóm 3, file + nhóm 4, đăng nhập.** Test: lưu rồi nạp lại thì dữ liệu giữ nguyên, kể cả SĐT trống và thứ tự hàng đợi; xóa hết file `data/` rồi chạy thì tự tạo nhân viên NV001; sai mật khẩu thì không vào được.
+- [ ] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
+- [ ] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
+
+## Giai đoạn B: giao diện Qt
+
+Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
+
+**Việc chuẩn bị trong core.** Ba hàm theo `FUNCTIONS.md` vừa tính vừa in ra màn hình: `CountRegistered`, `ListExpiringSoon`, `RecommendExercises`. Tách mỗi hàm thành phần tính (trả dữ liệu, ví dụ `vector` các khách sắp hết hạn kèm số ngày còn lại) và phần in. Bản console gọi cả hai nên chạy y như cũ, còn Qt chỉ gọi phần tính.
+
+### Cấu trúc giao diện
+
+```text
+main.cpp (nạp style.qss, gọi LoadAll)
+   └─> LoginWindow ──(đăng nhập đúng, chọn menu theo Role)──> MainWindow
+                                                               ├── Sidebar (nút menu trong QButtonGroup)
+                                                               └── QStackedWidget (mỗi trang một class)
+MainWindow đóng ──> SaveAll
+```
+
+### Màn hình và hàm core tương ứng
+
+| Màn hình | Vai trò | Hàm core dùng |
+| --- | --- | --- |
+| Đăng nhập | Tất cả | kiểm tra `accounts` (phần lõi của `Login`) |
+| Quản lý khách hàng (bảng, tìm, thêm, sửa, xóa, tra cứu) | Nhân viên | `AddCustomer`, `FindCustomer`, `UpdateCustomer`, `RemoveCustomer`, `ListGymPackages` (chọn gói) |
+| Gia hạn trực tiếp | Nhân viên | `RenewPackage` |
+| Duyệt yêu cầu gia hạn | Nhân viên | `PeekNextRequest`, `ProcessNextRequest` |
+| Thẻ sắp hết hạn | Nhân viên | phần tính của `ListExpiringSoon` |
+| Thống kê đăng ký A–B | Nhân viên | phần tính của `CountRegistered` (hai `QDateEdit`) |
+| Quản lý bài tập | Nhân viên | `FindExercise`, `AddExercise`, `UpdateExercise`, `RemoveExercise` |
+| Thông tin của tôi | Hội viên | `FindCustomer`, số ngày còn lại như `ViewMyInfo` |
+| Gửi yêu cầu gia hạn | Hội viên | `SendRenewRequest` |
+| Gợi ý bài tập | Cả hai | phần tính của `RecommendExercises`, `Calories` |
+| Đổi mật khẩu | Cả hai | phần lõi của `ChangePassword` |
+
+### Phong cách
+
+Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qss`, nạp trong `main.cpp`.
+
+| Vai trò | Mã màu |
+| --- | --- |
+| Nền chính | `#111827` |
+| Nền thẻ, thanh menu, bảng | `#1e293b` |
+| Viền, ô nhập | `#374151` |
+| Chữ chính / chữ phụ | `#f9fafb` / `#9ca3af` |
+| Điểm nhấn / khi rê chuột | `#8b5cf6` / `#7c3aed` |
+| Cảnh báo (sắp hết hạn, Từ chối) | `#ef4444` |
+
+### Các bước
+
+- [ ] **B1.** Tách phần tính/in của 3 hàm nói trên; chạy lại test giai đoạn A.
+- [ ] **B2.** Target `gym_gui` trong CMake, `MainWindow` + `Sidebar` + `QStackedWidget`, mỗi trang tạm là một `QLabel`; `style.qss`.
+- [ ] **B3.** `LoginWindow`, hiện mục menu theo Role.
+- [ ] **B4.** Trang Quản lý khách hàng + Gia hạn trực tiếp.
+- [ ] **B5.** Trang Duyệt yêu cầu, Gửi yêu cầu, Thông tin của tôi, Thẻ sắp hết hạn.
+- [ ] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu.
+- [ ] **B7.** Chụp ảnh màn hình cho báo cáo.
+
+## Điểm cần quyết định trước khi code
+
+1. **"Có đo so sánh với duyệt mảng"** (`SPEC.md` mục 5) chưa có hàm nào trong `FUNCTIONS.md`. Đề xuất thêm một chương trình nhỏ `tests/benchmark_lookup.cpp`: tạo n khách (10³, 10⁴, 10⁵), đo thời gian tìm theo mã bằng `unordered_map` và bằng duyệt `vector`, in bảng kết quả cho báo cáo. Nếu không cần thì bỏ câu đó khỏi báo cáo.
+2. **`AddStaff` không có trong menu.** Hiện chỉ có nhân viên tạo sẵn lúc khởi động (`LoadAll`). Cần chọn: thêm mục "Thêm nhân viên" vào `StaffMenu` (thành 12 chức năng), hay giữ một nhân viên duy nhất.
+3. **Ngày B trước 1_1_2000** (`ConvertToDays` trả -1) hiện rơi vào thông báo "Ngày nhập vào không hợp lệ". Chấp nhận được; nếu muốn rõ hơn thì thêm thông báo riêng cho ngày kết thúc.
+4. **`today` chỉ gán lúc khởi động**, nên chương trình chạy qua nửa đêm vẫn dùng ngày cũ. Với đồ án thì chấp nhận được, nên ghi chú trong báo cáo.
+
+## Lưu ý
+
+- `prefix_sum.txt` có khoảng 9.800 dòng (một dòng mỗi ngày từ 1_1_2000), là bình thường.
+- Họ tên và mật khẩu không được chứa `|` (ký tự phân cách trong file).
+- Giai đoạn B: repo tham khảo ShudarsanRegmi không có LICENSE, FitFlexPro theo AGPL-3.0, nên chỉ tham khảo bố cục và màu, tự viết code. Ghi nguồn trong báo cáo.
+- Hỏi thầy Đăng Hải xem phần giao diện Qt có được tính vào đồ án không, hay chỉ là phần thêm.
