@@ -72,7 +72,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 - [x] **A2. Struct, enum, biến toàn cục + nhóm 2, nhập liệu** (`input`). Test tay: nhập chữ vào `ReadInt` thì bị hỏi lại; Ctrl+Z (hết dữ liệu) thì thoát, không lặp vô hạn.
 - [x] **A3. Nhóm 6, prefixSum + `GenerateCustomerID`.** Test: các ca báo lỗi của `CountRegistered` (A trước 2000, B sau hôm nay, cả hai, A sau B); thêm 2 khách hôm nay thì đếm được 2; mã sinh ra là KH000001, KH000002.
 - [x] **A4. `RenewPackage`, `AddCustomer`, `FindCustomer`, `PrintCustomer`, `UpdateCustomer`, `RemoveCustomer`.** Test: gia hạn khi thẻ còn hạn thì cộng nối tiếp, khi đã hết hạn thì tính từ hôm nay; gói không tồn tại thì không tạo khách; xóa khách thì mất cả tài khoản nhưng `prefixSum` giữ nguyên.
-- [ ] **A5. Nhóm 7, thẻ hết hạn và yêu cầu gia hạn.** Test: khách còn 0, 3, 7, 8 ngày và đã hết hạn, chỉ 0/3/7 được liệt kê; gia hạn xong không còn trong danh sách (lazy deletion); gửi trùng yêu cầu bị chặn; duyệt đúng thứ tự gửi; khách bị xóa thì `PeekNextRequest` trả `CUSTOMER_DELETED`.
+- [x] **A5. Nhóm 7, thẻ hết hạn và yêu cầu gia hạn.** Test: khách còn 0, 3, 7, 8 ngày và đã hết hạn, chỉ 0/3/7 được liệt kê; gia hạn xong không còn trong danh sách (lazy deletion); gửi trùng yêu cầu bị chặn; duyệt đúng thứ tự gửi; khách bị xóa thì `PeekNextRequest` trả `CUSTOMER_DELETED`.
 - [ ] **A6. Nhóm 8, bài tập + knapsack.** Test: 3–4 bộ số tính tay (ví dụ S = 1 giờ, các bài 30/30/45 phút), kiểm tra tổng calo và danh sách bài được chọn; tên trùng bị chặn; MET hoặc hours ≤ 0 bị chặn.
 - [ ] **A7. Nhóm 3, file + nhóm 4, đăng nhập.** Test: lưu rồi nạp lại thì dữ liệu giữ nguyên, kể cả SĐT trống và thứ tự hàng đợi; xóa hết file `data/` rồi chạy thì tự tạo nhân viên NV001; sai mật khẩu thì không vào được; khi load, dòng nào có ngày không qua `IsValidDate` thì bỏ qua và in cảnh báo.
 - [ ] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
@@ -125,7 +125,7 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 
 ### Các bước
 
-- [ ] **B1.** Tách phần tính/in của 3 hàm nói trên; chạy lại test giai đoạn A.
+- [ ] **B1.** Tách phần tính/in của 3 hàm nói trên; chạy lại test giai đoạn A. (`ListExpiringSoon` đã tách từ A5: phần tính là `CollectExpiringSoon` trong `core/renewal`, phần in trong `console/menus`; còn lại `CountRegistered` và `RecommendExercises`.)
 - [ ] **B2.** Target `gym_gui` trong CMake, `MainWindow` + `Sidebar` + `QStackedWidget`, mỗi trang tạm là một `QLabel`; `style.qss`.
 - [ ] **B3.** `LoginWindow`, hiện mục menu theo Role.
 - [ ] **B4.** Trang Quản lý khách hàng + Gia hạn trực tiếp.

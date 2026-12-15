@@ -1,8 +1,30 @@
 #pragma once
 #include <string>
+#include <utility>
+#include <vector>
 
-// Nhóm 7: gia hạn thẻ (A4 mới có RenewPackage; A5 bổ sung heap và hàng đợi yêu cầu).
+#include "models.h"
+
+// Nhóm 7: thẻ hết hạn và gia hạn (phần xử lý, không in, không đọc bàn phím).
+// Phần in (ListExpiringSoon, PrintSoon, ListGymPackages, ReviewNextRequest) nằm trong console/menus.
 
 // Hạn mới = max(hạn cũ, hôm nay) + durationDays; ghi expiryDate và đẩy phần tử mới vào heap.
 // Khách hoặc gói không tồn tại: trả false, không đổi gì.
 bool RenewPackage(const std::string& customerID, const std::string& gymPackageID);
+
+// Phần tính của ListExpiringSoon: lấy từ heap các phần tử có expiryDays <= T + 7,
+// bỏ phần tử cũ (khách đã xóa, đã gia hạn, hoặc bản trùng) và thẻ đã hết hạn (< T),
+// đẩy lại các phần tử hợp lệ. Trả (customerID, số ngày còn lại), sắp theo ngày còn lại tăng dần.
+std::vector<std::pair<std::string, int>> CollectExpiringSoon();
+
+// Hội viên gửi yêu cầu gia hạn. Chặn (trả false) nếu khách hoặc gói không tồn tại,
+// hoặc khách đã có yêu cầu đang chờ. Đúng thì đẩy vào cả renewRequests và renewQueue.
+bool SendRenewRequest(const std::string& customerID, const std::string& gymPackageID);
+
+// Xem yêu cầu đầu hàng đợi, không lấy ra. EMPTY: hàng đợi rỗng (không gán tham số);
+// CUSTOMER_DELETED: khách đã bị xóa; OK: hợp lệ.
+RequestStatus PeekNextRequest(std::string& customerID, std::string& gymPackageID);
+
+// Lấy yêu cầu đầu ra khỏi queue và map trong cả hai trường hợp.
+// Chỉ khi approve = true và khách còn tồn tại mới gọi RenewPackage. Trả true khi đã gia hạn.
+bool ProcessNextRequest(bool approve);

@@ -5,3 +5,16 @@
 
 // In một khách trên một dòng.
 void PrintCustomer(const Customer& c);
+
+// In một khách sắp hết hạn kèm số ngày còn lại.
+void PrintSoon(const Customer& c, int daysLeft);
+
+// In các thẻ còn từ 0 đến 7 ngày (gọi CollectExpiringSoon). Trả số khách.
+int ListExpiringSoon();
+
+// In các gói tập, sắp theo số ngày tăng dần, để người dùng chọn.
+void ListGymPackages();
+
+// Nhân viên: xem yêu cầu đầu hàng đợi, hỏi đồng ý (y/n), gọi ProcessNextRequest.
+// Khách đã bị xóa thì chỉ bỏ yêu cầu, không hỏi.
+void ReviewNextRequest();

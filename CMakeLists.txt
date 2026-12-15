@@ -50,3 +50,8 @@ add_test(NAME test_prefix COMMAND test_prefix)
 add_executable(test_customers tests/test_customers.cpp)
 target_link_libraries(test_customers PRIVATE gym_console_lib)
 add_test(NAME test_customers COMMAND test_customers)
+
+add_executable(test_renewal tests/test_renewal.cpp)
+target_link_libraries(test_renewal PRIVATE gym_console_lib)
+add_test(NAME test_renewal COMMAND test_renewal)
+set_tests_properties(test_renewal PROPERTIES TIMEOUT 10)
