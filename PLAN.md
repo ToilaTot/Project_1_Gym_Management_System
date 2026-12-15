@@ -69,7 +69,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 
 - [x] **A0. Khung dự án:** `CMakeLists.txt` (target `gym_console` + các target test), `models.h`, `globals`, chạy được một `main` in "Hello".
 - [x] **A1. Nhóm 1, ngày tháng** (`date_utils`). Test: vòng `ConvertToDays` ↔ `ToDateString` cho mọi ngày từ 2000 đến 2100; 29_2_2024 hợp lệ, 29_2_2023 không; `IsValidDate` chặn "32_1_2026", "1_13_2026", "1_1_2026x".
-- [ ] **A2. Struct, enum, biến toàn cục + nhóm 2, nhập liệu** (`input`). Test tay: nhập chữ vào `ReadInt` thì bị hỏi lại; Ctrl+Z (hết dữ liệu) thì thoát, không lặp vô hạn.
+- [x] **A2. Struct, enum, biến toàn cục + nhóm 2, nhập liệu** (`input`). Test tay: nhập chữ vào `ReadInt` thì bị hỏi lại; Ctrl+Z (hết dữ liệu) thì thoát, không lặp vô hạn.
 - [ ] **A3. Nhóm 6, prefixSum + `GenerateCustomerID`.** Test: các ca báo lỗi của `CountRegistered` (A trước 2000, B sau hôm nay, cả hai, A sau B); thêm 2 khách hôm nay thì đếm được 2; mã sinh ra là KH000001, KH000002.
 - [ ] **A4. `RenewPackage`, `AddCustomer`, `FindCustomer`, `PrintCustomer`, `UpdateCustomer`, `RemoveCustomer`.** Test: gia hạn khi thẻ còn hạn thì cộng nối tiếp, khi đã hết hạn thì tính từ hôm nay; gói không tồn tại thì không tạo khách; xóa khách thì mất cả tài khoản nhưng `prefixSum` giữ nguyên.
 - [ ] **A5. Nhóm 7, thẻ hết hạn và yêu cầu gia hạn.** Test: khách còn 0, 3, 7, 8 ngày và đã hết hạn, chỉ 0/3/7 được liệt kê; gia hạn xong không còn trong danh sách (lazy deletion); gửi trùng yêu cầu bị chặn; duyệt đúng thứ tự gửi; khách bị xóa thì `PeekNextRequest` trả `CUSTOMER_DELETED`.

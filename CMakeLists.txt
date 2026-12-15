@@ -17,12 +17,24 @@ add_library(gym_core STATIC
 )
 target_include_directories(gym_core PUBLIC src/core)
 
-# ---- bản console ----
+# ---- phần console (nhập/in); menus sẽ thêm vào đây ----
+add_library(gym_console_lib STATIC
+    src/console/input.cpp
+)
+target_include_directories(gym_console_lib PUBLIC src/console)
+target_link_libraries(gym_console_lib PUBLIC gym_core)
+
 add_executable(gym_console src/console/main.cpp)
-target_link_libraries(gym_console PRIVATE gym_core)
+target_link_libraries(gym_console PRIVATE gym_console_lib)
 
 # ---- test: mỗi bước một chương trình riêng ----
 enable_testing()
+
 add_executable(test_dates tests/test_dates.cpp)
 target_link_libraries(test_dates PRIVATE gym_core)
 add_test(NAME test_dates COMMAND test_dates)
+
+add_executable(test_input tests/test_input.cpp)
+target_link_libraries(test_input PRIVATE gym_console_lib)
+add_test(NAME test_input COMMAND test_input)
+set_tests_properties(test_input PROPERTIES TIMEOUT 10)
