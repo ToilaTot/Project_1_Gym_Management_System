@@ -180,6 +180,11 @@ if(Qt6_FOUND)
     gym_qt_test(test_gui_pages)
     gym_qt_test(test_gui_requests)
     gym_qt_test(test_gui_tools)
+
+    # Chụp ảnh các màn hình cho báo cáo (B7): chạy tay với GYM_SHOT_DIR, không nằm trong ctest.
+    add_executable(shot_gui tests/shot_gui.cpp)
+    target_link_libraries(shot_gui PRIVATE gym_gui_lib)
+    add_dependencies(shot_gui test_gui)   # test_gui chép qoffscreen.dll vào thư mục build
 else()
     message(STATUS "Không tìm thấy Qt 6 Widgets (GYM_QT_DIR = ${GYM_QT_DIR}): bỏ qua gym_gui")
 endif()

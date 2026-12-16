@@ -87,7 +87,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 
 1. ~~Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho hộp thoại Sửa của giao diện Qt (SĐT trống = xóa SĐT).~~ Xong.
 2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#ef4444` trên nền tím đậm).
-3. ~~Sau đó làm B5.~~ Xong. B6 cũng đã xong. Việc kế tiếp: B7.
+3. ~~Sau đó làm B5.~~ Xong. B6, B7 cũng đã xong.
 
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
 
@@ -166,7 +166,8 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
   - **Gợi ý bài tập** (`SuggestPage`): cân nặng + số phút, bảng bài được chọn, tổng calo và tổng phút; chưa có bài tập thì báo và khóa nút.
   - **Đổi mật khẩu** (`ChangePasswordPage`, dùng `SetPassword`), **Thêm nhân viên** (`AddStaffPage`, hiện mã và mật khẩu mặc định).
   - Test: `test_gui_tools`.
-- [ ] **B7.** Chụp ảnh màn hình cho báo cáo.
+- [x] **B7.** Chụp ảnh màn hình cho báo cáo: 15 ảnh trong `docs/screenshots/`.
+  - Chụp lại: build rồi chạy từ thư mục gốc (Git Bash) `GYM_SHOT_DIR=docs/screenshots QT_QPA_PLATFORM=offscreen QT_QPA_FONTDIR=C:/Windows/Fonts ./build/shot_gui.exe`. Chương trình (`tests/shot_gui.cpp`, không nằm trong ctest) làm việc trên bản sao của `data/` trong thư mục tạm.
 
 ## Điểm cần quyết định (1–2 đã quyết, 3–4 còn mở)
 
