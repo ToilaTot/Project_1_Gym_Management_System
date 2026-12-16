@@ -31,6 +31,12 @@ Customer* FindCustomer(const std::string& customerID);
 bool UpdateCustomer(const std::string& customerID, const std::string& newName,
                     const std::string& newPhone);
 
+// Ghi đè họ tên và SĐT đúng như truyền vào (Qt dùng cho hộp thoại Sửa): SĐT rỗng nghĩa là xóa SĐT.
+// Khách không tồn tại, họ tên rỗng, hoặc chuỗi chứa '|' / xuống dòng / đúng bằng "0":
+// trả false, không đổi gì.
+bool SetCustomerInfo(const std::string& customerID, const std::string& name,
+                     const std::string& phone);
+
 // Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests.
 bool RemoveCustomer(const std::string& customerID);
 

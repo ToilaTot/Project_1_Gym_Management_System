@@ -49,6 +49,15 @@ bool UpdateCustomer(const string& customerID, const string& newName, const strin
     return true;
 }
 
+bool SetCustomerInfo(const string& customerID, const string& name, const string& phone) {
+    Customer* c = FindCustomer(customerID);
+    if (!c) return false;
+    if (name.empty() || HasForbiddenChar(name) || HasForbiddenChar(phone)) return false;
+    c->name = name;
+    c->phone = phone;
+    return true;
+}
+
 bool RemoveCustomer(const string& customerID) {
     if (!customers.erase(customerID)) return false;
     accounts.erase(customerID);

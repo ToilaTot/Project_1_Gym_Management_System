@@ -53,7 +53,7 @@ CustomerDialog::CustomerDialog(const QString& customerID, QWidget* parent)
     idLabel->setObjectName("customerIdLabel");
     form->insertRow(0, "Mã khách", idLabel);
 
-    auto* hint = new QLabel("Để trống ô nào thì giữ nguyên giá trị cũ của ô đó "
+    auto* hint = new QLabel("Để trống ô SĐT để xóa số điện thoại "
                             "(mã khách và ngày hết hạn không sửa được ở đây).", this);
     hint->setObjectName("hintLabel");
     hint->setWordWrap(true);
@@ -123,7 +123,7 @@ QString CustomerDialog::PackageID() const {
 
 QString CustomerDialog::Validate() const {
     std::string name = Name().toStdString(), phone = Phone().toStdString();
-    if (!editMode && name.empty()) return "Nhập họ tên.";
+    if (name.empty()) return "Nhập họ tên.";
     if (HasForbiddenChar(name)) return QString("Họ tên") + FORBIDDEN_TEXT;
     if (HasForbiddenChar(phone)) return QString("SĐT") + FORBIDDEN_TEXT;
     if (!editMode && PackageID().isEmpty())

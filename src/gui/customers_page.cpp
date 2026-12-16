@@ -220,7 +220,7 @@ void CustomersPage::EditClicked() {
     CustomerDialog dialog(Q(id), this);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    if (!UpdateCustomer(id, dialog.Name().toStdString(), dialog.Phone().toStdString())) {
+    if (!SetCustomerInfo(id, dialog.Name().toStdString(), dialog.Phone().toStdString())) {
         ShowStatus(statusLabel, "Không sửa được: dữ liệu không hợp lệ.", true);
         return;
     }

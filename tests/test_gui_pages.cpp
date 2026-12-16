@@ -253,18 +253,27 @@ static void TestCustomersPage(const QString& shotDir) {
     assert(status->text().contains("Đã cập nhật khách KH000002"));
     assert(!table->selectedItems().isEmpty());                               // vẫn chọn dòng đó
 
-    // ---- Sửa: để trống SĐT thì giữ nguyên (đúng như UpdateCustomer); sai thì báo lỗi ----
+    // ---- Sửa: tên sai hoặc trống thì báo lỗi; để trống SĐT thì xóa SĐT ----
     table->selectRow(RowOf(table, "KH000001"));
     WithModal([](QWidget* w) {
         auto* dlg = qobject_cast<CustomerDialog*>(w);
         dlg->findChild<QLineEdit*>("nameEdit")->setText("0");
         Button(dlg, "okButton")->click();
         assert(dlg->isVisible() && !dlg->findChild<QLabel*>("errorLabel")->isHidden());
+        dlg->findChild<QLineEdit*>("nameEdit")->setText("   ");
+        Button(dlg, "okButton")->click();
+        assert(dlg->isVisible() && dlg->findChild<QLabel*>("errorLabel")->text().contains("Nhập họ tên"));
         dlg->findChild<QLineEdit*>("nameEdit")->setText("Nguyễn Văn An");
         dlg->findChild<QLineEdit*>("phoneEdit")->clear();
         Button(dlg, "okButton")->click();
     }, [&] { editBtn->click(); });
-    assert(customers.at("KH000001").phone == "0901" && customers.at("KH000001").name == "Nguyễn Văn An");
+    assert(customers.at("KH000001").phone.empty() && customers.at("KH000001").name == "Nguyễn Văn An");
+    assert(table->item(RowOf(table, "KH000001"), 2)->text() == "(không có)");
+    assert(status->text().contains("Đã cập nhật khách KH000001"));
+
+    // ---- Sửa: bấm Lưu mà không đổi gì ----
+    WithModal([](QWidget* w) { Button(w, "okButton")->click(); }, [&] { editBtn->click(); });
+    assert(customers.at("KH000001").phone.empty() && customers.at("KH000001").name == "Nguyễn Văn An");
     assert(status->text().contains("không có thay đổi"));
 
     // ---- Sửa: hủy; nhấp đúp một dòng cũng mở hộp thoại sửa ----

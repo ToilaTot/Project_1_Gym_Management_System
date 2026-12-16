@@ -10,7 +10,7 @@ class QLineEdit;
 // Hộp thoại thêm hoặc sửa khách. Kiểm tra dữ liệu bằng HasForbiddenChar của core;
 // sai thì báo lỗi ngay trong hộp thoại và không đóng.
 //   Thêm: họ tên (bắt buộc), SĐT (có thể trống), gói tập (bắt buộc).
-//   Sửa : mã khách (chỉ xem), họ tên, SĐT; để trống thì giữ nguyên (đúng như UpdateCustomer).
+//   Sửa : mã khách (chỉ xem), họ tên (bắt buộc), SĐT; ghi đè bằng SetCustomerInfo, SĐT trống là xóa SĐT.
 class CustomerDialog : public QDialog {
     Q_OBJECT
 

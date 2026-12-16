@@ -12,7 +12,7 @@ class QTableWidget;
 // Trang Quản lý khách hàng (nhân viên): bảng mọi khách theo mã, ô tìm theo mã hoặc họ tên
 // (không phân biệt hoa thường và dấu), nút Thêm / Sửa / Xóa. Xóa có hộp thoại xác nhận.
 // Dòng của thẻ còn từ 0 đến EXPIRING_SOON_DAYS ngày được tô màu cảnh báo; thẻ đã hết hạn
-// hiện chữ mờ. Gọi AddCustomer/CreateCustomer, UpdateCustomer, RemoveCustomer của core.
+// hiện chữ mờ. Gọi AddCustomer/CreateCustomer, SetCustomerInfo, RemoveCustomer của core.
 class CustomersPage : public PageBase {
     Q_OBJECT
 

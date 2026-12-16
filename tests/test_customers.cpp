@@ -106,6 +106,22 @@ int main() {
     assert(customers.at("KH000001").name == "Le Van Cuong" && customers.at("KH000001").phone == "0999");
     assert(customers.at("KH000001").customerID == "KH000001");
 
+    // ---- SetCustomerInfo: ghi đè đúng như truyền vào ----
+    assert(SetCustomerInfo("KH000001", "Le Van Dung", "0888"));
+    assert(customers.at("KH000001").name == "Le Van Dung" && customers.at("KH000001").phone == "0888");
+    assert(SetCustomerInfo("KH000001", "Le Van Dung", ""));    // SĐT trống: xóa SĐT
+    assert(customers.at("KH000001").phone.empty());
+    assert(SetCustomerInfo("KH000001", "Le Van Cuong", "0999"));
+    assert(!SetCustomerInfo("KH000001", "", "0777"));          // họ tên trống
+    assert(!SetCustomerInfo("KH000001", "A|B", "0777"));       // ký tự cấm
+    assert(!SetCustomerInfo("KH000001", "X", "07\n77"));
+    assert(!SetCustomerInfo("KH000001", "0", "0777"));
+    assert(!SetCustomerInfo("KH000001", "X", "0"));
+    assert(!SetCustomerInfo("KH404", "X", "Y"));
+    assert(!customers.count("KH404"));
+    assert(customers.at("KH000001").name == "Le Van Cuong" && customers.at("KH000001").phone == "0999");
+    assert(customers.at("KH000001").customerID == "KH000001");
+
     // ---- RemoveCustomer ----
     renewRequests["KH000001"] = "1M";                          // yêu cầu đang chờ
     renewQueue.push("KH000001");
