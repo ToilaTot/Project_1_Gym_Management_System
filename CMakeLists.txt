@@ -101,6 +101,14 @@ if(Qt6_FOUND)
         src/gui/page_base.h
         src/gui/renew_page.cpp
         src/gui/renew_page.h
+        src/gui/expiring_page.cpp
+        src/gui/expiring_page.h
+        src/gui/my_info_page.cpp
+        src/gui/my_info_page.h
+        src/gui/review_page.cpp
+        src/gui/review_page.h
+        src/gui/send_request_page.cpp
+        src/gui/send_request_page.h
         src/gui/sidebar.cpp
         src/gui/sidebar.h
         src/gui/text_utils.cpp
@@ -158,6 +166,7 @@ if(Qt6_FOUND)
     endfunction()
     gym_qt_test(test_gui)
     gym_qt_test(test_gui_pages)
+    gym_qt_test(test_gui_requests)
 else()
     message(STATUS "Không tìm thấy Qt 6 Widgets (GYM_QT_DIR = ${GYM_QT_DIR}): bỏ qua gym_gui")
 endif()

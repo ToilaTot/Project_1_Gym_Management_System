@@ -8,6 +8,10 @@
 #include <QWidget>
 
 #include "customers_page.h"
+#include "expiring_page.h"
+#include "my_info_page.h"
+#include "review_page.h"
+#include "send_request_page.h"
 #include "date_format.h"
 #include "globals.h"
 #include "page_base.h"
@@ -18,6 +22,10 @@
 // Tên mục menu của các trang đã làm thật (MakePage so tên để chọn trang).
 static const QString PAGE_CUSTOMERS = "Quản lý khách hàng";
 static const QString PAGE_RENEW = "Gia hạn trực tiếp";
+static const QString PAGE_REVIEW = "Duyệt yêu cầu gia hạn";
+static const QString PAGE_EXPIRING = "Thẻ sắp hết hạn";
+static const QString PAGE_MY_INFO = "Thông tin của tôi";
+static const QString PAGE_SEND_REQUEST = "Gửi yêu cầu gia hạn";
 
 // Tên của người đăng nhập: nhân viên lấy trong staffs, hội viên lấy trong customers.
 static QString NameOf(const std::string& username, Role role) {
@@ -54,23 +62,27 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
     if (role == Role::STAFF) {
         sidebar->SetUser(name, ID, "Nhân viên");
-        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, "Duyệt yêu cầu gia hạn",
-                                 "Thẻ sắp hết hạn", "Thống kê đăng ký", "Quản lý bài tập",
+        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW,
+                                 PAGE_EXPIRING, "Thống kê đăng ký", "Quản lý bài tập",
                                  "Thêm nhân viên"});
     } else {
         sidebar->SetUser(name, ID, "Hội viên");
-        AddSection("HỘI VIÊN", {"Thông tin của tôi", "Gửi yêu cầu gia hạn"});
+        AddSection("HỘI VIÊN", {PAGE_MY_INFO, PAGE_SEND_REQUEST});
     }
     AddSection("CHUNG", {"Gợi ý bài tập", "Đổi mật khẩu"});
 
     sidebar->SetFooter("Hôm nay: " + ToDisplayDate(today));
-    connect(sidebar, &Sidebar::PageSelected, this, [this](int id) {
-        stack->setCurrentIndex(id);
-        if (auto* page = qobject_cast<PageBase*>(stack->widget(id))) page->Refresh();   // dữ liệu mới nhất
-    });
+    connect(sidebar, &Sidebar::PageSelected, this, &MainWindow::ShowPage);
     connect(sidebar, &Sidebar::LogoutClicked, this, &MainWindow::LogoutRequested);
     stack->setCurrentIndex(0);
     sidebar->SelectButton(0);
+}
+
+void MainWindow::ShowPage(int id) {
+    if (id != stack->currentIndex()) previousPage = stack->currentIndex();
+    stack->setCurrentIndex(id);
+    sidebar->SelectButton(id);
+    if (auto* page = qobject_cast<PageBase*>(stack->widget(id))) page->Refresh();   // dữ liệu mới nhất
 }
 
 void MainWindow::AddSection(const QString& title, const QStringList& pageTitles) {
@@ -87,6 +99,14 @@ QWidget* MainWindow::MakePage(const QString& title) {
     // Trang thật theo từng bước B4–B6; chưa làm thì là trang tạm.
     if (title == PAGE_CUSTOMERS) return new CustomersPage;
     if (title == PAGE_RENEW) return new RenewPage;
+    if (title == PAGE_EXPIRING) return new ExpiringPage;
+    if (title == PAGE_MY_INFO) return new MyInfoPage(username);
+    if (title == PAGE_SEND_REQUEST) return new SendRequestPage(username);
+    if (title == PAGE_REVIEW) {
+        auto* page = new ReviewPage;
+        connect(page, &ReviewPage::BackRequested, this, [this] { ShowPage(previousPage); });
+        return page;
+    }
     auto* label = new QLabel(title);
     label->setObjectName("placeholderPage");
     label->setAlignment(Qt::AlignCenter);

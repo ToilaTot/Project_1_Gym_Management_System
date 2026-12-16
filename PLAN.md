@@ -87,7 +87,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 
 1. ~~Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho hộp thoại Sửa của giao diện Qt (SĐT trống = xóa SĐT).~~ Xong.
 2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#ef4444` trên nền tím đậm).
-3. Sau đó làm B5.
+3. ~~Sau đó làm B5.~~ Xong. Việc kế tiếp: B6.
 
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
 
@@ -155,7 +155,11 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
   - **Core thêm:** `CreateCustomer` (trả mã khách mới), `PreviewRenewal` (xem trước, chung công thức với `RenewPackage`), `GetGymPackages` (gói đã sắp), hằng `EXPIRING_SOON_DAYS`; `ListGymPackages` của console dùng lại `GetGymPackages`. Test mới trong `test_renewal` và `test_customers`.
   - **Gui thêm:** `PageBase` (lớp cơ sở có `Refresh()`, `MainWindow` gọi mỗi khi chuyển trang nên dữ liệu thêm ở trang khác hiện ra ngay), `AskConfirm` (hộp thoại xác nhận dùng chung, B5 dùng lại để Từ chối), `text_utils` (`FoldForSearch`, `FormatPrice`, `ExpiryStatusText`). Mũi tên ô chọn là `resources/arrow_down.png`. `test_gui_pages` điều khiển hộp thoại modal bằng `QTimer` trong cùng tiến trình (platform `offscreen`), không giả lập phím hay chuột trên máy.
 
-- [ ] **B5.** Trang Duyệt yêu cầu, Gửi yêu cầu, Thông tin của tôi, Thẻ sắp hết hạn.
+- [x] **B5.** Trang Duyệt yêu cầu, Gửi yêu cầu, Thông tin của tôi, Thẻ sắp hết hạn.
+  - **Duyệt yêu cầu** (`ReviewPage`): hiện yêu cầu đầu hàng đợi, hạn hiện tại và hạn mới dự kiến. Đồng ý xử lý ngay (khung xem trước là bước xác nhận); Từ chối hỏi xác nhận bằng `AskConfirm`; Quay lại về trang vừa rời, không xử lý. Khách đã xóa: chỉ có "Bỏ yêu cầu". Sau mỗi lần xử lý, hai nút khóa 0,7 giây để bấm đúp không xử lý luôn yêu cầu kế tiếp; trước khi xử lý kiểm tra đầu hàng đợi vẫn là yêu cầu đang hiện.
+  - **Gửi yêu cầu** (`SendRequestPage`): chọn gói, xem hạn mới nếu được duyệt hôm nay; đang có yêu cầu chờ thì hiện gói đã xin và khóa nút gửi.
+  - **Thông tin của tôi** (`MyInfoPage`), **Thẻ sắp hết hạn** (`ExpiringPage`, dữ liệu từ `CollectExpiringSoon`, dùng chung `ExpiryDelegate`).
+  - Test: `test_gui_requests`.
 - [ ] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu.
 - [ ] **B7.** Chụp ảnh màn hình cho báo cáo.
 

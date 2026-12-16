@@ -331,3 +331,9 @@ QFrame#infoCard QLabel#sectionTitle {
 QComboBox:disabled, QLineEdit:disabled {
     color: #6b7280;
 }
+
+/* ---- Trạng thái thẻ cần chú ý (B5) ---- */
+QLabel#myExpiryStatusLabel[warn="true"] {
+    color: #ef4444;
+    font-weight: bold;
+}

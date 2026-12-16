@@ -38,6 +38,10 @@ private:
     // Trang ứng với tên mục menu: trang thật nếu đã làm, không thì QLabel ghi tên trang.
     QWidget* MakePage(const QString& title);
 
+    // Chuyển sang trang id (chọn nút menu tương ứng, gọi Refresh) và nhớ trang vừa rời.
+    void ShowPage(int id);
+
+    int previousPage = 0;   // trang để quay về khi bấm "Quay lại"
     std::string username;
     Role role;
     Sidebar* sidebar;
