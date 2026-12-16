@@ -86,7 +86,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 ### Việc tiếp theo
 
 1. ~~Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho hộp thoại Sửa của giao diện Qt (SĐT trống = xóa SĐT).~~ Xong.
-2. Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ (hiện nền tím của dòng chọn che mất màu cảnh báo).
+2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#ef4444` trên nền tím đậm).
 3. Sau đó làm B5.
 
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.

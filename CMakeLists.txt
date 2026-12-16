@@ -94,6 +94,8 @@ if(Qt6_FOUND)
         src/gui/login_window.h
         src/gui/main_window.cpp
         src/gui/main_window.h
+        src/gui/expiry_delegate.cpp
+        src/gui/expiry_delegate.h
         src/gui/dialogs.cpp
         src/gui/dialogs.h
         src/gui/page_base.h

@@ -24,6 +24,7 @@
 #include "customers_page.h"
 #include "date_format.h"
 #include "date_utils.h"
+#include "expiry_delegate.h"
 #include "globals.h"
 #include "gui_app.h"
 #include "main_window.h"
@@ -163,6 +164,33 @@ static void TestCustomersPage(const QString& shotDir) {
     }
     assert(table->item(2, 1)->foreground().color() == QColor("#9ca3af"));   // thẻ hết hạn: chữ mờ
     assert(table->item(0, 5)->font().bold() && !table->item(4, 5)->font().bold());
+
+    // ---- Dòng sắp hết hạn khi được chọn: chữ vẫn đỏ, không bị nền tím sáng che ----
+    {
+        auto count = [&](int row, const QColor& color) {
+            QCoreApplication::processEvents();
+            QRect rect = table->visualItemRect(table->item(row, 1));   // cột họ tên
+            QImage img = table->viewport()->grab(rect).toImage();
+            int n = 0;
+            for (int y = 0; y < img.height(); y++)
+                for (int x = 0; x < img.width(); x++) {
+                    QColor p = img.pixelColor(x, y);
+                    if (abs(p.red() - color.red()) < 24 && abs(p.green() - color.green()) < 24 &&
+                        abs(p.blue() - color.blue()) < 24)
+                        n++;
+                }
+            return n;
+        };
+        const QColor red("#ef4444"), purple("#8b5cf6");
+        table->selectRow(0);                                        // KH000001: sắp hết hạn
+        SaveDialogShot(&page, "b5_selected_soon");
+        assert(count(0, red) > 0);
+        assert(count(0, purple) == 0);
+        assert(count(0, ExpiryDelegate::SelectedBackground()) > 500);
+        table->selectRow(1);                                        // KH000002: dòng thường
+        assert(count(1, purple) > 500 && count(1, red) == 0);
+        table->clearSelection();
+    }
 
     // ---- Chọn dòng bật nút Sửa, Xóa ----
     assert(!editBtn->isEnabled() && !removeBtn->isEnabled());

@@ -14,6 +14,7 @@
 #include "customer_dialog.h"
 #include "customers.h"
 #include "dialogs.h"
+#include "expiry_delegate.h"
 #include "date_format.h"
 #include "globals.h"
 #include "renewal.h"
@@ -23,12 +24,6 @@ namespace {
 
 enum Column { COL_ID, COL_NAME, COL_PHONE, COL_REGISTER, COL_EXPIRY, COL_STATUS, COL_COUNT };
 
-// Màu nền dòng sắp hết hạn: màu cảnh báo #ef4444, trong suốt một phần để chữ vẫn rõ.
-QColor SoonRowColor() {
-    QColor c("#ef4444");
-    c.setAlpha(70);
-    return c;
-}
 
 QString Q(const std::string& s) { return QString::fromStdString(s); }
 
@@ -69,6 +64,7 @@ CustomersPage::CustomersPage(QWidget* parent) : PageBase(parent) {
 
     table = new QTableWidget(0, COL_COUNT, this);
     table->setObjectName("customerTable");
+    table->setItemDelegate(new ExpiryDelegate(table));
     table->setHorizontalHeaderLabels(
         {"Mã", "Họ tên", "SĐT", "Ngày đăng ký", "Ngày hết hạn", "Trạng thái"});
     table->verticalHeader()->setVisible(false);
@@ -150,7 +146,10 @@ void CustomersPage::Populate(const std::string& keepID) {
             auto* item = new QTableWidgetItem(cells[col]);
             if (col == COL_ID) item->setData(Qt::UserRole, Q(c.customerID));
             if (col == COL_PHONE && c.phone.empty()) item->setForeground(QColor("#9ca3af"));
-            if (soon) item->setBackground(SoonRowColor());
+            if (soon) {
+                item->setBackground(ExpiryDelegate::RowBackground());
+                item->setData(ExpiryDelegate::SOON_ROLE, true);
+            }
             if (expired) item->setForeground(QColor("#9ca3af"));
             if (col == COL_STATUS && soon) {
                 QFont f = item->font();
