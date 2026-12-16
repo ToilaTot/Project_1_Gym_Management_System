@@ -8,10 +8,6 @@
 
 using namespace std;
 
-// Giới hạn để dữ liệu nhập vô lý không làm tràn int khi tính calo.
-// MET lớn nhất trong Compendium of Physical Activities khoảng 23.
-static const double MAX_MET = 30.0;
-static const double MAX_WEIGHT_KG = 300.0;
 
 // MET và hours hợp lệ: hữu hạn, > 0, trong giới hạn, và thời lượng làm tròn được ít nhất 1 phút
 // (bài 0 phút sẽ được knapsack chọn "miễn phí", vô nghĩa).

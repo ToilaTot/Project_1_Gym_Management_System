@@ -466,7 +466,6 @@ static void TestMainWindowIntegration(const QString& shotDir) {
     auto* stack = staffWindow.findChild<QStackedWidget*>("pageStack");
     assert(qobject_cast<CustomersPage*>(stack->widget(0)));
     assert(qobject_cast<RenewPage*>(stack->widget(1)));
-    assert(qobject_cast<QLabel*>(stack->widget(4)));          // Thống kê (B6) còn là trang tạm
 
     // Thêm khách "ở nơi khác": bấm sang trang Gia hạn thì danh sách khách được đọc lại
     auto navButtons = staffWindow.findChildren<QPushButton*>("navButton");

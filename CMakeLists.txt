@@ -113,6 +113,18 @@ if(Qt6_FOUND)
         src/gui/sidebar.h
         src/gui/text_utils.cpp
         src/gui/text_utils.h
+        src/gui/add_staff_page.cpp
+        src/gui/add_staff_page.h
+        src/gui/change_password_page.cpp
+        src/gui/change_password_page.h
+        src/gui/exercise_dialog.cpp
+        src/gui/exercise_dialog.h
+        src/gui/exercises_page.cpp
+        src/gui/exercises_page.h
+        src/gui/stats_page.cpp
+        src/gui/stats_page.h
+        src/gui/suggest_page.cpp
+        src/gui/suggest_page.h
     )
     target_include_directories(gym_gui_lib PUBLIC src/gui)
     target_link_libraries(gym_gui_lib PUBLIC gym_core Qt6::Widgets)
@@ -167,6 +179,7 @@ if(Qt6_FOUND)
     gym_qt_test(test_gui)
     gym_qt_test(test_gui_pages)
     gym_qt_test(test_gui_requests)
+    gym_qt_test(test_gui_tools)
 else()
     message(STATUS "Không tìm thấy Qt 6 Widgets (GYM_QT_DIR = ${GYM_QT_DIR}): bỏ qua gym_gui")
 endif()

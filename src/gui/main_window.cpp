@@ -2,11 +2,15 @@
 
 #include <QCloseEvent>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QStackedWidget>
 #include <QStringList>
 #include <QWidget>
 
+#include "add_staff_page.h"
+#include "change_password_page.h"
+#include "exercises_page.h"
+#include "stats_page.h"
+#include "suggest_page.h"
 #include "customers_page.h"
 #include "expiring_page.h"
 #include "my_info_page.h"
@@ -19,13 +23,18 @@
 #include "sidebar.h"
 #include "storage.h"
 
-// Tên mục menu của các trang đã làm thật (MakePage so tên để chọn trang).
+// Tên mục menu của các trang (MakePage so tên để chọn trang).
 static const QString PAGE_CUSTOMERS = "Quản lý khách hàng";
 static const QString PAGE_RENEW = "Gia hạn trực tiếp";
 static const QString PAGE_REVIEW = "Duyệt yêu cầu gia hạn";
 static const QString PAGE_EXPIRING = "Thẻ sắp hết hạn";
 static const QString PAGE_MY_INFO = "Thông tin của tôi";
 static const QString PAGE_SEND_REQUEST = "Gửi yêu cầu gia hạn";
+static const QString PAGE_STATS = "Thống kê đăng ký";
+static const QString PAGE_EXERCISES = "Quản lý bài tập";
+static const QString PAGE_ADD_STAFF = "Thêm nhân viên";
+static const QString PAGE_SUGGEST = "Gợi ý bài tập";
+static const QString PAGE_PASSWORD = "Đổi mật khẩu";
 
 // Tên của người đăng nhập: nhân viên lấy trong staffs, hội viên lấy trong customers.
 static QString NameOf(const std::string& username, Role role) {
@@ -63,13 +72,13 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     if (role == Role::STAFF) {
         sidebar->SetUser(name, ID, "Nhân viên");
         AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW,
-                                 PAGE_EXPIRING, "Thống kê đăng ký", "Quản lý bài tập",
-                                 "Thêm nhân viên"});
+                                 PAGE_EXPIRING, PAGE_STATS, PAGE_EXERCISES,
+                                 PAGE_ADD_STAFF});
     } else {
         sidebar->SetUser(name, ID, "Hội viên");
         AddSection("HỘI VIÊN", {PAGE_MY_INFO, PAGE_SEND_REQUEST});
     }
-    AddSection("CHUNG", {"Gợi ý bài tập", "Đổi mật khẩu"});
+    AddSection("CHUNG", {PAGE_SUGGEST, PAGE_PASSWORD});
 
     sidebar->SetFooter("Hôm nay: " + ToDisplayDate(today));
     connect(sidebar, &Sidebar::PageSelected, this, &MainWindow::ShowPage);
@@ -96,7 +105,11 @@ void MainWindow::AddPage(const QString& title, QWidget* page) {
 }
 
 QWidget* MainWindow::MakePage(const QString& title) {
-    // Trang thật theo từng bước B4–B6; chưa làm thì là trang tạm.
+    if (title == PAGE_STATS) return new StatsPage;
+    if (title == PAGE_EXERCISES) return new ExercisesPage;
+    if (title == PAGE_ADD_STAFF) return new AddStaffPage;
+    if (title == PAGE_SUGGEST) return new SuggestPage(role == Role::STAFF);
+    if (title == PAGE_PASSWORD) return new ChangePasswordPage(username);
     if (title == PAGE_CUSTOMERS) return new CustomersPage;
     if (title == PAGE_RENEW) return new RenewPage;
     if (title == PAGE_EXPIRING) return new ExpiringPage;
@@ -107,10 +120,7 @@ QWidget* MainWindow::MakePage(const QString& title) {
         connect(page, &ReviewPage::BackRequested, this, [this] { ShowPage(previousPage); });
         return page;
     }
-    auto* label = new QLabel(title);
-    label->setObjectName("placeholderPage");
-    label->setAlignment(Qt::AlignCenter);
-    return label;
+    Q_UNREACHABLE_RETURN(nullptr);   // mọi mục menu đều có trang
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {

@@ -12,7 +12,6 @@ class Sidebar;
 // Cửa sổ chính của một phiên đăng nhập: Sidebar bên trái, QStackedWidget bên phải
 // (mỗi trang một màn hình). Chỉ có các nhóm menu đúng vai trò: nhân viên thấy
 // Nhân viên + Chung, hội viên thấy Hội viên + Chung.
-// Trang hiện là QLabel tạm; các bước B4–B6 thay bằng trang thật.
 // Đóng cửa sổ thì gọi SaveAll.
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -35,7 +34,7 @@ private:
     // Thêm page vào stack và một nút cùng tên vào sidebar.
     void AddPage(const QString& title, QWidget* page);
 
-    // Trang ứng với tên mục menu: trang thật nếu đã làm, không thì QLabel ghi tên trang.
+    // Trang ứng với tên mục menu.
     QWidget* MakePage(const QString& title);
 
     // Chuyển sang trang id (chọn nút menu tương ứng, gọi Refresh) và nhớ trang vừa rời.

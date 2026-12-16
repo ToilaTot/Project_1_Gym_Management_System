@@ -87,7 +87,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 
 1. ~~Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho hộp thoại Sửa của giao diện Qt (SĐT trống = xóa SĐT).~~ Xong.
 2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#ef4444` trên nền tím đậm).
-3. ~~Sau đó làm B5.~~ Xong. Việc kế tiếp: B6.
+3. ~~Sau đó làm B5.~~ Xong. B6 cũng đã xong. Việc kế tiếp: B7.
 
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
 
@@ -160,7 +160,12 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
   - **Gửi yêu cầu** (`SendRequestPage`): chọn gói, xem hạn mới nếu được duyệt hôm nay; đang có yêu cầu chờ thì hiện gói đã xin và khóa nút gửi.
   - **Thông tin của tôi** (`MyInfoPage`), **Thẻ sắp hết hạn** (`ExpiringPage`, dữ liệu từ `CollectExpiringSoon`, dùng chung `ExpiryDelegate`).
   - Test: `test_gui_requests`.
-- [ ] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu.
+- [x] **B6.** Trang Thống kê, Quản lý bài tập, Gợi ý bài tập, Đổi mật khẩu, Thêm nhân viên. Không còn trang tạm.
+  - **Thống kê** (`StatsPage`): hai `QDateEdit` (lịch tiếng Việt), không giới hạn trong ô ngày; lỗi hiện trên trang theo các cờ của `ComputeRegistered`.
+  - **Quản lý bài tập** (`ExercisesPage`, `ExerciseDialog`): bảng theo tên, Thêm / Sửa / Xóa có xác nhận. Giới hạn lấy từ core (`MAX_MET`, `MAX_SESSION_HOURS`, chuyển `MAX_MET` và `MAX_WEIGHT_KG` lên `exercises.h`). Ô số nhận cả `0.5` và `0,5`.
+  - **Gợi ý bài tập** (`SuggestPage`): cân nặng + số phút, bảng bài được chọn, tổng calo và tổng phút; chưa có bài tập thì báo và khóa nút.
+  - **Đổi mật khẩu** (`ChangePasswordPage`, dùng `SetPassword`), **Thêm nhân viên** (`AddStaffPage`, hiện mã và mật khẩu mặc định).
+  - Test: `test_gui_tools`.
 - [ ] **B7.** Chụp ảnh màn hình cho báo cáo.
 
 ## Điểm cần quyết định (1–2 đã quyết, 3–4 còn mở)

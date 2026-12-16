@@ -10,6 +10,11 @@
 // Giới hạn một lần gợi ý: 1..1440 phút (một ngày), để bảng dp có kích thước hợp lý.
 const int MAX_SESSION_MINUTES = 1440;
 
+// MET và cân nặng tối đa, để dữ liệu nhập vô lý không làm tràn int khi tính calo.
+// MET lớn nhất trong Compendium of Physical Activities khoảng 23.
+const double MAX_MET = 30.0;
+const double MAX_WEIGHT_KG = 300.0;
+
 // Thời lượng tối đa (giờ) của một bài tập.
 const double MAX_SESSION_HOURS = 24.0;
 

@@ -112,12 +112,6 @@ QLabel#errorLabel {
     color: #ef4444;
 }
 
-/* ---- Trang tạm (B2) ---- */
-QLabel#placeholderPage {
-    color: #9ca3af;
-    font-size: 20pt;
-}
-
 /* ---- Nút thường: màu điểm nhấn; nút nguy hiểm (Xóa, Từ chối): đặt objectName "dangerButton" ---- */
 QPushButton {
     background-color: #8b5cf6;
@@ -336,4 +330,74 @@ QComboBox:disabled, QLineEdit:disabled {
 QLabel#myExpiryStatusLabel[warn="true"] {
     color: #ef4444;
     font-weight: bold;
+}
+
+/* ---- Ô ngày và lịch bật ra, dòng kết quả (B6) ---- */
+QDateEdit::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QDateEdit::down-arrow {
+    image: url(:/arrow_down.png);
+    width: 12px;
+    height: 8px;
+}
+
+QCalendarWidget QWidget#qt_calendar_navigationbar {
+    background-color: #111827;
+}
+
+QCalendarWidget QToolButton {
+    background-color: transparent;
+    color: #f9fafb;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+QCalendarWidget QToolButton:hover {
+    background-color: #374151;
+}
+
+QCalendarWidget QMenu {
+    background-color: #1e293b;
+    color: #f9fafb;
+    selection-background-color: #8b5cf6;
+}
+
+QCalendarWidget QSpinBox {
+    padding: 2px 4px;
+}
+
+QCalendarWidget QAbstractItemView {
+    background-color: #1e293b;
+    alternate-background-color: #111827;
+    color: #f9fafb;
+    selection-background-color: #8b5cf6;
+    selection-color: #f9fafb;
+    border-radius: 0;
+}
+
+QLabel#resultLabel, QLabel#staffResultLabel {
+    color: #f9fafb;
+    background-color: #1e293b;
+    border: 1px solid #8b5cf6;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+QLabel#noExercisesLabel {
+    color: #f9fafb;
+    background-color: #1e293b;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 12px 16px;
+}
+
+/* Ô của lịch hẹp: bỏ padding của QTableView::item, nếu không tên thứ bị cắt thành "T..." */
+QCalendarWidget QTableView::item {
+    padding: 0;
 }
