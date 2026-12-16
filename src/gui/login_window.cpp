@@ -38,7 +38,7 @@ LoginWindow::LoginWindow(QWidget* parent) : QWidget(parent) {
     usernameLabel->setObjectName("fieldLabel");
     usernameEdit = new QLineEdit(card);
     usernameEdit->setObjectName("usernameEdit");
-    usernameEdit->setPlaceholderText("Mã nhân viên (NV001) hoặc mã khách (KH000001)");
+    usernameEdit->setPlaceholderText("NV001 hoặc KH000001");
     layout->addWidget(usernameLabel);
     layout->addWidget(usernameEdit);
     layout->addSpacing(6);
