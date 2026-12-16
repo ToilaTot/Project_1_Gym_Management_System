@@ -1,0 +1,20 @@
+Aerobic|7.3|0.5
+Lower body|6.5|1
+Jumping rope|9|0.25
+Ski machine|6.8|0.167
+Yoga|2.3|0.5
+Zumba|6.5|0.5
+Upper body|5.5|1
+Pilates|2.8|0.4
+HIIT|11|0.3
+Circuit training|6|0.75
+Walking|4.3|1
+Jogging|7|0.5
+Running|9.8|0.5
+Air bike|8|0.5
+Stair Climbing|9|0.25
+Rowing machine|7|0.25
+Stretching|2.3|0.25
+Kettlebell swing|9.8|0.25
+Elliptical trainer|5|0.5
+Spin bike class|9|0.75

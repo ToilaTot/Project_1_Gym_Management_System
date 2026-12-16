@@ -79,7 +79,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 - [x] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
 - [x] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
   - Xong: `data/gym_packages.txt` (4 gói) và 30 khách mẫu do `tools/gen_sample_data.cpp` sinh qua các hàm core (6 thẻ sắp hết hạn, vài thẻ đã hết hạn, 2 yêu cầu gia hạn chờ duyệt; chạy `build\gen_sample_data.exe` từ thư mục gốc, giữ lại `gym_packages.txt` và `exercises.txt`).
-  - Còn chờ (không chặn các bước sau): `data/exercises.txt` (bài tập, MET do bạn tự tìm); hiện file rỗng. Có dữ liệu thì chạy lại gợi ý bài tập để kiểm tra.
+  - Xong: `data/exercises.txt` (20 bài tập, MET tự tìm), nạp đủ 20/20. Đã chạy lại gợi ý bài tập: 60 kg, 60 phút cho Jumping rope + Running + Kettlebell swing, 60 phút, 576 kcal.
 
 ## Giai đoạn B: giao diện Qt
 
