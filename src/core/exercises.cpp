@@ -85,7 +85,9 @@ void TimCacToHopBaiTap(int i, int t){
         return;
     }
     if (dp[i][t] == dp[i-1][t]) TimCacToHopBaiTap(i-1, t);                 // Nhánh 1: không chọn bài i
-    if (t >= tg[i] && dp[i][t] == dp[i-1][t-tg[i]] + calo[i]){             // Nhánh 2: chọn bài i
+    // Nhánh 2: chọn bài i. Cần calo[i] > 0: với bài 0 kcal đẳng thức dp luôn có thể đúng,
+    // sẽ sinh tổ hợp thừa chỉ khác ở bài đó.
+    if (calo[i] > 0 && t >= tg[i] && dp[i][t] == dp[i-1][t-tg[i]] + calo[i]){
         toHopHienTai.push_back(i);
         TimCacToHopBaiTap(i-1, t - tg[i]);
         toHopHienTai.pop_back();

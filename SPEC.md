@@ -274,12 +274,13 @@ TimCacToHop(i, t):
     nếu i = 0: lưu tổ hợp đang xây, dừng
     nếu dp[i][t] = dp[i-1][t]:                               // nhánh 1: không chọn bài i
         TimCacToHop(i-1, t)
-    nếu t >= t_i và dp[i][t] = dp[i-1][t - t_i] + c_i:       // nhánh 2: chọn bài i
+    nếu c_i > 0 và t >= t_i và dp[i][t] = dp[i-1][t - t_i] + c_i:   // nhánh 2: chọn bài i
         thêm i vào tổ hợp; TimCacToHop(i-1, t - t_i); bỏ i ra
 ```
 
 - Khi cả hai điều kiện cùng đúng thì đi cả hai nhánh, nhờ vậy tìm được các tổ hợp khác nhau cùng tối ưu. Ví dụ Kettlebell (15', 147 kcal), Burpee (15', 147 kcal), Running (30', 294 kcal), S = 45: hai tổ hợp Kettlebell + Running và Burpee + Running, đều 441 kcal.
-- Mọi ô dp thỏa ít nhất một trong hai điều kiện nên mỗi nhánh đã đi đều dẫn tới một tổ hợp, không có nhánh cụt.
+- Điều kiện c_i > 0 ở nhánh 2: calo được làm tròn nên bài rất nhẹ và rất ngắn có thể có c_i = 0. Thêm bài đó không đổi tổng calo, đẳng thức dp vẫn đúng, nên nếu không chặn thì {Running} và {Running + bài 0 kcal} bị tính là hai tổ hợp tối ưu khác nhau.
+- Mọi ô dp thỏa ít nhất một trong hai điều kiện (khi c_i = 0 thì dp[i][t] = dp[i-1][t], luôn đi được nhánh 1) nên mỗi nhánh đã đi đều dẫn tới một tổ hợp, không có nhánh cụt.
 - Số tổ hợp tối ưu có thể tăng theo hàm tổ hợp (12 bài giống hệt nhau, vừa 3 bài: 220 tổ hợp), nên chỉ lấy **tối đa 10 tổ hợp**. Chi phí truy vết O(10 × n).
 - Bảng dp là mảng tĩnh `dp[101][1441]`, nên hệ thống cho phép **tối đa 100 bài tập**.
 - Kết quả hiển thị từng tổ hợp một; console gõ `k`, giao diện Qt bấm "Hiển thị kết quả khác" để xem tổ hợp tiếp theo (vòng lại từ đầu).

@@ -125,7 +125,8 @@ static void ShootStaff() {
     Type(suggest, "weightEdit", "60");
     Type(suggest, "minutesEdit", "60");
     Click(suggest, "suggestButton");
-    Require(Find<QTableWidget>(suggest, "suggestTable")->rowCount() > 0, "gợi ý chưa có kết quả");
+    Require(Find<QLabel>(suggest, "combinationLabel")->text() == "Tổ hợp 1/2",
+            "gợi ý phải có 2 tổ hợp và đang hiện tổ hợp 1/2");
     Shot(window, "11_goi_y_bai_tap");
 
     QWidget& password = Open(window, 8);

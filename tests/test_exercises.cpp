@@ -156,6 +156,27 @@ int main() {
     assert(GoiYBaiTap(60, 60, r) == LoiGoiY::OK);
     assert(r.caloLonNhat == 0 && r.cacToHop.empty());
 
+    // ---- Bài làm tròn ra 0 kcal không được vào tổ hợp nào ----
+    // 30 kg: Running 30' 147 kcal; "Tho sau" 1' round(0.255) = 0 kcal, vẫn vừa trong 31 phút.
+    exercises = {{"Running", 9.8, 0.5}, {"Tho sau", 0.5, 0.017}};
+    r = Solve(31, 30);
+    assert(r.caloLonNhat == 147 && r.cacToHop.size() == 1);
+    assert(Names(r.cacToHop[0]) == vector<string>({"Running"}) && r.cacToHop[0].tongPhut == 30);
+    // Nhiều bài 0 kcal, nằm trước và xen giữa: vẫn đúng 2 tổ hợp của ví dụ (a) ở 30 kg.
+    exercises = {{"Tho sau", 0.5, 0.017}, {"Kettlebell", 9.8, 0.25}, {"Ngoi thien", 0.5, 0.017},
+                 {"Burpee", 9.8, 0.25}, {"Running", 9.8, 0.5}};
+    r = Solve(60, 30);
+    assert(r.caloLonNhat == 295 && r.cacToHop.size() == 1);
+    assert(Names(r.cacToHop[0]) == vector<string>({"Kettlebell", "Burpee", "Running"}));
+    r = Solve(47, 30);
+    assert(r.caloLonNhat == 221 && r.cacToHop.size() == 2);
+    assert(Names(r.cacToHop[0]) == vector<string>({"Kettlebell", "Running"}));
+    assert(Names(r.cacToHop[1]) == vector<string>({"Burpee", "Running"}));
+    // Chỉ có bài 0 kcal: calo lớn nhất là 0, không có tổ hợp.
+    exercises = {{"Tho sau", 0.5, 0.017}};
+    r = Solve(31, 30);
+    assert(r.caloLonNhat == 0 && r.cacToHop.empty());
+
     // ---- T và cân nặng không hợp lệ ----
     exercises = {{"A", 8, 0.5}};
     assert(GoiYBaiTap(60, 0, r) == LoiGoiY::THOI_GIAN_SAI);
