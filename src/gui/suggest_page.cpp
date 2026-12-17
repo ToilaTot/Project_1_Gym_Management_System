@@ -8,7 +8,6 @@
 #include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
-#include <cmath>
 
 #include "exercises.h"
 #include "globals.h"
@@ -62,9 +61,16 @@ SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isSt
     buttonRow->addStretch();
     layout->addLayout(buttonRow);
 
+    totalLabel = new QLabel(this);
+    totalLabel->setObjectName("resultLabel");
+    layout->addWidget(totalLabel);
+    indexLabel = new QLabel(this);
+    indexLabel->setObjectName("combinationLabel");
+    layout->addWidget(indexLabel);
+
     table = new QTableWidget(0, 3, this);
     table->setObjectName("suggestTable");
-    table->setHorizontalHeaderLabels({"Bài tập", "Thời lượng (phút)", "Calo (kcal)"});
+    table->setHorizontalHeaderLabels({"Tên bài", "Thời gian (phút)", "Calo"});
     table->verticalHeader()->setVisible(false);
     table->verticalHeader()->setDefaultSectionSize(36);
     table->setSelectionMode(QAbstractItemView::NoSelection);
@@ -79,9 +85,16 @@ SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isSt
     header->setSectionResizeMode(0, QHeaderView::Stretch);
     layout->addWidget(table, 1);
 
-    totalLabel = new QLabel(this);
-    totalLabel->setObjectName("resultLabel");
-    layout->addWidget(totalLabel);
+    auto* nextRow = new QHBoxLayout();
+    nextButton = new QPushButton("Hiển thị kết quả khác", this);
+    nextButton->setObjectName("nextButton");
+    nextButton->setCursor(Qt::PointingHandCursor);
+    nextButton->setAutoDefault(false);
+    connect(nextButton, &QPushButton::clicked, this, &SuggestPage::NextClicked);
+    nextRow->addWidget(nextButton);
+    nextRow->addStretch();
+    layout->addLayout(nextRow);
+
     statusLabel = new QLabel(this);
     statusLabel->setObjectName("statusLabel");
     statusLabel->setWordWrap(true);
@@ -105,11 +118,46 @@ void SuggestPage::Refresh() {
 }
 
 void SuggestPage::ClearResult() {
+    ketQua = KetQuaGoiY();
+    current = 0;
     table->setRowCount(0);
     table->setVisible(false);
     totalLabel->clear();
     totalLabel->setVisible(false);
+    indexLabel->clear();
+    indexLabel->setVisible(false);
+    nextButton->setVisible(false);
     ShowStatus(statusLabel, "", false);
+}
+
+void SuggestPage::ShowCombination() {
+    const ToHopBaiTap& toHop = ketQua.cacToHop[current];
+    int n = (int)toHop.cacBai.size();
+    table->setRowCount(n + 1);
+    auto setRow = [this](int row, const QString& name, int minutes, int calories, bool bold) {
+        QStringList cells = {name, QString::number(minutes), QString::number(calories)};
+        for (int col = 0; col < 3; col++) {
+            auto* item = new QTableWidgetItem(cells[col]);
+            if (bold) {
+                QFont font = item->font();
+                font.setBold(true);
+                item->setFont(font);
+            }
+            table->setItem(row, col, item);
+        }
+    };
+    for (int row = 0; row < n; row++) {
+        const BaiTrongToHop& b = toHop.cacBai[row];
+        setRow(row, QString::fromStdString(b.ten), b.phut, b.calo, false);
+    }
+    setRow(n, "Tổng", toHop.tongPhut, toHop.tongCalo, true);
+    indexLabel->setText(QString("Tổ hợp %1/%2").arg(current + 1).arg(ketQua.cacToHop.size()));
+}
+
+void SuggestPage::NextClicked() {
+    if (ketQua.cacToHop.size() < 2) return;
+    current = (current + 1) % (int)ketQua.cacToHop.size();
+    ShowCombination();
 }
 
 void SuggestPage::SuggestClicked() {
@@ -130,21 +178,22 @@ void SuggestPage::SuggestClicked() {
         return;
     }
 
-    Recommendation r = SolveRecommendation(minutes, weight);
-    if (r.chosen.empty()) {
-        ShowStatus(statusLabel, QString("Không có bài tập nào vừa trong %1 phút.").arg(minutes), false);
+    LoiGoiY loi = GoiYBaiTap(weight, minutes, ketQua);
+    if (loi != LoiGoiY::OK) {
+        // Cân nặng và số phút đã kiểm tra ở trên, nên chỉ còn lỗi quá nhiều bài.
+        ShowStatus(statusLabel, QString("Danh sách có hơn %1 bài tập, chưa gợi ý được.").arg(MAX_EXERCISES), true);
+        return;
+    }
+    if (ketQua.cacToHop.empty()) {
+        ShowStatus(statusLabel, QString("Không tìm được bài tập nào trong %1 phút.").arg(minutes), false);
         return;
     }
 
-    table->setRowCount((int)r.chosen.size());
-    for (int row = 0; row < (int)r.chosen.size(); row++) {
-        const Exercise& e = exercises[r.chosen[row]];
-        table->setItem(row, 0, new QTableWidgetItem(QString::fromStdString(e.name)));
-        table->setItem(row, 1, new QTableWidgetItem(QString::number(std::lround(e.hours * 60))));
-        table->setItem(row, 2, new QTableWidgetItem(QString::number(Calories(e, weight))));
-    }
-    table->setVisible(true);
-    totalLabel->setText(QString("Tổng thời gian: %1 phút   ·   Tổng calo: %2 kcal")
-                            .arg(r.totalMinutes).arg(r.totalCalories));
+    totalLabel->setText(QString("Tìm được %1 tổ hợp bài tập (%2 kcal)")
+                            .arg(ketQua.cacToHop.size()).arg(ketQua.caloLonNhat));
     totalLabel->setVisible(true);
+    ShowCombination();
+    indexLabel->setVisible(true);
+    table->setVisible(true);
+    nextButton->setVisible(ketQua.cacToHop.size() >= 2);
 }

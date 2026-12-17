@@ -168,6 +168,10 @@ void LoadExercises() {
         if (f.size() != 3) return Warn("exercises.txt", no, "sai số trường");
         if (!ParseDouble(f[1], met) || !ParseDouble(f[2], hours))
             return Warn("exercises.txt", no, "MET hoặc hours không phải số");
+        if ((int)exercises.size() >= MAX_EXERCISES) {
+            Warn("exercises.txt", no, "vượt quá giới hạn 100 bài tập");
+            return;
+        }
         if (!AddExercise(f[0], met, hours)) Warn("exercises.txt", no, "bài tập không hợp lệ hoặc trùng tên");
     });
 }

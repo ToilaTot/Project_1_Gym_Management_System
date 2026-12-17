@@ -123,6 +123,10 @@ void ExercisesPage::UpdateButtons() {
 }
 
 void ExercisesPage::AddClicked() {
+    if ((int)exercises.size() >= MAX_EXERCISES) {
+        ShowStatus(statusLabel, QString("Đã đủ %1 bài tập, hãy xóa bớt trước khi thêm.").arg(MAX_EXERCISES), true);
+        return;
+    }
     ExerciseDialog dialog(this);
     if (dialog.exec() != QDialog::Accepted) return;
 

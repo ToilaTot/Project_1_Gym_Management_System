@@ -28,10 +28,6 @@ void ListExercises();
 // Đúng thì trả số khách đăng ký từ A đến B (không in, DoCountRegistered in kết quả).
 int CountRegistered(const std::string& A, const std::string& B);
 
-// Gọi SolveRecommendation, in các bài được chọn và tổng calo.
-// Trả tổng calo, -1 nếu sMinutes (1..1440 phút) hoặc weight không hợp lệ.
-int RecommendExercises(int sMinutes, double weight);
-
 // Nhân viên: xem yêu cầu đầu hàng đợi, hỏi đồng ý (y/n), gọi ProcessNextRequest.
 // Khách đã bị xóa thì chỉ bỏ yêu cầu, không hỏi.
 void ReviewNextRequest();
@@ -48,7 +44,9 @@ void ViewMyInfo(const std::string& customerID);
 // Xem, thêm, sửa, xóa bài tập.
 void ExerciseMenu();
 
-// Nhập cân nặng (kg) và tổng thời gian tập (phút, 1..1440), gọi RecommendExercises. Dùng chung cho nhân viên và hội viên.
+// Nhập cân nặng (kg) và tổng thời gian tập (phút, 1..1440), gọi GoiYBaiTap và in tổ hợp 1.
+// Có từ 2 tổ hợp thì lặp: k = in tổ hợp tiếp theo (vòng lại), 0 = ném InputCancelled.
+// Dùng chung cho nhân viên và hội viên.
 void SuggestExercises();
 
 // 13 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.

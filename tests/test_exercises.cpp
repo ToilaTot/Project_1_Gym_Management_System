@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -22,32 +23,45 @@ static string Capture(F f) {
     return out.str();
 }
 
-// Vét cạn mọi tập con để đối chiếu với knapsack (chỉ dùng khi n nhỏ).
-static int BruteForce(int sMinutes, double weight) {
-    int n = (int)exercises.size(), cap = sMinutes, best = 0;
+// Vét cạn mọi tập con: calo lớn nhất và số tập con đạt mức đó (chỉ dùng khi n nhỏ).
+static pair<int, int> BruteForce(int T, double kg) {
+    int n = (int)exercises.size(), best = 0, count = 0;
     for (int mask = 0; mask < (1 << n); mask++) {
         int minutes = 0, cal = 0;
         for (int i = 0; i < n; i++)
             if (mask >> i & 1) {
-                minutes += (int)lround(exercises[i].hours * 60);
-                cal += Calories(exercises[i], weight);
+                minutes += (int)round(exercises[i].hours * 60);
+                cal += (int)round(exercises[i].MET * exercises[i].hours * kg);
             }
-        if (minutes <= cap) best = max(best, cal);
+        if (minutes > T) continue;
+        if (cal > best) { best = cal; count = 0; }
+        if (cal == best) count++;
     }
-    return best;
+    return {best, count};
 }
 
-// Kiểm tra kết quả tự nhất quán: các bài chọn vừa thời lượng và cộng đúng tổng calo.
-static void CheckConsistent(const Recommendation& r, int sMinutes, double weight) {
-    int minutes = 0, cal = 0, prev = -1;
-    for (int i : r.chosen) {
-        assert(i > prev && i < (int)exercises.size());   // tăng dần, không lặp bài
-        prev = i;
-        minutes += (int)lround(exercises[i].hours * 60);
-        cal += Calories(exercises[i], weight);
+static KetQuaGoiY Solve(int T, double kg) {
+    KetQuaGoiY r;
+    assert(GoiYBaiTap(kg, T, r) == LoiGoiY::OK);
+    return r;
+}
+
+static vector<string> Names(const ToHopBaiTap& toHop) {
+    vector<string> names;
+    for (const BaiTrongToHop& b : toHop.cacBai) names.push_back(b.ten);
+    return names;
+}
+
+// Mỗi tổ hợp vừa thời lượng, cộng đúng tổng, đạt calo lớn nhất, và không tổ hợp nào lặp lại.
+static void CheckConsistent(const KetQuaGoiY& r, int T) {
+    set<vector<string>> seen;
+    for (const ToHopBaiTap& toHop : r.cacToHop) {
+        int minutes = 0, cal = 0;
+        for (const BaiTrongToHop& b : toHop.cacBai) { minutes += b.phut; cal += b.calo; }
+        assert(minutes == toHop.tongPhut && minutes <= T);
+        assert(cal == toHop.tongCalo && cal == r.caloLonNhat);
+        assert(seen.insert(Names(toHop)).second);
     }
-    assert(minutes == r.totalMinutes && minutes <= sMinutes);
-    assert(cal == r.totalCalories);
 }
 
 int main() {
@@ -91,51 +105,78 @@ int main() {
 
     // ---- Bộ 1 (60 kg): A 30 phút 240, B 30 phút 180, C 45 phút 450 ----
     exercises = {{"A", 8, 0.5}, {"B", 6, 0.5}, {"C", 10, 0.75}};
-    Recommendation r = SolveRecommendation(60, 60);          // 60 phút: A+B = 420 < C = 450
-    assert(r.totalCalories == 450 && r.chosen == vector<int>({2}) && r.totalMinutes == 45);
-    r = SolveRecommendation(75, 60);                         // 75 phút: A+C = 690
-    assert(r.totalCalories == 690 && r.chosen == vector<int>({0, 2}) && r.totalMinutes == 75);
-    r = SolveRecommendation(90, 60);                          // 90 phút: vẫn A+C (A+B+C = 105 phút)
-    assert(r.totalCalories == 690 && r.chosen == vector<int>({0, 2}));
-    r = SolveRecommendation(120, 60);                          // 120 phút: cả ba
-    assert(r.totalCalories == 870 && r.chosen == vector<int>({0, 1, 2}) && r.totalMinutes == 105);
-    r = SolveRecommendation(15, 60);                         // 15 phút: không bài nào vừa
-    assert(r.totalCalories == 0 && r.chosen.empty() && r.totalMinutes == 0);
+    KetQuaGoiY r = Solve(60, 60);                            // A+B = 420 < C = 450
+    assert(r.caloLonNhat == 450 && r.cacToHop.size() == 1);
+    assert(Names(r.cacToHop[0]) == vector<string>({"C"}) && r.cacToHop[0].tongPhut == 45);
+    r = Solve(75, 60);                                       // A+C = 690
+    assert(r.caloLonNhat == 690 && Names(r.cacToHop[0]) == vector<string>({"A", "C"}));
+    r = Solve(120, 60);                                      // cả ba
+    assert(r.caloLonNhat == 870 && r.cacToHop[0].tongPhut == 105);
+    assert(Names(r.cacToHop[0]) == vector<string>({"A", "B", "C"}));
 
-    // ---- Bộ 2: tham lam theo calo/phút sẽ sai ----
-    // X 35 phút 350 (10/phút), Y và Z 30 phút 270 (9/phút). Tham lam lấy X = 350; tối ưu Y+Z = 540.
+    // ---- Tham lam theo calo/phút sẽ sai: X 350, tối ưu Y+Z = 540 ----
     exercises = {{"X", 10, 35.0 / 60}, {"Y", 9, 0.5}, {"Z", 9, 0.5}};
-    r = SolveRecommendation(60, 60);
-    assert(r.totalCalories == 540 && r.chosen == vector<int>({1, 2}));
+    r = Solve(60, 60);
+    assert(r.caloLonNhat == 540 && r.cacToHop.size() == 1);
+    assert(Names(r.cacToHop[0]) == vector<string>({"Y", "Z"}));
 
-    // ---- Bộ 3 (70 kg): Chạy 60' 686, Đạp xe 30' 263, Yoga 60' 175, Bơi 45' 420; S = 120 phút ----
-    exercises = {{"Chay", 9.8, 1}, {"Dap xe", 7.5, 0.5}, {"Yoga", 2.5, 1}, {"Boi", 8, 0.75}};
-    r = SolveRecommendation(120, 70);                          // Chạy + Bơi = 105', 1106 kcal
-    assert(r.totalCalories == 1106 && r.chosen == vector<int>({0, 3}) && r.totalMinutes == 105);
+    // ---- (a) Hai tổ hợp cùng tối ưu: Kettlebell + Running, Burpee + Running ----
+    exercises = {{"Kettlebell", 9.8, 0.25}, {"Burpee", 9.8, 0.25}, {"Running", 9.8, 0.5}};
+    r = Solve(45, 60);
+    assert(r.caloLonNhat == 441 && r.cacToHop.size() == 2);
+    assert(Names(r.cacToHop[0]) == vector<string>({"Kettlebell", "Running"}));
+    assert(Names(r.cacToHop[1]) == vector<string>({"Burpee", "Running"}));
+    for (const ToHopBaiTap& toHop : r.cacToHop) {
+        assert(toHop.tongPhut == 45 && toHop.tongCalo == 441);
+        assert(toHop.cacBai[0].phut == 15 && toHop.cacBai[0].calo == 147);
+        assert(toHop.cacBai[1].phut == 30 && toHop.cacBai[1].calo == 294);
+    }
+    CheckConsistent(r, 45);
 
-    // ---- Hòa: hai bài giống nhau, chỉ vừa một bài ----
-    exercises = {{"P", 5, 0.5}, {"Q", 5, 0.5}};
-    r = SolveRecommendation(40, 40);
-    assert(r.totalCalories == 100 && r.chosen.size() == 1);
-
-    // ---- S và cân nặng không hợp lệ ----
-    assert(SolveRecommendation(0, 60).totalCalories == -1);          // 0 phút
-    assert(SolveRecommendation(1440, 60).totalCalories >= 0);        // đúng 1440 phút hợp lệ
-    assert(SolveRecommendation(1, 60).totalCalories >= 0);
-    assert(SolveRecommendation(-1, 60).totalCalories == -1);
-    assert(SolveRecommendation(1441, 60).totalCalories == -1);
-    assert(SolveRecommendation(60, 0).totalCalories == -1);
-    assert(SolveRecommendation(60, -70).totalCalories == -1);
-    assert(SolveRecommendation(60, 300.01).totalCalories == -1);  // quá 300 kg
-    assert(SolveRecommendation(60, 500).totalCalories == -1);
-    assert(SolveRecommendation(60, 300).totalCalories >= 0);      // đúng 300 kg vẫn hợp lệ
-
-    // Không có bài nào
+    // ---- (b) 12 bài giống hệt nhau, vừa 3 bài: C(12,3) = 220 tổ hợp, dừng ở đúng 10 ----
     exercises.clear();
-    r = SolveRecommendation(60, 60);
-    assert(r.totalCalories == 0 && r.chosen.empty());
+    for (int i = 0; i < 12; i++) assert(AddExercise("giong" + to_string(i), 8, 0.25));
+    r = Solve(45, 60);
+    assert(r.caloLonNhat == 360 && r.cacToHop.size() == 10);
+    CheckConsistent(r, 45);
 
-    // ---- Đối chiếu với vét cạn trên 300 bộ ngẫu nhiên ----
+    // ---- (c) Gọi liên tiếp với T khác nhau: không lẫn kết quả cũ, kể cả cùng biến kết quả ----
+    assert(GoiYBaiTap(60, 180, r) == LoiGoiY::OK);           // vừa cả 12 bài: 1 tổ hợp
+    assert(r.caloLonNhat == 1440 && r.cacToHop.size() == 1 && r.cacToHop[0].cacBai.size() == 12);
+    exercises = {{"Kettlebell", 9.8, 0.25}, {"Burpee", 9.8, 0.25}, {"Running", 9.8, 0.5}};
+    assert(GoiYBaiTap(60, 45, r) == LoiGoiY::OK);
+    assert(r.caloLonNhat == 441 && r.cacToHop.size() == 2);
+    assert(GoiYBaiTap(60, 60, r) == LoiGoiY::OK);
+    assert(r.caloLonNhat == 588 && r.cacToHop.size() == 1);
+
+    // ---- (d) Không bài nào vừa thời gian, và không có bài nào ----
+    assert(GoiYBaiTap(60, 10, r) == LoiGoiY::OK);
+    assert(r.caloLonNhat == 0 && r.cacToHop.empty());
+    exercises.clear();
+    assert(GoiYBaiTap(60, 60, r) == LoiGoiY::OK);
+    assert(r.caloLonNhat == 0 && r.cacToHop.empty());
+
+    // ---- T và cân nặng không hợp lệ ----
+    exercises = {{"A", 8, 0.5}};
+    assert(GoiYBaiTap(60, 0, r) == LoiGoiY::THOI_GIAN_SAI);
+    assert(GoiYBaiTap(60, -1, r) == LoiGoiY::THOI_GIAN_SAI);
+    assert(GoiYBaiTap(60, 1441, r) == LoiGoiY::THOI_GIAN_SAI);
+    assert(GoiYBaiTap(0, 60, r) == LoiGoiY::CAN_NANG_SAI);
+    assert(GoiYBaiTap(-70, 60, r) == LoiGoiY::CAN_NANG_SAI);
+    assert(GoiYBaiTap(300.01, 60, r) == LoiGoiY::CAN_NANG_SAI);
+    assert(GoiYBaiTap(NAN, 60, r) == LoiGoiY::CAN_NANG_SAI);
+    assert(GoiYBaiTap(300, 1440, r) == LoiGoiY::OK);
+    assert(GoiYBaiTap(60, 1, r) == LoiGoiY::OK);
+
+    // ---- Giới hạn 100 bài ----
+    exercises.clear();
+    for (int i = 0; i < 100; i++) assert(AddExercise("bai" + to_string(i), 5, 0.5));
+    assert(!AddExercise("bai thu 101", 5, 0.5) && exercises.size() == 100);
+    assert(GoiYBaiTap(60, 1440, r) == LoiGoiY::OK);
+    exercises.push_back({"bai thu 101", 5, 0.5});            // vượt giới hạn không qua AddExercise
+    assert(GoiYBaiTap(60, 60, r) == LoiGoiY::QUA_NHIEU_BAI && r.cacToHop.empty());
+
+    // ---- Đối chiếu với vét cạn trên 300 bộ ngẫu nhiên: calo lớn nhất và số tổ hợp (chặn ở 10) ----
     mt19937 rng(12345);
     for (int test = 0; test < 300; test++) {
         exercises.clear();
@@ -145,25 +186,18 @@ int main() {
             double hours = (5 + rng() % 116) / 60.0;           // 5 .. 120 phút
             assert(AddExercise("bai" + to_string(i), MET, hours));
         }
-        int S = 1 + rng() % 240;                               // 1 .. 240 phút
-        double weight = 40 + rng() % 80;
-        r = SolveRecommendation(S, weight);
-        assert(r.totalCalories == BruteForce(S, weight));
-        CheckConsistent(r, S, weight);
+        int T = 1 + rng() % 240;                               // 1 .. 240 phút
+        double kg = 40 + rng() % 80;
+        r = Solve(T, kg);
+        pair<int, int> expected = BruteForce(T, kg);
+        assert(r.caloLonNhat == expected.first);
+        assert((int)r.cacToHop.size() == (expected.first == 0 ? 0 : min(expected.second, 10)));
+        CheckConsistent(r, T);
     }
 
     // ---- Phần in ----
     exercises = {{"A", 8, 0.5}, {"B", 6, 0.5}, {"C", 10, 0.75}};
-    int total = -2;
-    string out = Capture([&] { total = RecommendExercises(75, 60); });
-    assert(total == 690);
-    assert(out.find("A |") != string::npos && out.find("C |") != string::npos);
-    assert(out.find("B |") == string::npos);
-    assert(out.find("690 kcal") != string::npos && out.find("75 phút") != string::npos);
-    out = Capture([&] { total = RecommendExercises(15, 60); });
-    assert(total == 0 && out.find("Không có bài") != string::npos);
-    out = Capture([&] { total = RecommendExercises(60, 0); });
-    assert(total == -1 && out.find("không hợp lệ") != string::npos);
+    string out;
     out = Capture([] { ListExercises(); });
     assert(out.find("3 bài") != string::npos && out.find("45 phút") != string::npos);
     exercises.clear();

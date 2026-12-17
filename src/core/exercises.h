@@ -4,11 +4,14 @@
 
 #include "models.h"
 
-// Nhóm 8: bài tập (phần xử lý, không in). ListExercises và phần in của
-// RecommendExercises nằm trong console/menus.
+// Nhóm 8: bài tập (phần xử lý, không in). ListExercises và phần in kết quả
+// gợi ý nằm trong console/menus.
 
 // Giới hạn một lần gợi ý: 1..1440 phút (một ngày), để bảng dp có kích thước hợp lý.
 const int MAX_SESSION_MINUTES = 1440;
+
+// Số bài tập tối đa: bảng dp của GoiYBaiTap là mảng tĩnh dp[101][1441].
+const int MAX_EXERCISES = 100;
 
 // MET và cân nặng tối đa, để dữ liệu nhập vô lý không làm tràn int khi tính calo.
 // MET lớn nhất trong Compendium of Physical Activities khoảng 23.
@@ -21,7 +24,8 @@ const double MAX_SESSION_HOURS = 24.0;
 // Chỉ số trong exercises, -1 nếu không có (so tên chính xác).
 int FindExercise(const std::string& name);
 
-// Trả false nếu tên rỗng, trùng, chứa '|' / xuống dòng, hoặc MET, hours không > 0.
+// Trả false nếu tên rỗng, trùng, chứa '|' / xuống dòng, MET, hours không > 0,
+// hoặc đã có đủ MAX_EXERCISES bài.
 bool AddExercise(const std::string& name, double MET, double hours);
 
 // Sửa MET và hours của bài đã có. Trả false nếu không có bài hoặc MET, hours không > 0.
@@ -33,15 +37,29 @@ bool RemoveExercise(const std::string& name);
 // round(MET × weight × hours).
 int Calories(const Exercise& e, double weight);
 
-// Kết quả knapsack: chỉ số các bài được chọn (theo thứ tự trong exercises),
-// tổng calo, tổng phút. totalCalories = -1 nếu sMinutes hoặc weight không hợp lệ.
-struct Recommendation {
-    std::vector<int> chosen;
-    int totalCalories = 0;
-    int totalMinutes = 0;
+// Một bài trong một tổ hợp gợi ý.
+struct BaiTrongToHop {
+    std::string ten;
+    int phut;
+    int calo;
 };
 
-// Phần tính của RecommendExercises: knapsack 0/1, sức chứa sMinutes (phút, nhập thẳng),
-// t_i = round(hours × 60), c_i = Calories. Bảng dp hai chiều để truy vết. O(n × sMinutes).
-// sMinutes phải trong [1, MAX_SESSION_MINUTES], weight trong (0, MAX_WEIGHT_KG].
-Recommendation SolveRecommendation(int sMinutes, double weight);
+// Một tổ hợp tối ưu: các bài theo thứ tự trong exercises.
+struct ToHopBaiTap {
+    std::vector<BaiTrongToHop> cacBai;
+    int tongPhut = 0;
+    int tongCalo = 0;
+};
+
+// Lượng calo lớn nhất và các tổ hợp cùng đạt lượng đó (tối đa 10 tổ hợp).
+struct KetQuaGoiY {
+    int caloLonNhat = 0;
+    std::vector<ToHopBaiTap> cacToHop;
+};
+
+enum class LoiGoiY { OK, CAN_NANG_SAI, THOI_GIAN_SAI, QUA_NHIEU_BAI };
+
+// Knapsack 0/1 trên exercises, truy vết nhiều tổ hợp tối ưu. Không in gì.
+// kg phải trong (0, MAX_WEIGHT_KG], T trong [1, MAX_SESSION_MINUTES], tối đa MAX_EXERCISES bài.
+// Trả OK và ghi kết quả vào ketQua (không bài nào vừa thì 0 tổ hợp); trả mã lỗi thì ketQua rỗng.
+LoiGoiY GoiYBaiTap(double kg, int T, KetQuaGoiY& ketQua);

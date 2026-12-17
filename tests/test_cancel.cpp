@@ -133,9 +133,29 @@ int main() {
     Reset();
     before = Snapshot();
     out = Run([] { StaffMenu("NV001"); }, "10\n70\n1441\n-5\nabc\n60\n0\n");
-    assert(Count(out, "từ 1 đến 1440 phút") == 2 && out.find("trong 60 phút") != string::npos);
+    assert(Count(out, "từ 1 đến 1440 phút") == 2 && out.find("Tìm được 1 tổ hợp bài tập") != string::npos);
     assert(out.find("Tổng thời gian tập (phút, 0 = quay lại):") != string::npos);
+    assert(out.find("k = hiển thị kết quả khác") == string::npos);   // 1 tổ hợp: không hỏi
     assert(Snapshot() == before);
+
+    // Không bài nào vừa thời gian
+    out = Run([] { StaffMenu("NV001"); }, "10\n70\n10\n0\n");
+    assert(out.find("Không tìm được bài tập nào trong 10 phút.") != string::npos);
+
+    // Hai tổ hợp: k chuyển vòng 1 -> 2 -> 1, gõ sai thì hỏi lại, 0 về menu. Cả hai vai trò.
+    for (bool staff : {true, false}) {
+        Reset();
+        exercises = {{"Kettlebell", 9.8, 0.25}, {"Burpee", 9.8, 0.25}, {"Running", 9.8, 0.5}};
+        out = staff ? Run([] { StaffMenu("NV001"); }, "10\n60\n45\nk\nx\nk\n0\n0\n")
+                    : Run([] { MemberMenu("KH000001"); }, "3\n60\n45\nk\nx\nk\n0\n0\n");
+        assert(out.find("Tìm được 2 tổ hợp bài tập (441 kcal)") != string::npos);
+        assert(Count(out, "Tổ hợp 1/2") == 2 && Count(out, "Tổ hợp 2/2") == 1);
+        assert(out.find("Tổ hợp 1/2") < out.find("Tổ hợp 2/2"));
+        assert(out.find("Tổ hợp 2/2") < out.rfind("Tổ hợp 1/2"));
+        assert(Count(out, "Hãy nhập k hoặc 0.") == 1);
+        assert(Count(out, "Đã hủy, quay về menu.") == 1);
+        assert(Count(out, staff ? "MENU NHÂN VIÊN" : "MENU HỘI VIÊN") == 2);
+    }
 
     // ---- Hội viên ----
     const char* memberCases[] = {

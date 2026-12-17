@@ -27,6 +27,7 @@ int FindExercise(const string& name) {
 bool AddExercise(const string& name, double MET, double hours) {
     if (name.empty() || HasForbiddenChar(name)) return false;
     if (FindExercise(name) != -1) return false;         // trùng tên
+    if ((int)exercises.size() >= MAX_EXERCISES) return false;
     if (!ValidValues(MET, hours)) return false;
     exercises.push_back({name, MET, hours});
     return true;
@@ -51,42 +52,70 @@ int Calories(const Exercise& e, double weight) {
     return (int)lround(e.MET * weight * e.hours);
 }
 
-Recommendation SolveRecommendation(int sMinutes, double weight) {
-    Recommendation r;
-    if (sMinutes < 1 || sMinutes > MAX_SESSION_MINUTES ||
-        !isfinite(weight) || weight <= 0 || weight > MAX_WEIGHT_KG) {
-        r.totalCalories = -1;
-        return r;
-    }
+namespace {
 
+int dp[101][1441];
+int calo[101];
+int tg[101];
+
+vector<int> toHopHienTai;
+vector<vector<int>> toHopCacBaiTapTimDuoc;
+const int GIOI_HAN = 10;
+
+static_assert(MAX_EXERCISES < 101 && MAX_SESSION_MINUTES < 1441, "dp[101][1441] phải đủ chỗ");
+
+// dp[i][t] = max(dp[i-1][t], dp[i-1][t - tg[i]] + calo[i]); dp[0][t] = 0
+void TimLuongCaloNhieuNhat(int n, int T, double kg){
+    for (int i = 1; i <= n; i++){
+        calo[i] = round(exercises[i-1].MET * exercises[i-1].hours * kg);
+        tg[i]   = round(exercises[i-1].hours * 60);
+    }
+    for (int i = 1; i <= n; i++){
+        for (int t = 0; t <= T; t++){
+            dp[i][t] = dp[i-1][t];
+            if (t >= tg[i]) dp[i][t] = max(dp[i][t], dp[i-1][t - tg[i]] + calo[i]);
+        }
+    }
+}
+
+void TimCacToHopBaiTap(int i, int t){
+    if (toHopCacBaiTapTimDuoc.size() >= GIOI_HAN) return;
+    if (i == 0){
+        toHopCacBaiTapTimDuoc.push_back(vector<int>(toHopHienTai.rbegin(), toHopHienTai.rend()));
+        return;
+    }
+    if (dp[i][t] == dp[i-1][t]) TimCacToHopBaiTap(i-1, t);                 // Nhánh 1: không chọn bài i
+    if (t >= tg[i] && dp[i][t] == dp[i-1][t-tg[i]] + calo[i]){             // Nhánh 2: chọn bài i
+        toHopHienTai.push_back(i);
+        TimCacToHopBaiTap(i-1, t - tg[i]);
+        toHopHienTai.pop_back();
+    }
+}
+
+}  // namespace
+
+LoiGoiY GoiYBaiTap(double kg, int T, KetQuaGoiY& ketQua) {
+    ketQua = KetQuaGoiY();
+    if (!isfinite(kg) || kg <= 0 || kg > MAX_WEIGHT_KG) return LoiGoiY::CAN_NANG_SAI;
+    if (T < 1 || T > MAX_SESSION_MINUTES) return LoiGoiY::THOI_GIAN_SAI;
+    if ((int)exercises.size() > MAX_EXERCISES) return LoiGoiY::QUA_NHIEU_BAI;
+
+    toHopHienTai.clear();
+    toHopCacBaiTapTimDuoc.clear();
     int n = (int)exercises.size();
-    vector<int> t(n), c(n);
-    for (int i = 0; i < n; i++) {
-        t[i] = (int)lround(exercises[i].hours * 60);
-        c[i] = Calories(exercises[i], weight);
-    }
+    TimLuongCaloNhieuNhat(n, T, kg);
+    if (dp[n][T] == 0) return LoiGoiY::OK;
+    TimCacToHopBaiTap(n, T);
 
-    // dp[i][j] = số calo lớn nhất khi chỉ dùng i bài đầu, tổng thời lượng không quá j phút.
-    vector<vector<int>> dp(n + 1, vector<int>(sMinutes + 1, 0));
-    for (int i = 1; i <= n; i++) {
-        int ti = t[i - 1], ci = c[i - 1];
-        for (int j = 0; j <= sMinutes; j++) {
-            dp[i][j] = dp[i - 1][j];                               // không tập bài i
-            if (ti <= j) dp[i][j] = max(dp[i][j], dp[i - 1][j - ti] + ci);  // tập bài i
+    ketQua.caloLonNhat = dp[n][T];
+    for (const vector<int>& chiSo : toHopCacBaiTapTimDuoc) {
+        ToHopBaiTap toHop;
+        for (int i : chiSo) {
+            toHop.cacBai.push_back({exercises[i-1].name, tg[i], calo[i]});
+            toHop.tongPhut += tg[i];
+            toHop.tongCalo += calo[i];
         }
+        ketQua.cacToHop.push_back(toHop);
     }
-
-    // Truy vết: dp[i][j] khác dp[i-1][j] nghĩa là bắt buộc phải chọn bài i.
-    // Hòa thì không chọn bài i (có phương án cùng calo không cần bài i).
-    int j = sMinutes;
-    for (int i = n; i >= 1; i--) {
-        if (dp[i][j] != dp[i - 1][j]) {
-            r.chosen.push_back(i - 1);
-            r.totalMinutes += t[i - 1];
-            j -= t[i - 1];
-        }
-    }
-    reverse(r.chosen.begin(), r.chosen.end());
-    r.totalCalories = dp[n][sMinutes];
-    return r;
+    return LoiGoiY::OK;
 }

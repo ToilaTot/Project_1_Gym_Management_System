@@ -75,25 +75,29 @@ int CountRegistered(const string& A, const string& B) {
     return r.count;
 }
 
-int RecommendExercises(int sMinutes, double weight) {
-    Recommendation r = SolveRecommendation(sMinutes, weight);
-    if (r.totalCalories < 0) {
-        cout << "Thời lượng hoặc cân nặng không hợp lệ.\n";
-        return -1;
-    }
-    if (r.chosen.empty()) {
-        cout << "Không có bài tập nào vừa trong " << sMinutes << " phút.\n";
-        return 0;
-    }
-    cout << "Gợi ý cho " << weight << " kg trong " << sMinutes << " phút:\n";
-    for (int i : r.chosen) {
-        const Exercise& e = exercises[i];
-        cout << "  " << e.name << " | " << lround(e.hours * 60) << " phút | "
-             << Calories(e, weight) << " kcal\n";
-    }
-    cout << "Tổng: " << r.totalMinutes << " phút, " << r.totalCalories << " kcal\n";
-    return r.totalCalories;
+namespace {
+
+// Đệm khoảng trắng bên phải theo số ký tự (không phải số byte), để tên có dấu UTF-8 vẫn thẳng cột.
+string Pad(const string& s, size_t width) {
+    size_t chars = 0;
+    for (unsigned char ch : s) if ((ch & 0xC0) != 0x80) chars++;
+    return chars >= width ? s : s + string(width - chars, ' ');
 }
+
+void PrintToHop(const KetQuaGoiY& ketQua, size_t k) {
+    const ToHopBaiTap& toHop = ketQua.cacToHop[k];
+    size_t width = 24;
+    for (const BaiTrongToHop& b : toHop.cacBai) width = max(width, b.ten.size() + 2);
+    cout << "\nTổ hợp " << k + 1 << "/" << ketQua.cacToHop.size() << "\n";
+    cout << Pad("Tên bài", width) << Pad("Phút", 8) << "Calo\n";
+    cout << string(width + 14, '-') << "\n";
+    for (const BaiTrongToHop& b : toHop.cacBai)
+        cout << Pad(b.ten, width) << Pad(to_string(b.phut), 8) << b.calo << "\n";
+    cout << string(width + 14, '-') << "\n";
+    cout << Pad("Tổng", width) << Pad(to_string(toHop.tongPhut), 8) << toHop.tongCalo << "\n";
+}
+
+}  // namespace
 
 void ReviewNextRequest() {
     string customerID, gymPackageID;
@@ -293,6 +297,10 @@ void ExerciseMenu() {
             continue;
         }
         if (ch == 3 && FindExercise(name) < 0) { cout << "Không có bài tập này.\n"; continue; }
+        if (ch == 2 && (int)exercises.size() >= MAX_EXERCISES) {
+            cout << "Đã đủ " << MAX_EXERCISES << " bài tập, hãy xóa bớt trước khi thêm.\n";
+            continue;
+        }
         double met = ReadDouble("MET (0 < MET <= 30): ", true);
         double hours = ReadDouble("Thời lượng (giờ, 0 < giờ <= 24): ", true);
         bool ok = ch == 2 ? AddExercise(name, met, hours) : UpdateExercise(name, met, hours);
@@ -309,7 +317,37 @@ void SuggestExercises() {
         if (sMinutes >= 1 && sMinutes <= MAX_SESSION_MINUTES) break;
         cout << "Thời gian phải từ 1 đến " << MAX_SESSION_MINUTES << " phút.\n";
     }
-    RecommendExercises(sMinutes, weight);
+
+    KetQuaGoiY ketQua;
+    switch (GoiYBaiTap(weight, sMinutes, ketQua)) {
+        case LoiGoiY::OK: break;
+        case LoiGoiY::QUA_NHIEU_BAI:
+            cout << "Danh sách có hơn " << MAX_EXERCISES << " bài tập, chưa gợi ý được.\n";
+            return;
+        default:
+            cout << "Thời lượng hoặc cân nặng không hợp lệ.\n";
+            return;
+    }
+    size_t soToHop = ketQua.cacToHop.size();
+    if (soToHop == 0) {
+        cout << "Không tìm được bài tập nào trong " << sMinutes << " phút.\n";
+        return;
+    }
+
+    cout << "Tìm được " << soToHop << " tổ hợp bài tập (" << ketQua.caloLonNhat << " kcal)\n";
+    size_t k = 0;
+    PrintToHop(ketQua, k);
+    if (soToHop < 2) return;
+    while (true) {
+        // "0" ném InputCancelled, StaffMenu / MemberMenu bắt và quay về menu.
+        string answer = ReadLine("k = hiển thị kết quả khác, 0 = quay lại: ", true);
+        if (answer == "k" || answer == "K") {
+            k = (k + 1) % soToHop;
+            PrintToHop(ketQua, k);
+        } else {
+            cout << "Hãy nhập k hoặc 0.\n";
+        }
+    }
 }
 
 void StaffMenu(const string& staffID) {
@@ -394,15 +432,6 @@ void MainMenu() {
         cout << "Đã lưu dữ liệu.\n";
     }
 }
-
-namespace {
-// Đệm khoảng trắng bên phải theo số ký tự (không phải số byte), để tên có dấu UTF-8 vẫn thẳng cột.
-string Pad(const string& s, size_t width) {
-    size_t chars = 0;
-    for (unsigned char ch : s) if ((ch & 0xC0) != 0x80) chars++;
-    return chars >= width ? s : s + string(width - chars, ' ');
-}
-}  // namespace
 
 int ListAllCustomers() {
     vector<Customer> all = GetAllCustomers();

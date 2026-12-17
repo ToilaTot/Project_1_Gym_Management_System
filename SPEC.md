@@ -153,7 +153,7 @@ queue<string> renewQueue;                         // customerID theo thứ tự 
 | Thẻ sắp hết hạn | Min-heap theo số ngày hết hạn (đổi d_m_y sang số nguyên bằng ConvertToDays); lấy gốc ra đến khi hạn > T + 7 (T = hôm nay). Hạn < T: đã hết hạn, lấy ra và loại luôn. Hạn từ T đến T + 7: sắp hết hạn. | O((e + k) log n) | e: số thẻ đã hết hạn bị loại ở lần này (mỗi thẻ chỉ bị loại một lần), k: số thẻ sắp hết hạn |
 | Gia hạn thẻ | RenewPackage: đổi expiryDate sang số ngày, cộng durationDays, đổi lại chuỗi, đẩy phần tử mới vào heap. | O(log n) | Cộng từ hạn cũ nếu còn hiệu lực, từ hôm nay nếu đã hết |
 | Yêu cầu gia hạn của hội viên | Map renewRequests (customerID → mã gói) kết hợp queue renewQueue: hội viên gửi vào, nhân viên duyệt theo thứ tự gửi. Nhân viên xem trước bằng PeekNextRequest (không lấy ra) rồi duyệt bằng ProcessNextRequest. | O(1) | Tránh gửi trùng yêu cầu |
-| Gợi ý bài tập trong S phút | Quy hoạch động | O(n × sMinutes) | Có truy vết để in danh sách bài; calo và thời lượng bài tập được tính, làm tròn rồi đổi sang phút trước khi giải; S nhập thẳng bằng phút (mục 6.3) |
+| Gợi ý bài tập trong S phút | Quy hoạch động | O(n × sMinutes) | Có truy vết để in tối đa 10 tổ hợp cùng tối ưu; calo và thời lượng bài tập được tính, làm tròn rồi đổi sang phút trước khi giải; S nhập thẳng bằng phút (mục 6.3) |
 
 ## 6. Chi tiết các thuật toán chính
 
@@ -258,12 +258,31 @@ Giả định: mỗi bài chỉ tập một lần trong buổi, tổng thời l�
 - Sau tiền xử lý, giải ba lô 0/1 với trọng lượng t_i, giá trị c_i, sức chứa sMinutes.
 
 ```text
-dp[j] = số calo lớn nhất với tổng thời lượng không quá j phút
-Với mỗi bài i (thời lượng t_i phút, calo c_i):
-    với j từ sMinutes xuống t_i:
-        dp[j] = max(dp[j], dp[j - t_i] + c_i)
-Kết quả: dp[sMinutes]; truy vết bằng bảng chọn để in ra các bài đã chọn.
+dp[i][t] = số calo lớn nhất khi chỉ dùng i bài đầu, tổng thời lượng không quá t phút
+dp[0][t] = 0
+Với mỗi bài i = 1..n (thời lượng t_i phút, calo c_i), với t = 0..S:
+    dp[i][t] = dp[i-1][t]                                    // không tập bài i
+    nếu t >= t_i: dp[i][t] = max(dp[i][t], dp[i-1][t - t_i] + c_i)   // tập bài i
+Kết quả: dp[n][S]. Nếu dp[n][S] = 0 thì không có tổ hợp nào.
 ```
+
+**Truy vết nhiều tổ hợp.** Có thể có nhiều tập bài khác nhau cùng đạt dp[n][S], nên truy vết bằng đệ quy quay lui, bắt đầu từ (i, t) = (n, S):
+
+```text
+TimCacToHop(i, t):
+    nếu đã có 10 tổ hợp: dừng
+    nếu i = 0: lưu tổ hợp đang xây, dừng
+    nếu dp[i][t] = dp[i-1][t]:                               // nhánh 1: không chọn bài i
+        TimCacToHop(i-1, t)
+    nếu t >= t_i và dp[i][t] = dp[i-1][t - t_i] + c_i:       // nhánh 2: chọn bài i
+        thêm i vào tổ hợp; TimCacToHop(i-1, t - t_i); bỏ i ra
+```
+
+- Khi cả hai điều kiện cùng đúng thì đi cả hai nhánh, nhờ vậy tìm được các tổ hợp khác nhau cùng tối ưu. Ví dụ Kettlebell (15', 147 kcal), Burpee (15', 147 kcal), Running (30', 294 kcal), S = 45: hai tổ hợp Kettlebell + Running và Burpee + Running, đều 441 kcal.
+- Mọi ô dp thỏa ít nhất một trong hai điều kiện nên mỗi nhánh đã đi đều dẫn tới một tổ hợp, không có nhánh cụt.
+- Số tổ hợp tối ưu có thể tăng theo hàm tổ hợp (12 bài giống hệt nhau, vừa 3 bài: 220 tổ hợp), nên chỉ lấy **tối đa 10 tổ hợp**. Chi phí truy vết O(10 × n).
+- Bảng dp là mảng tĩnh `dp[101][1441]`, nên hệ thống cho phép **tối đa 100 bài tập**.
+- Kết quả hiển thị từng tổ hợp một; console gõ `k`, giao diện Qt bấm "Hiển thị kết quả khác" để xem tổ hợp tiếp theo (vòng lại từ đầu).
 
 ### 6.4. Đăng nhập và phân quyền
 

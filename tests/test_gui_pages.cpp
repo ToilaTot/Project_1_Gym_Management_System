@@ -24,6 +24,7 @@
 #include "customers_page.h"
 #include "date_format.h"
 #include "date_utils.h"
+#include "exercises.h"
 #include "expiry_delegate.h"
 #include "globals.h"
 #include "gui_app.h"
@@ -32,6 +33,7 @@
 #include "renew_page.h"
 #include "renewal.h"
 #include "storage.h"
+#include "suggest_page.h"
 #include "text_utils.h"
 
 using namespace std;
@@ -458,6 +460,72 @@ static void TestRenewPage(const QString& shotDir) {
     }
 }
 
+static void TestSuggestPage() {
+    for (bool isStaff : {true, false}) {
+        exercises = {{"Kettlebell", 9.8, 0.25}, {"Burpee", 9.8, 0.25}, {"Running", 9.8, 0.5}};
+        SuggestPage page(isStaff);
+        page.resize(900, 600);
+        page.show();
+        auto* weight = page.findChild<QLineEdit*>("weightEdit");
+        auto* minutes = page.findChild<QLineEdit*>("minutesEdit");
+        auto* suggest = Button(&page, "suggestButton");
+        auto* next = Button(&page, "nextButton");
+        auto* summary = page.findChild<QLabel*>("resultLabel");
+        auto* index = page.findChild<QLabel*>("combinationLabel");
+        auto* table = page.findChild<QTableWidget*>("suggestTable");
+        auto* status = page.findChild<QLabel*>("statusLabel");
+        assert(weight && minutes && summary && index && table && status);
+
+        auto shows = [&](const QString& position, const QString& first) {
+            assert(!table->isHidden() && table->rowCount() == 3);
+            assert(!index->isHidden() && index->text() == position);
+            assert(table->item(0, 0)->text() == first);
+            assert(table->item(0, 1)->text() == "15" && table->item(0, 2)->text() == "147");
+            assert(table->item(1, 0)->text() == "Running");
+            assert(table->item(1, 1)->text() == "30" && table->item(1, 2)->text() == "294");
+            assert(table->item(2, 0)->text() == "Tổng");
+            assert(table->item(2, 1)->text() == "45" && table->item(2, 2)->text() == "441");
+        };
+
+        assert(next->isHidden() && table->isHidden());
+        weight->setText("60");
+        minutes->setText("45");
+        suggest->click();
+        assert(!summary->isHidden() && summary->text() == "Tìm được 2 tổ hợp bài tập (441 kcal)");
+        assert(!next->isHidden() && next->isEnabled() && next->text() == "Hiển thị kết quả khác");
+        shows("Tổ hợp 1/2", "Kettlebell");
+        SaveDialogShot(&page, "suggest_two_combinations");
+        next->click();
+        shows("Tổ hợp 2/2", "Burpee");
+        next->click();                              // hết thì quay về tổ hợp đầu
+        shows("Tổ hợp 1/2", "Kettlebell");
+
+        // Bấm gợi ý lại khi đang xem tổ hợp 2: bắt đầu lại từ tổ hợp 1
+        next->click();
+        suggest->click();
+        shows("Tổ hợp 1/2", "Kettlebell");
+
+        // Đổi số phút: kết quả cũ biến mất; kết quả mới chỉ có 1 tổ hợp thì không có nút
+        next->click();
+        minutes->setText("60");
+        assert(table->isHidden() && next->isHidden() && index->isHidden() && summary->isHidden());
+        suggest->click();
+        assert(summary->text() == "Tìm được 1 tổ hợp bài tập (588 kcal)");
+        assert(index->text() == "Tổ hợp 1/1" && next->isHidden());
+
+        // Đổi cân nặng cũng làm mới
+        weight->setText("70");
+        assert(table->isHidden() && summary->isHidden());
+
+        // Không tìm được tổ hợp nào
+        minutes->setText("10");
+        suggest->click();
+        assert(table->isHidden() && next->isHidden() && summary->isHidden());
+        assert(!status->isHidden() && status->text() == "Không tìm được bài tập nào trong 10 phút.");
+    }
+    exercises.clear();
+}
+
 static void TestMainWindowIntegration(const QString& shotDir) {
     ResetData();
     string staffID = AddStaff("Tran Quan Ly");
@@ -513,6 +581,7 @@ int main(int argc, char* argv[]) {
     TestTextUtils();
     TestCustomersPage(shotDir);
     TestRenewPage(shotDir);
+    TestSuggestPage();
     TestMainWindowIntegration(shotDir);
 
     fs::remove_all(dataDir);

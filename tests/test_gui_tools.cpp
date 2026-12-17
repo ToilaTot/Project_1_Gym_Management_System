@@ -286,13 +286,17 @@ static void TestSuggestPage() {
         assert(IsError(status) && status->text().contains("Thời gian") && table->isHidden());
     }
 
-    // ---- Kết quả khớp SolveRecommendation: 60 phút, 60 kg -> Chạy bộ + Đạp xe ----
+    // ---- Kết quả khớp GoiYBaiTap: 60 phút, 60 kg -> Chạy bộ + Đạp xe, dòng cuối là tổng ----
     suggest("60", "60");
-    assert(!table->isHidden() && table->rowCount() == 2);
+    assert(!table->isHidden() && table->rowCount() == 3);
     assert(table->item(0, 0)->text() == "Chạy bộ" && table->item(0, 1)->text() == "30" &&
            table->item(0, 2)->text() == "240");
     assert(table->item(1, 0)->text() == "Đạp xe" && table->item(1, 2)->text() == "180");
-    assert(total->text().contains("Tổng thời gian: 60 phút") && total->text().contains("Tổng calo: 420 kcal"));
+    assert(table->item(2, 0)->text() == "Tổng" && table->item(2, 1)->text() == "60" &&
+           table->item(2, 2)->text() == "420");
+    assert(total->text() == "Tìm được 1 tổ hợp bài tập (420 kcal)");
+    assert(Label(page, "combinationLabel")->text() == "Tổ hợp 1/1");
+    assert(Find<QPushButton>(page, "nextButton")->isHidden());
     assert(status->isHidden());
     SaveShot(page, "b6_suggest");
 
@@ -302,7 +306,7 @@ static void TestSuggestPage() {
 
     // Không bài nào vừa thời gian
     suggest("60", "10");
-    assert(table->isHidden() && status->text() == "Không có bài tập nào vừa trong 10 phút." && !IsError(status));
+    assert(table->isHidden() && status->text() == "Không tìm được bài tập nào trong 10 phút." && !IsError(status));
 }
 
 static void TestChangePasswordPage() {
