@@ -98,7 +98,6 @@ void CustomerDialog::BuildCommon(const QString& title) {
     ok->setProperty("variant", "primary");
     auto* cancel = buttons->addButton("Hủy", QDialogButtonBox::RejectRole);
     cancel->setObjectName("secondaryButton");
-    cancel->setProperty("variant", "danger");
     cancel->setCursor(Qt::PointingHandCursor);
     ok->setCursor(Qt::PointingHandCursor);
     ok->setDefault(true);

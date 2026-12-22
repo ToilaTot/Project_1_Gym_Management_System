@@ -18,6 +18,7 @@
 #include <QStackedWidget>
 #include <QTableWidget>
 
+#include "expiry_delegate.h"
 #include "globals.h"
 #include "gui_app.h"
 #include "login_window.h"
@@ -86,7 +87,13 @@ static void ShootStaff() {
     Shot(*sidebar, "03_menu_nhan_vien");
 
     QWidget& customersPage = Open(window, 0);
-    Find<QTableWidget>(customersPage, "customerTable")->selectRow(0);
+    // Chọn thẻ sắp hết hạn đầu tiên và cuộn tới đó, để ảnh có dòng đỏ.
+    auto* table = Find<QTableWidget>(customersPage, "customerTable");
+    int soonRow = 0;
+    while (soonRow < table->rowCount() && !table->item(soonRow, 0)->data(ExpiryDelegate::SOON_ROLE).toBool()) soonRow++;
+    Require(soonRow < table->rowCount(), "không có thẻ sắp hết hạn, chạy lại gen_sample_data");
+    table->selectRow(soonRow);
+    table->scrollToItem(table->item(soonRow, 0));
     Shot(window, "04_quan_ly_khach_hang");
 
     QWidget& renew = Open(window, 1);

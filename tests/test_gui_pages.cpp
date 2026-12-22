@@ -324,6 +324,8 @@ static void TestCustomersPage(const QString& shotDir) {
     table->selectRow(RowOf(table, "KH000003"));
     WithModal([](QWidget* w) {
         auto* box = qobject_cast<QMessageBox*>(w);
+        assert(Button(w, "dangerButton")->property("variant") == "danger");      // Xóa: màu hồng
+        assert(!Button(w, "secondaryButton")->property("variant").isValid());   // Hủy: nút thường
         assert(box && box->text().contains("KH000003") && box->text().contains("Lê Đức Cường"));
         assert(!box->text().contains("yêu cầu gia hạn chờ duyệt"));
         Button(box, "secondaryButton")->click();                    // Hủy

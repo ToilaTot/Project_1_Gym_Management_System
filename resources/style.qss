@@ -2,7 +2,7 @@
    (mã màu chuẩn của Tailwind, tham khảo từ laragym):
    tiêu đề app, nền cửa sổ đăng nhập, chữ chính #172554; thanh bên #111827 (chọn #1e3a8a, rê #1f2937);
    nền nội dung #f9fafb; thẻ, bảng, hộp thoại #ffffff viền #e5e7eb; chữ phụ #6b7280;
-   ô nhập #e5e7eb viền #d1d5db; điểm nhấn #3b82f6 / #2563eb; nút hủy, xóa #db2777 / #be185d;
+   ô nhập #e5e7eb viền #d1d5db; điểm nhấn #3b82f6 / #2563eb; nút xóa, từ chối #db2777 / #be185d;
    còn hạn #65a30d; sắp hết hạn, lỗi #dc2626. */
 
 * {
@@ -125,8 +125,8 @@ QLabel#errorLabel {
     color: #dc2626;
 }
 
-/* ---- Nút. Mặc định là nút thường (Sửa, Quay lại...). Property variant đặt trong code:
-   "primary" = xác nhận (Đồng ý, Lưu, Thêm, Tính...), "danger" = hủy, xóa, từ chối. ---- */
+/* ---- Nút. Mặc định là nút thường (Sửa, Hủy, Quay lại...). Property variant đặt trong code:
+   "primary" = xác nhận (Đồng ý, Lưu, Thêm, Tính...), "danger" = xóa, từ chối. ---- */
 QPushButton {
     background-color: #111827;
     color: #ffffff;

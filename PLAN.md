@@ -77,8 +77,8 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 - [x] **A6. Nhóm 8, bài tập + knapsack.** Test: 3–4 bộ số tính tay (ví dụ S = 1 giờ, các bài 30/30/45 phút), kiểm tra tổng calo và danh sách bài được chọn; tên trùng bị chặn; MET hoặc hours ≤ 0 bị chặn.
 - [x] **A7. Nhóm 3, file + nhóm 4, đăng nhập.** Test: lưu rồi nạp lại thì dữ liệu giữ nguyên, kể cả SĐT trống và thứ tự hàng đợi; xóa hết file `data/` rồi chạy thì tự tạo nhân viên NV001; sai mật khẩu thì không vào được; khi load, dòng nào có ngày không qua `IsValidDate` thì bỏ qua và in cảnh báo.
 - [x] **A8. Nhóm 9, menu + `main`.** Chạy thử toàn bộ theo kịch bản: nhân viên thêm khách → hội viên đăng nhập, gửi yêu cầu → nhân viên duyệt → xem cảnh báo, thống kê, gợi ý bài tập → thoát, mở lại, dữ liệu còn nguyên.
-- [x] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (vài khách sắp hết hạn để demo cảnh báo).
-  - Xong: `data/gym_packages.txt` (4 gói) và 30 khách mẫu do `tools/gen_sample_data.cpp` sinh qua các hàm core (6 thẻ sắp hết hạn, vài thẻ đã hết hạn, 2 yêu cầu gia hạn chờ duyệt; chạy `build\gen_sample_data.exe` từ thư mục gốc, giữ lại `gym_packages.txt` và `exercises.txt`).
+- [x] **A9. Dữ liệu mẫu:** 4 gói tập (1M, 3M, 6M, 12M), khoảng 15 bài tập lấy MET từ Compendium of Physical Activities, khoảng 30 khách do AI sinh (nay là 40) (vài khách sắp hết hạn để demo cảnh báo).
+  - Xong: `data/gym_packages.txt` (4 gói) và 40 khách mẫu do `tools/gen_sample_data.cpp` sinh qua các hàm core (hạn thẻ rải đều nên mỗi ngày trong khoảng 80 ngày kể từ lúc sinh đều có ít nhất 3 thẻ sắp hết hạn, hiện đến 13/3/2027, sau đó chạy lại để sinh mới; vài thẻ đã hết hạn, 2 yêu cầu gia hạn chờ duyệt; chạy `build\gen_sample_data.exe` từ thư mục gốc, giữ lại `gym_packages.txt` và `exercises.txt`).
   - Xong: `data/exercises.txt` (20 bài tập, MET tự tìm), nạp đủ 20/20. Đã chạy lại gợi ý bài tập: 60 kg, 60 phút cho Jumping rope + Running + Kettlebell swing, 60 phút, 576 kcal.
 
 ## Giai đoạn B: giao diện Qt
@@ -133,9 +133,9 @@ Thanh bên tối, vùng nội dung sáng; bảng màu tham khảo từ laragym (
 | Chữ phụ, chú thích | `#6b7280` |
 | Ô nhập: nền / viền / chữ / viền khi focus | `#e5e7eb` / `#d1d5db` / `#111827` / `#3b82f6` |
 | Bảng: tiêu đề cột / dòng xen kẽ / dòng được chọn | `#e5e7eb` / `#ffffff`, `#f9fafb` / `#dbeafe` |
-| Nút thường / khi rê chuột | `#111827` / `#1f2937` |
+| Nút thường (Sửa, Hủy, Quay lại...) / khi rê chuột | `#111827` / `#1f2937` |
 | Nút xác nhận (`variant` = `primary`) / khi rê chuột | `#3b82f6` / `#2563eb` |
-| Nút hủy, xóa, từ chối (`variant` = `danger`) / khi rê chuột | `#db2777` / `#be185d` |
+| Nút xóa, từ chối (`variant` = `danger`) / khi rê chuột | `#db2777` / `#be185d` |
 | Còn hạn | `#65a30d` |
 | Sắp hết hạn, thông báo lỗi | `#dc2626` |
 
