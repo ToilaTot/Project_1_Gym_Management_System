@@ -157,17 +157,19 @@ static void TestCustomersPage(const QString& shotDir) {
             QBrush bg = table->item(r, c)->background();
             if (soon) {
                 assert(bg.style() != Qt::NoBrush);
-                assert(bg.color().red() == 0xef && bg.color().green() == 0x44 && bg.color().blue() == 0x44);
+                assert(bg.color().red() == 0xdc && bg.color().green() == 0x26 && bg.color().blue() == 0x26);
                 assert(bg.color().alpha() > 0 && bg.color().alpha() < 255);
+                assert(table->item(r, c)->foreground().color() == QColor("#dc2626"));
             } else {
                 assert(bg.style() == Qt::NoBrush);
             }
         }
     }
-    assert(table->item(2, 1)->foreground().color() == QColor("#9ca3af"));   // thẻ hết hạn: chữ mờ
+    assert(table->item(2, 1)->foreground().color() == QColor("#6b7280"));   // thẻ hết hạn: chữ mờ
+    assert(table->item(1, 5)->foreground().color() == QColor("#65a30d"));   // trạng thái còn hạn: xanh lá
     assert(table->item(0, 5)->font().bold() && !table->item(4, 5)->font().bold());
 
-    // ---- Dòng sắp hết hạn khi được chọn: chữ vẫn đỏ, không bị nền tím sáng che ----
+    // ---- Dòng sắp hết hạn khi được chọn: chữ vẫn đỏ, không đổi sang màu chữ chọn ----
     {
         auto count = [&](int row, const QColor& color) {
             QCoreApplication::processEvents();
@@ -183,14 +185,14 @@ static void TestCustomersPage(const QString& shotDir) {
                 }
             return n;
         };
-        const QColor red("#ef4444"), purple("#8b5cf6");
+        const QColor red("#dc2626"), navy("#172554"), selected("#dbeafe");
         table->selectRow(0);                                        // KH000001: sắp hết hạn
         SaveDialogShot(&page, "b5_selected_soon");
         assert(count(0, red) > 0);
-        assert(count(0, purple) == 0);
+        assert(count(0, navy) == 0);
         assert(count(0, ExpiryDelegate::SelectedBackground()) > 500);
         table->selectRow(1);                                        // KH000002: dòng thường
-        assert(count(1, purple) > 500 && count(1, red) == 0);
+        assert(count(1, selected) > 500 && count(1, navy) > 0 && count(1, red) == 0);
         table->clearSelection();
     }
 

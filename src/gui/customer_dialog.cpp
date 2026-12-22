@@ -95,9 +95,10 @@ void CustomerDialog::BuildCommon(const QString& title) {
     auto* buttons = new QDialogButtonBox(this);
     auto* ok = buttons->addButton(editMode ? "Lưu" : "Thêm", QDialogButtonBox::AcceptRole);
     ok->setObjectName("okButton");
+    ok->setProperty("variant", "primary");
     auto* cancel = buttons->addButton("Hủy", QDialogButtonBox::RejectRole);
     cancel->setObjectName("secondaryButton");
-    cancel->setProperty("variant", "secondary");
+    cancel->setProperty("variant", "danger");
     cancel->setCursor(Qt::PointingHandCursor);
     ok->setCursor(Qt::PointingHandCursor);
     ok->setDefault(true);

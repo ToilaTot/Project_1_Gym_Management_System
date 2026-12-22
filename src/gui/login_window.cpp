@@ -10,6 +10,7 @@
 
 LoginWindow::LoginWindow(QWidget* parent) : QWidget(parent) {
     setObjectName("loginWindow");
+    setAttribute(Qt::WA_StyledBackground);   // lớp con của QWidget cần cờ này để vẽ nền theo style.qss
     setWindowTitle("Đăng nhập - Quản lý phòng gym");
     setFixedSize(440, 500);
 
@@ -62,6 +63,7 @@ LoginWindow::LoginWindow(QWidget* parent) : QWidget(parent) {
 
     auto* loginButton = new QPushButton("Đăng nhập", card);
     loginButton->setObjectName("loginButton");
+    loginButton->setProperty("variant", "primary");
     loginButton->setCursor(Qt::PointingHandCursor);
     layout->addWidget(loginButton);
 

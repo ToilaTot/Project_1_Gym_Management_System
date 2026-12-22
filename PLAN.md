@@ -59,7 +59,7 @@ Project_1_Gym_Management_System/
 │   │   ├── menus.*          # nhóm 9 + các hàm print*, ReviewNextRequest, SuggestExercises
 │   │   └── main.cpp
 │   └── gui/                 # giai đoạn B: main.cpp, main_window.*, sidebar.*, các trang
-├── resources/style.qss      # giao diện tối, nhúng vào gym_gui.exe
+├── resources/style.qss      # giao diện (thanh bên tối, nội dung sáng), nhúng vào gym_gui.exe
 ├── tests/                   # test_dates.cpp, test_prefix.cpp, ...
 └── data/                    # 8 file .txt theo FUNCTIONS.md
 ```
@@ -86,7 +86,7 @@ Theo đúng "Thứ tự code gợi ý" trong `FUNCTIONS.md`. Mỗi bước build
 ### Việc tiếp theo
 
 1. ~~Thêm hàm core `SetCustomerInfo(customerID, name, phone)` cho hộp thoại Sửa của giao diện Qt (SĐT trống = xóa SĐT).~~ Xong.
-2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#ef4444` trên nền tím đậm).
+2. ~~Dòng sắp hết hạn khi được chọn vẫn giữ chữ màu đỏ.~~ Xong (`ExpiryDelegate`: chữ `#dc2626` trên nền chọn `#dbeafe`).
 3. ~~Sau đó làm B5.~~ Xong. B6, B7 cũng đã xong.
 
 Bắt đầu khi A8 chạy ổn. Giao diện gọi thẳng các hàm trong `src/core/`; `src/console/` giữ nguyên để vẫn chạy được bản console.
@@ -122,16 +122,22 @@ MainWindow đóng ──> SaveAll
 
 ### Phong cách
 
-Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qss`, nạp trong `main.cpp`.
+Thanh bên tối, vùng nội dung sáng; bảng màu tham khảo từ laragym (xem mục "Lưu ý"), tự viết file `style.qss`, nạp trong `ApplyAppStyle` (`gui_app.cpp`).
 
 | Vai trò | Mã màu |
 | --- | --- |
-| Nền chính | `#111827` |
-| Nền thẻ, thanh menu, bảng | `#1e293b` |
-| Viền, ô nhập | `#374151` |
-| Chữ chính / chữ phụ | `#f9fafb` / `#9ca3af` |
-| Điểm nhấn / khi rê chuột | `#8b5cf6` / `#7c3aed` |
-| Cảnh báo (sắp hết hạn, Từ chối) | `#ef4444` |
+| Dải tiêu đề app, nền ngoài cửa sổ đăng nhập, chữ chính | `#172554` |
+| Thanh bên: nền / mục đang chọn / rê chuột / tiêu đề nhóm | `#111827` / `#1e3a8a` / `#1f2937` / `#9ca3af` |
+| Nền nội dung | `#f9fafb` |
+| Thẻ, bảng, khung, hộp thoại: nền / viền (bo góc 8px) | `#ffffff` / `#e5e7eb` |
+| Chữ phụ, chú thích | `#6b7280` |
+| Ô nhập: nền / viền / chữ / viền khi focus | `#e5e7eb` / `#d1d5db` / `#111827` / `#3b82f6` |
+| Bảng: tiêu đề cột / dòng xen kẽ / dòng được chọn | `#e5e7eb` / `#ffffff`, `#f9fafb` / `#dbeafe` |
+| Nút thường / khi rê chuột | `#111827` / `#1f2937` |
+| Nút xác nhận (`variant` = `primary`) / khi rê chuột | `#3b82f6` / `#2563eb` |
+| Nút hủy, xóa, từ chối (`variant` = `danger`) / khi rê chuột | `#db2777` / `#be185d` |
+| Còn hạn | `#65a30d` |
+| Sắp hết hạn, thông báo lỗi | `#dc2626` |
 
 ### Các bước
 
@@ -139,7 +145,7 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 - [x] **B2.** Target `gym_gui` trong CMake, `MainWindow` + `Sidebar` + `QStackedWidget`, mỗi trang tạm là một `QLabel`; `style.qss`.
   - `gym_gui` chỉ link `gym_core` và `Qt6::Widgets`; chỉ dựng khi tìm thấy Qt (biến cache `GYM_QT_DIR`, mặc định `C:/Qt/6.12.1/mingw_64`), không có Qt thì bản console vẫn build được.
   - Link tĩnh runtime g++ (`-static-libstdc++ -static-libgcc`) chỉ còn áp cho console, test, `gen_sample_data`. `gym_gui` dùng DLL runtime; bước POST_BUILD chạy `windeployqt --compiler-runtime` chép DLL của Qt và runtime g++ vào cạnh `gym_gui.exe`, nên chạy được không cần PATH. `WIN32_EXECUTABLE`: không hiện cửa sổ console.
-  - `resources/style.qss` nhúng vào exe bằng `qt_add_resources`; `main.cpp` dùng style Fusion, bảng màu tối, nạp qss.
+  - `resources/style.qss` nhúng vào exe bằng `qt_add_resources`; `main.cpp` dùng style Fusion, bảng màu sáng, nạp qss.
   - `main.cpp` tự tìm thư mục `data/` (thư mục hiện tại, rồi thư mục chứa exe và tối đa 3 cấp cha), nên mở thẳng `build\gym_gui.exe` vẫn dùng chung dữ liệu với bản console. Đóng cửa sổ thì `MainWindow::closeEvent` gọi `SaveAll`.
   - Sidebar chia ba nhóm Nhân viên / Hội viên / Chung; B3 sẽ ẩn nhóm không đúng Role. Có thêm trang "Thêm nhân viên" (chức năng 12 của `StaffMenu`, bảng màn hình ở trên chưa có).
 - [x] **Sửa `SaveAll`:** ghi customers, staffs, accounts theo mã tăng dần, exercises theo tên (thứ tự `exercises` trong bộ nhớ không đổi; hàng đợi gia hạn vẫn ghi theo thứ tự gửi). `test_storage`: lưu hai lần liên tiếp, và nạp lại rồi lưu, đều cho file giống hệt.
@@ -150,7 +156,7 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
   - Luồng nằm trong `ConnectLoginFlow` (`src/gui/gui_app`): đăng nhập đúng → mở `MainWindow` mới; Đăng xuất → `SaveAll`, đóng `MainWindow`, quay lại `LoginWindow` (giữ mã, xóa mật khẩu). Đóng cửa sổ bằng X thì thoát chương trình (có `SaveAll`).
   - Phần gui (trừ `main.cpp`) gom vào thư viện `gym_gui_lib`. `test_gui` chạy với platform `offscreen` (cửa sổ không hiện lên): đổi ngày cho mọi ngày 2000–2100, đăng nhập sai/đúng/Enter, menu theo vai trò, cả luồng đăng nhập → đăng xuất → đăng nhập lại. Đặt biến môi trường `GYM_SHOT_DIR` (và `QT_QPA_FONTDIR=C:/Windows/Fonts`) thì `test_gui` lưu ảnh các cửa sổ vào thư mục đó, dùng được cho B7.
 - [x] **B4.** Trang Quản lý khách hàng + Gia hạn trực tiếp.
-  - **Quản lý khách hàng** (`CustomersPage`): bảng mọi khách theo mã (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái); ô tìm theo mã hoặc họ tên, không phân biệt hoa thường và dấu (`FoldForSearch`: gõ "nguyen" ra "Nguyễn"); nút Thêm / Sửa / Xóa (Sửa, Xóa chỉ bật khi chọn dòng; nhấp đúp dòng = Sửa). Thêm và Sửa dùng `CustomerDialog` (kiểm tra bằng `HasForbiddenChar` của core, báo lỗi ngay trong hộp thoại); Xóa hỏi xác nhận (nút mặc định là Hủy, có nói rõ nếu khách đang có yêu cầu gia hạn chờ duyệt). Kết quả hiện ở dòng thông báo cuối trang. Dòng của thẻ còn từ 0 đến 7 ngày tô nền `#ef4444` trong suốt một phần và chữ trạng thái đậm; thẻ đã hết hạn chữ mờ. Hộp thoại Sửa điền sẵn giá trị hiện tại và lưu bằng `SetCustomerInfo`: họ tên bắt buộc, để trống SĐT là xóa SĐT.
+  - **Quản lý khách hàng** (`CustomersPage`): bảng mọi khách theo mã (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái); ô tìm theo mã hoặc họ tên, không phân biệt hoa thường và dấu (`FoldForSearch`: gõ "nguyen" ra "Nguyễn"); nút Thêm / Sửa / Xóa (Sửa, Xóa chỉ bật khi chọn dòng; nhấp đúp dòng = Sửa). Thêm và Sửa dùng `CustomerDialog` (kiểm tra bằng `HasForbiddenChar` của core, báo lỗi ngay trong hộp thoại); Xóa hỏi xác nhận (nút mặc định là Hủy, có nói rõ nếu khách đang có yêu cầu gia hạn chờ duyệt). Kết quả hiện ở dòng thông báo cuối trang. Dòng của thẻ còn từ 0 đến 7 ngày tô nền đỏ rất nhạt, chữ `#dc2626`, chữ trạng thái đậm; trạng thái còn hạn chữ `#65a30d`; thẻ đã hết hạn chữ mờ. Hộp thoại Sửa điền sẵn giá trị hiện tại và lưu bằng `SetCustomerInfo`: họ tên bắt buộc, để trống SĐT là xóa SĐT.
   - **Gia hạn trực tiếp** (`RenewPage`): ô tìm lọc danh sách khách (chỉ một khách khớp thì tự chọn), chọn gói, khung "Xem trước" hiện hạn hiện tại, gói, hạn mới dự kiến và lý do (nối tiếp từ hạn cũ hay tính từ hôm nay). Nút "Xác nhận gia hạn" chỉ bật khi đã chọn cả khách và gói; sau khi gia hạn, ô gói về chưa chọn để không bấm nhầm hai lần. Không có hộp thoại xác nhận thứ hai: khung xem trước nằm ngay trên nút nên nút chính là bước xác nhận.
   - **Core thêm:** `CreateCustomer` (trả mã khách mới), `PreviewRenewal` (xem trước, chung công thức với `RenewPackage`), `GetGymPackages` (gói đã sắp), hằng `EXPIRING_SOON_DAYS`; `ListGymPackages` của console dùng lại `GetGymPackages`. Test mới trong `test_renewal` và `test_customers`.
   - **Gui thêm:** `PageBase` (lớp cơ sở có `Refresh()`, `MainWindow` gọi mỗi khi chuyển trang nên dữ liệu thêm ở trang khác hiện ra ngay), `AskConfirm` (hộp thoại xác nhận dùng chung, B5 dùng lại để Từ chối), `text_utils` (`FoldForSearch`, `FormatPrice`, `ExpiryStatusText`). Mũi tên ô chọn là `resources/arrow_down.png`. `test_gui_pages` điều khiển hộp thoại modal bằng `QTimer` trong cùng tiến trình (platform `offscreen`), không giả lập phím hay chuột trên máy.
@@ -189,4 +195,5 @@ Mượn ý tưởng màu tối từ FitFlexPro, tự viết một file `style.qs
 - `prefix_sum.txt` có khoảng 9.800 dòng (một dòng mỗi ngày từ 1_1_2000), là bình thường.
 - Họ tên và mật khẩu không được chứa `|` (ký tự phân cách trong file).
 - Giai đoạn B: repo tham khảo ShudarsanRegmi không có LICENSE, FitFlexPro theo AGPL-3.0, nên chỉ tham khảo bố cục và màu, tự viết code. Ghi nguồn trong báo cáo.
+- Bảng màu giao diện tham khảo từ dự án laragym (github.com/johndavedecano/laragym); chỉ lấy mã màu (màu chuẩn của Tailwind), không sao chép code. Ghi nguồn này trong mục tài liệu tham khảo của báo cáo.
 - Hỏi thầy Đăng Hải xem phần giao diện Qt có được tính vào đồ án không, hay chỉ là phần thêm.

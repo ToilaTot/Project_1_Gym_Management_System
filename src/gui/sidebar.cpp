@@ -10,17 +10,28 @@ Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
     setObjectName("sidebar");
     setFixedWidth(240);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(14, 20, 14, 16);
-    layout->setSpacing(4);
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
 
-    auto* title = new QLabel("GYM MANAGER", this);
+    // Dải tiêu đề app, rộng hết thanh bên
+    auto* header = new QFrame(this);
+    header->setObjectName("appHeader");
+    auto* headerLayout = new QVBoxLayout(header);
+    headerLayout->setContentsMargins(14, 20, 14, 12);
+    headerLayout->setSpacing(4);
+    auto* title = new QLabel("GYM MANAGER", header);
     title->setObjectName("appTitle");
-    auto* subtitle = new QLabel("Quản lý phòng gym", this);
+    auto* subtitle = new QLabel("Quản lý phòng gym", header);
     subtitle->setObjectName("appSubtitle");
-    layout->addWidget(title);
-    layout->addWidget(subtitle);
-    layout->addSpacing(12);
+    headerLayout->addWidget(title);
+    headerLayout->addWidget(subtitle);
+    outer->addWidget(header);
+
+    auto* layout = new QVBoxLayout();
+    layout->setContentsMargins(14, 12, 14, 16);
+    layout->setSpacing(4);
+    outer->addLayout(layout, 1);
 
     // Người đang đăng nhập
     auto* userCard = new QFrame(this);

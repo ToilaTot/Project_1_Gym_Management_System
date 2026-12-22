@@ -50,6 +50,7 @@ StatsPage::StatsPage(QWidget* parent) : PageBase(parent) {
     auto* buttonRow = new QHBoxLayout();
     auto* computeButton = new QPushButton("Tính", this);
     computeButton->setObjectName("computeButton");
+    computeButton->setProperty("variant", "primary");
     computeButton->setCursor(Qt::PointingHandCursor);
     connect(computeButton, &QPushButton::clicked, this, &StatsPage::ComputeClicked);
     buttonRow->addWidget(computeButton);

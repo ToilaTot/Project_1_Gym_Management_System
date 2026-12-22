@@ -57,8 +57,8 @@ CustomersPage::CustomersPage(QWidget* parent) : PageBase(parent) {
         b->setCursor(Qt::PointingHandCursor);
         toolbar->addWidget(b);
     }
-    // Sửa: nút phụ (viền); Xóa: màu cảnh báo. Thêm giữ màu điểm nhấn.
-    editButton->setProperty("variant", "secondary");
+    // Màu nút theo variant trong style.qss; Sửa là nút thường nên không đặt.
+    addButton->setProperty("variant", "primary");
     removeButton->setProperty("variant", "danger");
     layout->addLayout(toolbar);
 
@@ -145,12 +145,14 @@ void CustomersPage::Populate(const std::string& keepID) {
         for (int col = 0; col < COL_COUNT; col++) {
             auto* item = new QTableWidgetItem(cells[col]);
             if (col == COL_ID) item->setData(Qt::UserRole, Q(c.customerID));
-            if (col == COL_PHONE && c.phone.empty()) item->setForeground(QColor("#9ca3af"));
+            if (col == COL_PHONE && c.phone.empty()) item->setForeground(QColor("#6b7280"));
             if (soon) {
                 item->setBackground(ExpiryDelegate::RowBackground());
+                item->setForeground(ExpiryDelegate::WarningColor());
                 item->setData(ExpiryDelegate::SOON_ROLE, true);
             }
-            if (expired) item->setForeground(QColor("#9ca3af"));
+            if (expired) item->setForeground(QColor("#6b7280"));
+            if (col == COL_STATUS && !soon && !expired) item->setForeground(ExpiryDelegate::ValidColor());
             if (col == COL_STATUS && soon) {
                 QFont f = item->font();
                 f.setBold(true);

@@ -53,6 +53,7 @@ SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isSt
     auto* buttonRow = new QHBoxLayout();
     suggestButton = new QPushButton("Gợi ý", this);
     suggestButton->setObjectName("suggestButton");
+    suggestButton->setProperty("variant", "primary");
     suggestButton->setCursor(Qt::PointingHandCursor);
     connect(suggestButton, &QPushButton::clicked, this, &SuggestPage::SuggestClicked);
     for (QLineEdit* e : {weightEdit, minutesEdit})
@@ -88,6 +89,7 @@ SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isSt
     auto* nextRow = new QHBoxLayout();
     nextButton = new QPushButton("Hiển thị kết quả khác", this);
     nextButton->setObjectName("nextButton");
+    nextButton->setProperty("variant", "primary");
     nextButton->setCursor(Qt::PointingHandCursor);
     nextButton->setAutoDefault(false);
     connect(nextButton, &QPushButton::clicked, this, &SuggestPage::NextClicked);

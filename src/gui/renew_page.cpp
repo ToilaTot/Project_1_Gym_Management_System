@@ -77,6 +77,7 @@ RenewPage::RenewPage(QWidget* parent) : PageBase(parent) {
     auto* buttonRow = new QHBoxLayout();
     confirmButton = new QPushButton("Xác nhận gia hạn", this);
     confirmButton->setObjectName("confirmRenewButton");
+    confirmButton->setProperty("variant", "primary");
     confirmButton->setCursor(Qt::PointingHandCursor);
     buttonRow->addWidget(confirmButton);
     buttonRow->addStretch();

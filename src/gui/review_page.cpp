@@ -58,12 +58,12 @@ ReviewPage::ReviewPage(QWidget* parent) : PageBase(parent) {
     buttonRow->setSpacing(8);
     approveButton = new QPushButton("Đồng ý", this);
     approveButton->setObjectName("approveButton");
+    approveButton->setProperty("variant", "primary");
     rejectButton = new QPushButton("Từ chối", this);
     rejectButton->setObjectName("rejectButton");
     rejectButton->setProperty("variant", "danger");
     auto* backButton = new QPushButton("Quay lại (không xử lý)", this);
     backButton->setObjectName("backButton");
-    backButton->setProperty("variant", "secondary");
     for (QPushButton* b : {approveButton, rejectButton, backButton}) {
         b->setCursor(Qt::PointingHandCursor);
         buttonRow->addWidget(b);

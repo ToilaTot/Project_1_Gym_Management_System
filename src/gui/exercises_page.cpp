@@ -34,9 +34,9 @@ ExercisesPage::ExercisesPage(QWidget* parent) : PageBase(parent) {
     toolbar->setSpacing(8);
     auto* addButton = new QPushButton("Thêm", this);
     addButton->setObjectName("addButton");
+    addButton->setProperty("variant", "primary");
     editButton = new QPushButton("Sửa", this);
     editButton->setObjectName("editButton");
-    editButton->setProperty("variant", "secondary");
     removeButton = new QPushButton("Xóa", this);
     removeButton->setObjectName("removeButton");
     removeButton->setProperty("variant", "danger");

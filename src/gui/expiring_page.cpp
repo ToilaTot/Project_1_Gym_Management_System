@@ -69,6 +69,7 @@ void ExpiringPage::Refresh() {
         for (int col = 0; col < COL_COUNT; col++) {
             auto* item = new QTableWidgetItem(cells[col]);
             item->setBackground(ExpiryDelegate::RowBackground());
+            item->setForeground(ExpiryDelegate::WarningColor());
             item->setData(ExpiryDelegate::SOON_ROLE, true);
             if (col == COL_STATUS) {
                 QFont f = item->font();

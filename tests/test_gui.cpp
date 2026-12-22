@@ -58,7 +58,7 @@ static void SaveShot(QWidget& window, const QString& name) {
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     ApplyAppStyle(app);
-    assert(app.styleSheet().contains("#8b5cf6"));    // style.qss nạp được từ resource
+    assert(app.styleSheet().contains("#172554"));    // style.qss nạp được từ resource
 
     // MainWindow gọi SaveAll khi đóng: ghi vào thư mục tạm, không đụng data/ thật.
     dataDir = (fs::temp_directory_path() / "gym_test_gui").string();

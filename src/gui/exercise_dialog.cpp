@@ -67,9 +67,10 @@ void ExerciseDialog::Build(const QString& title) {
     auto* buttons = new QDialogButtonBox(this);
     auto* ok = buttons->addButton(editMode ? "Lưu" : "Thêm", QDialogButtonBox::AcceptRole);
     ok->setObjectName("okButton");
+    ok->setProperty("variant", "primary");
     auto* cancel = buttons->addButton("Hủy", QDialogButtonBox::RejectRole);
     cancel->setObjectName("secondaryButton");
-    cancel->setProperty("variant", "secondary");
+    cancel->setProperty("variant", "danger");
     ok->setDefault(true);
     for (QPushButton* b : {ok, cancel}) {
         b->setCursor(Qt::PointingHandCursor);

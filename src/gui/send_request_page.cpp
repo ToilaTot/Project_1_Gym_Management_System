@@ -63,6 +63,7 @@ SendRequestPage::SendRequestPage(const std::string& customerID, QWidget* parent)
     auto* buttonRow = new QHBoxLayout();
     sendButton = new QPushButton("Gửi yêu cầu", this);
     sendButton->setObjectName("sendRequestButton");
+    sendButton->setProperty("variant", "primary");
     sendButton->setCursor(Qt::PointingHandCursor);
     buttonRow->addWidget(sendButton);
     buttonRow->addStretch();

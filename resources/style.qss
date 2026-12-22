@@ -1,37 +1,54 @@
-/* Giao diện tối cho gym_gui. Bảng màu theo PLAN.md:
-   nền chính #111827, nền thẻ/menu/bảng #1e293b, viền/ô nhập #374151,
-   chữ chính #f9fafb, chữ phụ #9ca3af, điểm nhấn #8b5cf6, rê chuột #7c3aed,
-   cảnh báo #ef4444. */
+/* Giao diện gym_gui: thanh bên tối, vùng nội dung sáng. Bảng màu ở mục "Phong cách" của PLAN.md
+   (mã màu chuẩn của Tailwind, tham khảo từ laragym):
+   tiêu đề app, nền cửa sổ đăng nhập, chữ chính #172554; thanh bên #111827 (chọn #1e3a8a, rê #1f2937);
+   nền nội dung #f9fafb; thẻ, bảng, hộp thoại #ffffff viền #e5e7eb; chữ phụ #6b7280;
+   ô nhập #e5e7eb viền #d1d5db; điểm nhấn #3b82f6 / #2563eb; nút hủy, xóa #db2777 / #be185d;
+   còn hạn #65a30d; sắp hết hạn, lỗi #dc2626. */
 
 * {
     font-family: "Segoe UI";
     font-size: 10pt;
 }
 
-QMainWindow, QDialog, QStackedWidget#pageStack, QWidget#loginWindow {
-    background-color: #111827;
-    color: #f9fafb;
+QMainWindow, QStackedWidget#pageStack {
+    background-color: #f9fafb;
+    color: #172554;
+}
+
+QDialog, QMessageBox {
+    background-color: #ffffff;
+    color: #172554;
 }
 
 QLabel {
-    color: #f9fafb;
+    color: #172554;
     background: transparent;
 }
 
 /* ---- Thanh menu bên trái ---- */
 QFrame#sidebar {
-    background-color: #1e293b;
-    border-right: 1px solid #374151;
+    background-color: #111827;
+    border: none;
+}
+
+QFrame#appHeader {
+    background-color: #172554;
+    border: none;
 }
 
 QLabel#appTitle {
-    color: #8b5cf6;
+    color: #ffffff;
     font-size: 16pt;
     font-weight: bold;
     padding-left: 6px;
 }
 
-QLabel#appSubtitle, QLabel#sidebarFooter {
+QLabel#appSubtitle {
+    color: #ffffff;
+    padding-left: 6px;
+}
+
+QLabel#sidebarFooter {
     color: #9ca3af;
     padding-left: 6px;
 }
@@ -45,7 +62,7 @@ QLabel#sectionTitle {
 
 QPushButton#navButton {
     background-color: transparent;
-    color: #9ca3af;
+    color: #ffffff;
     border: none;
     border-radius: 6px;
     padding: 8px 12px;
@@ -53,27 +70,21 @@ QPushButton#navButton {
 }
 
 QPushButton#navButton:hover {
-    background-color: #374151;
-    color: #f9fafb;
+    background-color: #1f2937;
 }
 
-QPushButton#navButton:checked {
-    background-color: #8b5cf6;
-    color: #f9fafb;
-}
-
-QPushButton#navButton:checked:hover {
-    background-color: #7c3aed;
+QPushButton#navButton:checked, QPushButton#navButton:checked:hover {
+    background-color: #1e3a8a;
 }
 
 QFrame#userCard {
-    background-color: #111827;
-    border: 1px solid #374151;
+    background-color: #1f2937;
+    border: none;
     border-radius: 8px;
 }
 
 QLabel#userName {
-    color: #f9fafb;
+    color: #ffffff;
     font-weight: bold;
 }
 
@@ -82,136 +93,187 @@ QLabel#userInfo {
     font-size: 9pt;
 }
 
+/* Nút thường, thêm viền vì nền nút trùng nền thanh bên */
 QPushButton#logoutButton {
-    background-color: transparent;
-    color: #f9fafb;
-    border: 1px solid #374151;
-}
-
-QPushButton#logoutButton:hover {
-    background-color: #ef4444;
-    border-color: #ef4444;
+    border: 1px solid #6b7280;
 }
 
 /* ---- Cửa sổ đăng nhập ---- */
+QWidget#loginWindow {
+    background-color: #172554;
+}
+
 QFrame#loginCard {
-    background-color: #1e293b;
-    border: 1px solid #374151;
-    border-radius: 12px;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+QFrame#loginCard QLabel#appTitle, QFrame#loginCard QLabel#fieldLabel {
+    color: #172554;
+}
+
+QFrame#loginCard QLabel#appSubtitle {
+    color: #6b7280;
 }
 
 QLabel#fieldLabel {
-    color: #9ca3af;
-}
-
-QFrame#loginCard QLineEdit {
-    background-color: #111827;
+    color: #6b7280;
 }
 
 QLabel#errorLabel {
-    color: #ef4444;
+    color: #dc2626;
 }
 
-/* ---- Nút thường: màu điểm nhấn; nút nguy hiểm (Xóa, Từ chối): đặt objectName "dangerButton" ---- */
+/* ---- Nút. Mặc định là nút thường (Sửa, Quay lại...). Property variant đặt trong code:
+   "primary" = xác nhận (Đồng ý, Lưu, Thêm, Tính...), "danger" = hủy, xóa, từ chối. ---- */
 QPushButton {
-    background-color: #8b5cf6;
-    color: #f9fafb;
+    background-color: #111827;
+    color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: 16px;
     padding: 8px 16px;
 }
 
 QPushButton:hover {
-    background-color: #7c3aed;
+    background-color: #1f2937;
 }
 
-QPushButton:disabled {
-    background-color: #374151;
-    color: #9ca3af;
+QPushButton[variant="primary"] {
+    background-color: #3b82f6;
 }
 
-QPushButton#dangerButton {
-    background-color: #ef4444;
+QPushButton[variant="primary"]:hover {
+    background-color: #2563eb;
 }
 
-QPushButton#dangerButton:hover {
-    background-color: #dc2626;
+QPushButton[variant="danger"] {
+    background-color: #db2777;
+}
+
+QPushButton[variant="danger"]:hover {
+    background-color: #be185d;
+}
+
+QPushButton:disabled, QPushButton[variant="primary"]:disabled, QPushButton[variant="danger"]:disabled {
+    background-color: #e5e7eb;
+    color: #6b7280;
 }
 
 /* ---- Ô nhập ---- */
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {
-    background-color: #1e293b;
-    color: #f9fafb;
-    border: 1px solid #374151;
+    background-color: #e5e7eb;
+    color: #111827;
+    placeholder-text-color: #6b7280;
+    border: 1px solid #d1d5db;
     border-radius: 6px;
     padding: 6px 8px;
-    selection-background-color: #8b5cf6;
+    min-height: 19px;   /* không bị ép thấp, cắt chân chữ khi hộp thoại hiện thêm dòng lỗi */
+    selection-background-color: #3b82f6;
+    selection-color: #ffffff;
 }
 
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus {
-    border: 1px solid #8b5cf6;
+    border: 1px solid #3b82f6;
+}
+
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QDateEdit:disabled {
+    background-color: #f9fafb;
+    color: #6b7280;
+}
+
+QComboBox::drop-down, QDateEdit::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox::down-arrow, QDateEdit::down-arrow {
+    image: url(:/arrow_down.png);
+    width: 12px;
+    height: 8px;
 }
 
 QComboBox QAbstractItemView {
-    background-color: #1e293b;
-    color: #f9fafb;
-    border: 1px solid #374151;
-    selection-background-color: #8b5cf6;
+    background-color: #ffffff;
+    color: #111827;
+    border: 1px solid #d1d5db;
+    border-radius: 0;
+    selection-background-color: #dbeafe;
+    selection-color: #172554;
 }
 
 /* ---- Bảng ---- */
 QTableView, QTableWidget, QListView, QListWidget {
-    background-color: #1e293b;
-    alternate-background-color: #243247;
-    color: #f9fafb;
-    border: 1px solid #374151;
-    border-radius: 6px;
-    gridline-color: #374151;
-    selection-background-color: #8b5cf6;
-    selection-color: #f9fafb;
+    background-color: #ffffff;
+    alternate-background-color: #f9fafb;
+    color: #172554;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    gridline-color: #e5e7eb;
+    outline: none;
+    selection-background-color: #dbeafe;
+    selection-color: #172554;
+}
+
+QTableView::item {
+    padding: 4px 8px;
+}
+
+QHeaderView {
+    background-color: #e5e7eb;
+    border: none;
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
 }
 
 QHeaderView::section {
-    background-color: #111827;
-    color: #9ca3af;
+    background-color: #e5e7eb;
+    color: #172554;
     border: none;
-    border-bottom: 1px solid #374151;
     padding: 6px 8px;
     font-weight: bold;
 }
 
+QHeaderView::section:first {
+    border-top-left-radius: 7px;
+}
+
+QHeaderView::section:last {
+    border-top-right-radius: 7px;
+}
+
 QTableCornerButton::section {
-    background-color: #111827;
+    background-color: #e5e7eb;
     border: none;
 }
 
 /* ---- Thanh cuộn ---- */
 QScrollBar:vertical {
-    background: #1e293b;
+    background: transparent;
     width: 10px;
     margin: 0;
 }
 
 QScrollBar::handle:vertical {
-    background: #374151;
+    background: #d1d5db;
     border-radius: 5px;
     min-height: 24px;
 }
 
 QScrollBar:horizontal {
-    background: #1e293b;
+    background: transparent;
     height: 10px;
     margin: 0;
 }
 
 QScrollBar::handle:horizontal {
-    background: #374151;
+    background: #d1d5db;
     border-radius: 5px;
     min-width: 24px;
 }
 
 QScrollBar::handle:hover {
-    background: #8b5cf6;
+    background: #9ca3af;
 }
 
 QScrollBar::add-line, QScrollBar::sub-line,
@@ -222,167 +284,116 @@ QScrollBar::add-page, QScrollBar::sub-page {
 }
 
 QToolTip {
-    background-color: #1e293b;
-    color: #f9fafb;
-    border: 1px solid #374151;
-}
-
-QMessageBox {
-    background-color: #1e293b;
+    background-color: #ffffff;
+    color: #172554;
+    border: 1px solid #e5e7eb;
 }
 
 /* ---- Trang nội dung (B4) ---- */
 QLabel#pageTitle {
-    color: #f9fafb;
+    color: #172554;
     font-size: 16pt;
     font-weight: bold;
 }
 
 QLabel#hintLabel {
-    color: #9ca3af;
+    color: #6b7280;
 }
 
 QLabel#dialogTitle {
-    color: #f9fafb;
+    color: #172554;
     font-size: 13pt;
     font-weight: bold;
 }
 
 /* Dòng thông báo kết quả; property error = true thì màu cảnh báo */
 QLabel#statusLabel {
-    color: #f9fafb;
-    background-color: #1e293b;
-    border: 1px solid #374151;
-    border-radius: 6px;
+    color: #172554;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
     padding: 8px 12px;
 }
 
 QLabel#statusLabel[error="true"] {
-    color: #ef4444;
-    border-color: #ef4444;
+    color: #dc2626;
+    border-color: #dc2626;
 }
 
 QFrame#infoCard {
-    background-color: #1e293b;
-    border: 1px solid #374151;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
     border-radius: 8px;
 }
 
+QFrame#infoCard QLabel#sectionTitle {
+    color: #6b7280;
+    padding: 0;
+}
+
 QLabel#newExpiryLabel {
-    color: #8b5cf6;
+    color: #2563eb;
     font-size: 13pt;
     font-weight: bold;
 }
 
-/* Nút phụ (viền) và nút nguy hiểm: theo objectName (hộp thoại) hoặc property variant (trang) */
-QPushButton#secondaryButton, QPushButton[variant="secondary"] {
-    background-color: transparent;
-    color: #f9fafb;
-    border: 1px solid #374151;
-}
-
-QPushButton#secondaryButton:hover, QPushButton[variant="secondary"]:hover {
-    background-color: #374151;
-}
-
-QPushButton#secondaryButton:disabled, QPushButton[variant="secondary"]:disabled {
-    background-color: transparent;
-    color: #6b7280;
-    border-color: #374151;
-}
-
-QPushButton[variant="danger"] {
-    background-color: #ef4444;
-}
-
-QPushButton[variant="danger"]:hover {
-    background-color: #dc2626;
-}
-
-QPushButton[variant="danger"]:disabled {
-    background-color: #374151;
-}
-
-QComboBox::drop-down {
-    border: none;
-    width: 28px;
-}
-
-QComboBox::down-arrow {
-    image: url(:/arrow_down.png);
-    width: 12px;
-    height: 8px;
-}
-
-QTableView::item {
-    padding: 4px 8px;
-}
-
-QFrame#infoCard QLabel#sectionTitle {
-    padding: 0;
-}
-
-QComboBox:disabled, QLineEdit:disabled {
-    color: #6b7280;
-}
-
-/* ---- Trạng thái thẻ cần chú ý (B5) ---- */
-QLabel#myExpiryStatusLabel[warn="true"] {
-    color: #ef4444;
+/* ---- Trạng thái thẻ (B5): còn hạn màu xanh lá, cần chú ý (warn) màu đỏ ---- */
+QLabel#myExpiryStatusLabel {
+    color: #65a30d;
     font-weight: bold;
 }
 
-/* ---- Ô ngày và lịch bật ra, dòng kết quả (B6) ---- */
-QDateEdit::drop-down {
-    border: none;
-    width: 28px;
+QLabel#myExpiryStatusLabel[warn="true"] {
+    color: #dc2626;
 }
 
-QDateEdit::down-arrow {
-    image: url(:/arrow_down.png);
-    width: 12px;
-    height: 8px;
-}
-
+/* ---- Lịch bật ra, dòng kết quả (B6) ---- */
 QCalendarWidget QWidget#qt_calendar_navigationbar {
-    background-color: #111827;
+    background-color: #e5e7eb;
 }
 
 QCalendarWidget QToolButton {
     background-color: transparent;
-    color: #f9fafb;
+    color: #172554;
     border: none;
     border-radius: 4px;
     padding: 4px 8px;
 }
 
 QCalendarWidget QToolButton:hover {
-    background-color: #374151;
+    background-color: #d1d5db;
 }
 
 QCalendarWidget QMenu {
-    background-color: #1e293b;
-    color: #f9fafb;
-    selection-background-color: #8b5cf6;
+    background-color: #ffffff;
+    color: #172554;
+    selection-background-color: #dbeafe;
+    selection-color: #172554;
 }
 
 QCalendarWidget QSpinBox {
     padding: 2px 4px;
+    min-height: 0;
 }
 
 QCalendarWidget QAbstractItemView {
-    background-color: #1e293b;
-    alternate-background-color: #111827;
-    color: #f9fafb;
-    selection-background-color: #8b5cf6;
-    selection-color: #f9fafb;
+    background-color: #ffffff;
+    alternate-background-color: #f9fafb;
+    color: #172554;
+    selection-background-color: #3b82f6;
+    selection-color: #ffffff;
     border-radius: 0;
 }
 
+/* Ô của lịch hẹp: bỏ padding của QTableView::item, nếu không tên thứ bị cắt thành "T..." */
+QCalendarWidget QTableView::item {
+    padding: 0;
+}
+
 QLabel#resultLabel, QLabel#staffResultLabel {
-    color: #f9fafb;
-    background-color: #1e293b;
-    border: 1px solid #8b5cf6;
+    color: #172554;
+    background-color: #ffffff;
+    border: 1px solid #3b82f6;
     border-radius: 8px;
     padding: 12px 16px;
     font-size: 12pt;
@@ -390,14 +401,9 @@ QLabel#resultLabel, QLabel#staffResultLabel {
 }
 
 QLabel#noExercisesLabel {
-    color: #f9fafb;
-    background-color: #1e293b;
-    border: 1px solid #374151;
+    color: #172554;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
     border-radius: 8px;
     padding: 12px 16px;
-}
-
-/* Ô của lịch hẹp: bỏ padding của QTableView::item, nếu không tên thứ bị cắt thành "T..." */
-QCalendarWidget QTableView::item {
-    padding: 0;
 }

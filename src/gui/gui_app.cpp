@@ -11,29 +11,28 @@
 #include "login_window.h"
 #include "main_window.h"
 
-// Bảng màu tối cho các hộp thoại chuẩn (QMessageBox...) mà style.qss không phủ hết.
-static QPalette DarkPalette() {
-    QPalette p;
-    p.setColor(QPalette::Window, QColor("#111827"));
-    p.setColor(QPalette::WindowText, QColor("#f9fafb"));
-    p.setColor(QPalette::Base, QColor("#1e293b"));
-    p.setColor(QPalette::AlternateBase, QColor("#243247"));
-    p.setColor(QPalette::Text, QColor("#f9fafb"));
-    p.setColor(QPalette::PlaceholderText, QColor("#9ca3af"));
-    p.setColor(QPalette::Button, QColor("#1e293b"));
-    p.setColor(QPalette::ButtonText, QColor("#f9fafb"));
-    p.setColor(QPalette::Highlight, QColor("#8b5cf6"));
-    p.setColor(QPalette::HighlightedText, QColor("#f9fafb"));
-    p.setColor(QPalette::ToolTipBase, QColor("#1e293b"));
-    p.setColor(QPalette::ToolTipText, QColor("#f9fafb"));
-    p.setColor(QPalette::Disabled, QPalette::Text, QColor("#6b7280"));
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#6b7280"));
+// Bảng màu sáng cho những phần style.qss không phủ hết (hộp thoại chuẩn, lịch...).
+// Hàm tạo hai màu suy ra các màu còn lại, nên không lẫn màu của Windows đang ở chế độ tối.
+static QPalette LightPalette() {
+    QPalette p(QColor("#e5e7eb"), QColor("#f9fafb"));
+    p.setColor(QPalette::WindowText, QColor("#172554"));
+    p.setColor(QPalette::Base, QColor("#ffffff"));
+    p.setColor(QPalette::AlternateBase, QColor("#f9fafb"));
+    p.setColor(QPalette::Text, QColor("#172554"));
+    p.setColor(QPalette::PlaceholderText, QColor("#6b7280"));
+    p.setColor(QPalette::ButtonText, QColor("#172554"));
+    p.setColor(QPalette::Highlight, QColor("#3b82f6"));
+    p.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    p.setColor(QPalette::ToolTipBase, QColor("#ffffff"));
+    p.setColor(QPalette::ToolTipText, QColor("#172554"));
+    for (QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+        p.setColor(QPalette::Disabled, role, QColor("#6b7280"));
     return p;
 }
 
 void ApplyAppStyle(QApplication& app) {
     QApplication::setStyle(QStyleFactory::create("Fusion"));
-    QApplication::setPalette(DarkPalette());
+    QApplication::setPalette(LightPalette());
     QFile qss(":/style.qss");
     if (qss.open(QIODevice::ReadOnly | QIODevice::Text))
         app.setStyleSheet(QString::fromUtf8(qss.readAll()));

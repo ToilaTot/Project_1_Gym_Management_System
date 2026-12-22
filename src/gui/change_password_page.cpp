@@ -39,6 +39,7 @@ ChangePasswordPage::ChangePasswordPage(const std::string& username, QWidget* par
     auto* buttonRow = new QHBoxLayout();
     auto* submit = new QPushButton("Đổi mật khẩu", this);
     submit->setObjectName("changePasswordButton");
+    submit->setProperty("variant", "primary");
     submit->setCursor(Qt::PointingHandCursor);
     connect(submit, &QPushButton::clicked, this, &ChangePasswordPage::SubmitClicked);
     buttonRow->addWidget(submit);

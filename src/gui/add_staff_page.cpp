@@ -35,6 +35,7 @@ AddStaffPage::AddStaffPage(QWidget* parent) : PageBase(parent) {
     auto* buttonRow = new QHBoxLayout();
     auto* create = new QPushButton("Tạo nhân viên", this);
     create->setObjectName("createStaffButton");
+    create->setProperty("variant", "primary");
     create->setCursor(Qt::PointingHandCursor);
     connect(create, &QPushButton::clicked, this, &AddStaffPage::CreateClicked);
     connect(nameEdit, &QLineEdit::returnPressed, create, &QPushButton::click);
