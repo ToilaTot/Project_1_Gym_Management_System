@@ -5,11 +5,17 @@
 
 using namespace std;
 
-bool CheckLogin(const string& username, const string& password, Role& role) {
+LoginResult CheckLogin(const string& username, const string& password, Role& role) {
     auto it = accounts.find(username);
-    if (it == accounts.end() || it->second.password != password) return false;
+    if (it == accounts.end() || it->second.password != password) return LoginResult::WRONG_CREDENTIALS;
+    if (it->second.locked) return LoginResult::LOCKED;
     role = it->second.role;
-    return true;
+    return LoginResult::OK;
+}
+
+bool IsAdmin(const string& username) {
+    auto it = accounts.find(username);
+    return it != accounts.end() && it->second.role == Role::ADMIN && !it->second.locked;
 }
 
 bool IsValidPassword(const string& password) {

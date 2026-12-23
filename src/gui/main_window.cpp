@@ -36,9 +36,9 @@ static const QString PAGE_ADD_STAFF = "Thêm nhân viên";
 static const QString PAGE_SUGGEST = "Gợi ý bài tập";
 static const QString PAGE_PASSWORD = "Đổi mật khẩu";
 
-// Tên của người đăng nhập: nhân viên lấy trong staffs, hội viên lấy trong customers.
+// Tên của người đăng nhập: hội viên lấy trong customers, nhân viên và admin lấy trong staffs.
 static QString NameOf(const std::string& username, Role role) {
-    if (role == Role::STAFF) {
+    if (role != Role::MEMBER) {
         auto it = staffs.find(username);
         if (it != staffs.end()) return QString::fromStdString(it->second.name);
     } else {
@@ -69,8 +69,8 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     setCentralWidget(central);
 
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
-    if (role == Role::STAFF) {
-        sidebar->SetUser(name, ID, "Nhân viên");
+    if (role != Role::MEMBER) {
+        sidebar->SetUser(name, ID, role == Role::ADMIN ? "Quản trị viên" : "Nhân viên");
         AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW,
                                  PAGE_EXPIRING, PAGE_STATS, PAGE_EXERCISES,
                                  PAGE_ADD_STAFF});
@@ -108,7 +108,7 @@ QWidget* MainWindow::MakePage(const QString& title) {
     if (title == PAGE_STATS) return new StatsPage;
     if (title == PAGE_EXERCISES) return new ExercisesPage;
     if (title == PAGE_ADD_STAFF) return new AddStaffPage;
-    if (title == PAGE_SUGGEST) return new SuggestPage(role == Role::STAFF);
+    if (title == PAGE_SUGGEST) return new SuggestPage(role != Role::MEMBER);
     if (title == PAGE_PASSWORD) return new ChangePasswordPage(username);
     if (title == PAGE_CUSTOMERS) return new CustomersPage;
     if (title == PAGE_RENEW) return new RenewPage;

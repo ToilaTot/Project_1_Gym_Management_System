@@ -6,7 +6,7 @@
 #include <iostream>
 #include <queue>
 
-#include "customers.h"
+#include "accounts.h"
 #include "date_utils.h"
 #include "exercises.h"
 #include "globals.h"
@@ -130,19 +130,27 @@ void LoadAccounts() {
     accounts.clear();
     ForEachLine("accounts.txt", [](int no, const string& line) {
         auto f = Split(line);
-        if (f.size() != 3 || f[0].empty()) return Warn("accounts.txt", no, "sai số trường");
+        // File cũ có 3 trường (chưa có trạng thái khóa): tài khoản không bị khóa.
+        if ((f.size() != 3 && f.size() != 4) || f[0].empty()) return Warn("accounts.txt", no, "sai số trường");
         Role role;
-        if (f[2] == "STAFF") role = Role::STAFF;
+        if (f[2] == "ADMIN") role = Role::ADMIN;
+        else if (f[2] == "STAFF") role = Role::STAFF;
         else if (f[2] == "MEMBER") role = Role::MEMBER;
         else return Warn("accounts.txt", no, "vai trò không hợp lệ");
-        accounts[f[0]] = {f[0], f[1], role};
+        bool locked = false;
+        if (f.size() == 4) {
+            if (f[3] == "LOCKED") locked = true;
+            else if (f[3] != "ACTIVE") return Warn("accounts.txt", no, "trạng thái khóa không hợp lệ");
+        }
+        accounts[f[0]] = {f[0], f[1], role, locked};
     });
 }
 void SaveAccounts() {
     WriteFile("accounts.txt", [](ostream& out) {
         for (const Account* a : SortedByKey(accounts))
             out << a->username << '|' << a->password << '|'
-                << (a->role == Role::STAFF ? "STAFF" : "MEMBER") << '\n';
+                << (a->role == Role::ADMIN ? "ADMIN" : a->role == Role::STAFF ? "STAFF" : "MEMBER") << '|'
+                << (a->locked ? "LOCKED" : "ACTIVE") << '\n';
     });
 }
 
@@ -254,7 +262,7 @@ void LoadAll() {
     LoadCounters();
     ExtendPrefixSum(ConvertToDays(today));
     BuildExpiryHeap();
-    if (staffs.empty()) AddStaff("Nhân viên mặc định");
+    EnsureDefaultAccounts();
 }
 
 void SaveAll() {

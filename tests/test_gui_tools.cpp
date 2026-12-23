@@ -422,7 +422,7 @@ static void TestMainWindowIntegration() {
     LoadAccounts();
     assert(FindExercise("Nhảy dây") >= 0);
     Role role;
-    assert(CheckLogin(staffID, "bimat", role) && !CheckLogin(staffID, "NV001", role));
+    assert(CheckLogin(staffID, "bimat", role) == LoginResult::OK && CheckLogin(staffID, "NV001", role) != LoginResult::OK);
 
     // Hội viên chỉ có hai trang chung
     today = "16_12_2026";

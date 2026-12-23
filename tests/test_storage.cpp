@@ -9,6 +9,7 @@
 #include <sstream>
 #include <string>
 
+#include "accounts.h"
 #include "auth.h"
 #include "customers.h"
 #include "date_utils.h"
@@ -58,11 +59,11 @@ int main() {
     // Không có file: LoadAll tự tạo nhân viên NV001 (mật khẩu = NV001)
     ClearAll();
     LoadAll();
-    assert(staffs.size() == 1 && staffs.count("NV001"));
+    assert(staffs.size() == 2 && staffs.count("NV001") && staffs.count("admin"));
     Role role;
-    assert(CheckLogin("NV001", "NV001", role) && role == Role::STAFF);
-    assert(!CheckLogin("NV001", "sai", role));
-    assert(!CheckLogin("khongco", "x", role));
+    assert(CheckLogin("NV001", "NV001", role) == LoginResult::OK && role == Role::STAFF);
+    assert(CheckLogin("NV001", "sai", role) != LoginResult::OK);
+    assert(CheckLogin("khongco", "x", role) != LoginResult::OK);
     assert(today == GetToday());
     assert((int)prefixSum.size() == ConvertToDays(today) + 1);
     assert(staffCounter == 1);
@@ -96,9 +97,9 @@ int main() {
     assert(customers["KH000002"].phone == "0901");
     assert(prefixSum == prefixBefore);
     assert(customerCounter == 2 && staffCounter == 1);
-    assert(staffs.size() == 1);                       // không tạo thêm nhân viên
-    assert(CheckLogin("KH000001", "mk1", role) && role == Role::MEMBER);
-    assert(!CheckLogin("KH000001", "KH000001", role));
+    assert(staffs.size() == 2);                       // không tạo thêm nhân viên hay admin
+    assert(CheckLogin("KH000001", "mk1", role) == LoginResult::OK && role == Role::MEMBER);
+    assert(CheckLogin("KH000001", "KH000001", role) != LoginResult::OK);
     // File ghi bài tập theo tên tăng dần nên nạp lại thì "Boi" đứng trước "Chay bo"
     assert(exercises.size() == 2 && exercises[0].name == "Boi" && exercises[0].hours == 0.75);
     assert(renewQueue.size() == 2 && renewQueue.front() == "KH000002");
@@ -188,6 +189,7 @@ int main() {
         LoadGymPackages();
         for (int i = 0; i < 40; i++) assert(AddCustomer("Khach " + to_string(i), "", "1M"));
         for (int i = 0; i < 12; i++) AddStaff("Nhan vien " + to_string(i));
+        EnsureDefaultAccounts();                      // đã có admin, để LoadAll bên dưới không thêm
         for (const char* name : {"Yoga", "Chay bo", "Boi", "Dap xe", "Nhay day"})
             assert(AddExercise(name, 5, 0.5));
         assert(SendRenewRequest("KH000030", "1M") && SendRenewRequest("KH000004", "1M"));

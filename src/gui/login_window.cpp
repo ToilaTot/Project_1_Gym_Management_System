@@ -99,8 +99,11 @@ void LoginWindow::TryLogin() {
         return;
     }
     Role role;
-    if (!CheckLogin(username.toStdString(), password.toStdString(), role)) {
-        ShowError("Sai mã hoặc mật khẩu.");
+    LoginResult result = CheckLogin(username.toStdString(), password.toStdString(), role);
+    if (result != LoginResult::OK) {
+        ShowError(result == LoginResult::LOCKED
+                      ? "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa."
+                      : "Sai mã hoặc mật khẩu.");
         passwordEdit->clear();
         passwordEdit->setFocus();
         return;

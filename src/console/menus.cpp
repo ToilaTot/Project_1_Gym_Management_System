@@ -149,7 +149,12 @@ bool Login(string& username) {
         return false;
     }
     Role role;
-    if (!CheckLogin(id, password, role)) {
+    LoginResult result = CheckLogin(id, password, role);
+    if (result == LoginResult::LOCKED) {
+        cout << "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa.\n";
+        return false;
+    }
+    if (result != LoginResult::OK) {
         cout << "Sai mã hoặc mật khẩu.\n";
         return false;
     }
@@ -425,7 +430,7 @@ void MainMenu() {
         if (ch != 1) { cout << "Lựa chọn không hợp lệ.\n"; continue; }
         string username;
         if (!Login(username)) continue;
-        if (accounts.at(username).role == Role::STAFF) StaffMenu(username);
+        if (accounts.at(username).role != Role::MEMBER) StaffMenu(username);   // STAFF và ADMIN
         else if (customers.count(username)) MemberMenu(username);
         else cout << "Tài khoản không còn dữ liệu hội viên.\n";
         SaveAll();

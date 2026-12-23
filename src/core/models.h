@@ -11,18 +11,22 @@ struct Customer {
     std::string expiryDate;
 };
 
+// Nhân viên hoặc admin (phân biệt bằng Account.role).
 struct Staff {
     std::string staffID;
     std::string name;
 };
 
-enum class Role { STAFF, MEMBER };
+// ADMIN làm được mọi việc của STAFF, thêm quyền quản trị.
+enum class Role { STAFF, MEMBER, ADMIN };
 
-// username chính là staffID hoặc customerID. Mật khẩu lưu chuỗi thường.
+// username là staffID, customerID hoặc tên do admin đặt. Mật khẩu lưu chuỗi thường.
+// Tài khoản bị khóa (locked) không đăng nhập được.
 struct Account {
     std::string username;
     std::string password;
     Role role;
+    bool locked = false;
 };
 
 // durationDays: số ngày cộng thêm khi gia hạn.

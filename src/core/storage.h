@@ -25,7 +25,7 @@ void LoadCounters();       void SaveCounters();
 void BuildExpiryHeap();
 
 // today = GetToday(); mọi load; ExtendPrefixSum đến hôm nay; BuildExpiryHeap;
-// chưa có nhân viên thì tạo sẵn một nhân viên.
+// EnsureDefaultAccounts (nhân viên NV001 khi dữ liệu mới, admin mặc định khi chưa có admin).
 void LoadAll();
 
 // Mọi save (tạo thư mục dataDir nếu chưa có).

@@ -29,6 +29,7 @@ add_library(gym_core STATIC
     src/core/exercises.cpp
     src/core/storage.cpp
     src/core/auth.cpp
+    src/core/accounts.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 
@@ -66,6 +67,7 @@ gym_test(test_renewal   gym_console_lib 10)
 gym_test(test_exercises gym_console_lib)
 gym_test(test_storage   gym_console_lib 10)
 gym_test(test_cancel    gym_console_lib 10)
+gym_test(test_admin     gym_console_lib 10)
 
 # ---- công cụ sinh dữ liệu mẫu (không chạy trong ctest) ----
 add_executable(gen_sample_data tools/gen_sample_data.cpp)
