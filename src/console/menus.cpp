@@ -3,17 +3,21 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "accounts.h"
 #include "auth.h"
 #include "date_utils.h"
 #include "exercises.h"
 #include "globals.h"
 #include "input.h"
+#include "packages.h"
 #include "customers.h"
 #include "registrations.h"
 #include "renewal.h"
+#include "statistics.h"
 #include "storage.h"
 
 using namespace std;
@@ -292,8 +296,7 @@ void ExerciseMenu(const string& actorID) {
         string name = ReadLine("Tên bài tập: ", true);
         if (ch == 4) {
             if (FindExercise(name) < 0) { cout << "Không có bài tập này.\n"; continue; }
-            string answer = ReadLine("Xóa bài tập \"" + name + "\"? (y/n): ", true);
-            if (answer != "y" && answer != "Y") { cout << "Không xóa.\n"; continue; }
+            if (!AskYesNo("Xóa bài tập \"" + name + "\"? (y/n): ")) { cout << "Không xóa.\n"; continue; }
             AdminError error = RemoveExercise(actorID, name);
             cout << (error == AdminError::OK ? "Đã xóa." : AdminErrorText(error)) << "\n";
             continue;
@@ -358,17 +361,184 @@ void SuggestExercises() {
     }
 }
 
+// ---------------- Menu riêng của admin ----------------
+
+namespace {
+
+// 1500000 -> "1.500.000 VNĐ".
+string Money(long long amount) {
+    string s = to_string(amount);
+    for (int i = (int)s.size() - 3; i > (amount < 0 ? 1 : 0); i -= 3) s.insert(i, ".");
+    return s + " VNĐ";
+}
+
+void PrintAccounts(const vector<AccountInfo>& list) {
+    cout << Pad("Tên đăng nhập", 18) << Pad("Họ tên", 28) << Pad("Vai trò", 16) << "Trạng thái\n";
+    cout << string(72, '-') << "\n";
+    for (const AccountInfo& a : list)
+        cout << Pad(a.username, 17) << ' ' << Pad(a.name, 27) << ' '
+             << Pad(a.role == Role::ADMIN ? "Quản trị viên" : "Nhân viên", 16)
+             << (a.locked ? "Đã khóa" : "Hoạt động") << "\n";
+}
+
+void DoAddAccount(const string& actorID) {
+    int r = ReadInt("Vai trò (1 = nhân viên, 2 = quản trị viên): ", true);
+    if (r != 1 && r != 2) { cout << "Lựa chọn không hợp lệ.\n"; return; }
+    Role role = r == 2 ? Role::ADMIN : Role::STAFF;
+    string name = ReadLine("Họ tên: ", true);
+    string username = ReadLine(role == Role::STAFF ? "Tên đăng nhập (Enter = cấp mã NV tự động): "
+                                                   : "Tên đăng nhập: ", true);
+    string created;
+    AdminError error = AddAccount(actorID, role, name, username, created);
+    if (error != AdminError::OK) { cout << AdminErrorText(error) << "\n"; return; }
+    cout << "Đã tạo tài khoản " << created << " (mật khẩu ban đầu: " << created << ").\n";
+}
+
+// ch: 3 = khóa, 4 = mở khóa, 5 = xóa, 6 = đặt lại mật khẩu.
+void DoAccountAction(const string& actorID, int ch, const vector<AccountInfo>& list) {
+    string username = ReadLine("Tên đăng nhập: ", true);
+    auto it = find_if(list.begin(), list.end(),
+                      [&](const AccountInfo& a) { return a.username == username; });
+    if (it == list.end()) { cout << "Không có tài khoản " << username << ".\n"; return; }
+    string who = username + " (" + it->name + ")";
+
+    AdminError error;
+    string done;
+    if (ch == 3) {
+        if (!AskYesNo("Khóa tài khoản " + who + "? (y/n): ")) { cout << "Không khóa.\n"; return; }
+        error = SetAccountLocked(actorID, username, true);
+        done = "Đã khóa tài khoản ";
+    } else if (ch == 4) {
+        error = SetAccountLocked(actorID, username, false);
+        done = "Đã mở khóa tài khoản ";
+    } else if (ch == 5) {
+        if (!AskYesNo("Xóa tài khoản " + who + "? (y/n): ")) { cout << "Không xóa.\n"; return; }
+        error = RemoveAccount(actorID, username);
+        done = "Đã xóa tài khoản ";
+    } else {
+        if (!AskYesNo("Đặt lại mật khẩu của " + who + "? (y/n): ")) { cout << "Không đặt lại.\n"; return; }
+        error = ResetPassword(actorID, username);
+        done = "Đã đặt lại mật khẩu (= tên đăng nhập) cho ";
+    }
+    if (error == AdminError::OK) cout << done << username << ".\n";
+    else cout << AdminErrorText(error) << "\n";
+}
+
+// Đọc số nguyên; dòng trống thì giữ current.
+int ReadIntOrKeep(const string& prompt, int current) {
+    while (true) {
+        string line = ReadLine(prompt + " (Enter = giữ " + to_string(current) + "): ", true);
+        if (line.empty()) return current;
+        try {
+            size_t pos = 0;
+            int value = stoi(line, &pos);
+            if (pos == line.size()) return value;
+        } catch (const logic_error&) {   // invalid_argument, out_of_range
+        }
+        cout << "Giá trị không hợp lệ, hãy nhập một số nguyên.\n";
+    }
+}
+
+void DoAddPackage(const string& actorID) {
+    string ID = ReadLine("Mã gói: ", true);
+    if (gymPackages.count(ID)) { cout << AdminErrorText(AdminError::DUPLICATE_ID) << "\n"; return; }
+    string name = ReadLine("Tên gói: ", true);
+    int days = ReadInt("Thời hạn (ngày): ", true);
+    int price = ReadInt("Giá (VNĐ): ", true);
+    AdminError error = AddPackage(actorID, ID, name, days, price);
+    cout << (error == AdminError::OK ? "Đã thêm gói." : AdminErrorText(error)) << "\n";
+}
+
+void DoUpdatePackage(const string& actorID) {
+    string ID = ReadLine("Mã gói cần sửa: ", true);
+    auto it = gymPackages.find(ID);
+    if (it == gymPackages.end()) { cout << "Không có gói " << ID << ".\n"; return; }
+    GymPackage p = it->second;
+    string name = ReadLine("Tên mới (Enter = giữ \"" + p.name + "\"): ", true);
+    if (name.empty()) name = p.name;
+    int days = ReadIntOrKeep("Thời hạn (ngày)", p.durationDays);
+    int price = ReadIntOrKeep("Giá (VNĐ)", p.price);
+    AdminError error = UpdatePackage(actorID, ID, name, days, price);
+    cout << (error == AdminError::OK ? "Đã cập nhật gói." : AdminErrorText(error)) << "\n";
+}
+
+void DoRemovePackage(const string& actorID) {
+    string ID = ReadLine("Mã gói cần xóa: ", true);
+    auto it = gymPackages.find(ID);
+    if (it == gymPackages.end()) { cout << "Không có gói " << ID << ".\n"; return; }
+    if (!AskYesNo("Xóa gói " + ID + " (" + it->second.name + ")? (y/n): ")) { cout << "Không xóa.\n"; return; }
+    AdminError error = RemovePackage(actorID, ID);
+    cout << (error == AdminError::OK ? "Đã xóa gói." : AdminErrorText(error)) << "\n";
+}
+
+}  // namespace
+
+void AccountMenu(const string& actorID) {
+    while (true) {
+        vector<AccountInfo> list;
+        AdminError error = ListAccounts(actorID, list);
+        if (error != AdminError::OK) { cout << AdminErrorText(error) << "\n"; return; }
+        cout << "\n--- Quản lý tài khoản ---\n"
+                "1. Xem danh sách\n2. Thêm tài khoản\n3. Khóa tài khoản\n4. Mở khóa tài khoản\n"
+                "5. Xóa tài khoản\n6. Đặt lại mật khẩu\n0. Quay lại\n";
+        int ch = ReadInt("Chọn: ");
+        if (ch == 0) return;
+        if (ch == 1) PrintAccounts(list);
+        else if (ch == 2) DoAddAccount(actorID);
+        else if (ch >= 3 && ch <= 6) DoAccountAction(actorID, ch, list);
+        else cout << "Lựa chọn không hợp lệ.\n";
+    }
+}
+
+void PackageMenu(const string& actorID) {
+    if (!IsAdmin(actorID)) { cout << AdminErrorText(AdminError::NO_PERMISSION) << "\n"; return; }
+    while (true) {
+        cout << "\n--- Quản lý gói tập ---\n"
+                "1. Xem danh sách\n2. Thêm gói\n3. Sửa gói\n4. Xóa gói\n0. Quay lại\n";
+        int ch = ReadInt("Chọn: ");
+        if (ch == 0) return;
+        if (ch == 1) ListGymPackages();
+        else if (ch == 2) DoAddPackage(actorID);
+        else if (ch == 3) DoUpdatePackage(actorID);
+        else if (ch == 4) DoRemovePackage(actorID);
+        else cout << "Lựa chọn không hợp lệ.\n";
+    }
+}
+
+void ShowStatistics(const string& actorID) {
+    Statistics s;
+    AdminError error = ComputeStatistics(actorID, s);
+    if (error != AdminError::OK) { cout << AdminErrorText(error) << "\n"; return; }
+    cout << "\n--- Thống kê ---\n"
+         << "Tổng số hội viên: " << s.totalMembers << "\n"
+         << "  Còn hạn: " << s.activeMembers << " (trong đó sắp hết hạn trong " << EXPIRING_SOON_DAYS
+         << " ngày: " << s.expiringSoon << ")\n"
+         << "  Đã hết hạn: " << s.expired << "\n"
+         << "Doanh thu tổng: " << Money(s.totalRevenue) << "\n"
+         << "Doanh thu tháng này: " << Money(s.monthRevenue) << "\n\n";
+    cout << Pad("Mã", 8) << Pad("Tên gói", 34) << Pad("Hội viên", 10) << Pad("Còn hạn", 9)
+         << Pad("Lượt mua", 10) << "Doanh thu\n";
+    cout << string(90, '-') << "\n";
+    for (const PackageStats& p : s.packages)
+        cout << Pad(p.gymPackageID.empty() ? "-" : p.gymPackageID, 7) << ' ' << Pad(p.name, 33) << ' '
+             << Pad(to_string(p.members), 10) << Pad(to_string(p.activeMembers), 9)
+             << Pad(to_string(p.sales), 10) << Money(p.revenue) << "\n";
+}
+
 void StaffMenu(const string& staffID) {
     bool admin = IsAdmin(staffID);
     auto it = staffs.find(staffID);
-    cout << "\nXin chào nhân viên " << (it != staffs.end() ? it->second.name : staffID) << ".\n";
+    cout << "\nXin chào " << (admin ? "quản trị viên " : "nhân viên ")
+         << (it != staffs.end() ? it->second.name : staffID) << ".\n";
     while (true) {
-        cout << "\n=== MENU NHÂN VIÊN ===\n"
-                " 1. Thêm khách hàng\n 2. Xóa khách hàng\n 3. Sửa thông tin khách\n"
+        cout << (admin ? "\n=== MENU QUẢN TRỊ ===\n" : "\n=== MENU NHÂN VIÊN ===\n")
+             << " 1. Thêm khách hàng\n 2. Xóa khách hàng\n 3. Sửa thông tin khách\n"
                 " 4. Tra cứu khách hàng\n 5. Đếm khách đăng ký từ ngày A đến B\n"
                 " 6. Thẻ sắp hết hạn\n 7. Duyệt yêu cầu gia hạn\n 8. Gia hạn trực tiếp\n"
              << (admin ? " 9. Quản lý bài tập\n" : " 9. Xem danh sách bài tập\n")
-             << "10. Gợi ý bài tập\n11. Đổi mật khẩu\n12. Hiển thị toàn bộ khách hàng\n 0. Đăng xuất\n";
+             << "10. Gợi ý bài tập\n11. Đổi mật khẩu\n12. Hiển thị toàn bộ khách hàng\n"
+             << (admin ? "13. Quản lý tài khoản\n14. Quản lý gói tập\n15. Thống kê\n" : "")
+             << " 0. Đăng xuất\n";
         int ch = ReadInt("Chọn: ");
         if (ch == 0) return;
         try {
@@ -385,6 +555,12 @@ void StaffMenu(const string& staffID) {
             case 10: SuggestExercises(); break;
             case 11: ChangePassword(staffID); break;
             case 12: ListAllCustomers(); break;
+            case 13: case 14: case 15:
+                if (!admin) { cout << "Lựa chọn không hợp lệ.\n"; break; }
+                if (ch == 13) AccountMenu(staffID);
+                else if (ch == 14) PackageMenu(staffID);
+                else ShowStatistics(staffID);
+                break;
             default: cout << "Lựa chọn không hợp lệ.\n";
         }
         } catch (const InputCancelled&) {

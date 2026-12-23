@@ -49,7 +49,13 @@ void ExerciseMenu(const std::string& actorID);
 // Dùng chung cho nhân viên và hội viên.
 void SuggestExercises();
 
-// 13 chức năng của nhân viên. Thoát menu (0) thì trở về MainMenu.
+// Ba chức năng riêng của admin (người khác gọi thì chỉ in báo không đủ quyền).
+// Lỗi từ core in bằng AdminErrorText; xóa và khóa đều hỏi xác nhận y/n.
+void AccountMenu(const std::string& actorID);    // danh sách, thêm, khóa, mở khóa, xóa, đặt lại mật khẩu
+void PackageMenu(const std::string& actorID);    // danh sách, thêm, sửa, xóa gói tập
+void ShowStatistics(const std::string& actorID); // hội viên, gói, doanh thu
+
+// Menu của nhân viên và admin (12 chức năng chung, admin thêm 3). Thoát (0) thì trở về MainMenu.
 void StaffMenu(const std::string& staffID);
 
 // 4 chức năng của hội viên; chỉ làm việc trên customerID của chính mình.

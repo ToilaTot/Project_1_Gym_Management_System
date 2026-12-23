@@ -421,6 +421,65 @@ static void TestStatistics() {
     assert(s.packages[1].name == "(đã xóa)" && s.packages[1].revenue == 900000 && s.totalRevenue == 2500000);
 }
 
+// ---- menu admin trên console ----
+static string RunStaffMenu(const string& actorID, const string& input) {
+    istringstream in(input);
+    ostringstream out;
+    streambuf* oi = cin.rdbuf(in.rdbuf());
+    streambuf* oo = cout.rdbuf(out.rdbuf());
+    StaffMenu(actorID);
+    cin.rdbuf(oi);
+    cout.rdbuf(oo);
+    return out.str();
+}
+
+static bool Contains(const string& s, const char* sub) { return s.find(sub) != string::npos; }
+
+static void TestConsoleMenus() {
+    SetupGym();
+    string staff = AddTestStaff("Nhan vien");                       // NV001
+
+    // Nhân viên: không thấy và không vào được mục quản trị
+    string out = RunStaffMenu(staff, "13\n14\n15\n0\n");
+    assert(Contains(out, "MENU NHÂN VIÊN") && !Contains(out, "Quản lý tài khoản") && !Contains(out, "Thống kê"));
+    assert(Contains(out, "Lựa chọn không hợp lệ."));
+    assert(accounts.size() == 2 && gymPackages.size() == 2);
+
+    // Tài khoản: thêm, khóa (từ chối rồi đồng ý), mở khóa, đặt lại mật khẩu, xóa; chặn tự xóa
+    out = RunStaffMenu("admin", "13\n2\n1\nLe Ha\n\n0\n0\n");
+    assert(Contains(out, "MENU QUẢN TRỊ") && Contains(out, "Đã tạo tài khoản NV002"));
+    out = RunStaffMenu("admin", "13\n3\nNV002\nn\n0\n0\n");
+    assert(Contains(out, "Không khóa.") && !accounts["NV002"].locked);
+    out = RunStaffMenu("admin", "13\n3\nNV002\ny\n1\n0\n0\n");
+    assert(accounts["NV002"].locked && Contains(out, "Đã khóa"));
+    out = RunStaffMenu("admin", "13\n4\nNV002\n0\n0\n");
+    assert(!accounts["NV002"].locked);
+    accounts["NV002"].password = "doi";
+    RunStaffMenu("admin", "13\n6\nNV002\ny\n0\n0\n");
+    assert(accounts["NV002"].password == "NV002");
+    out = RunStaffMenu("admin", "13\n5\nadmin\ny\n0\n0\n");
+    assert(accounts.count("admin") && Contains(out, "quản trị viên cuối cùng"));
+    RunStaffMenu("admin", "13\n5\nNV002\ny\n0\n0\n");
+    assert(!accounts.count("NV002"));
+
+    // Gói tập: thêm, sửa (Enter giữ giá trị cũ), xóa
+    out = RunStaffMenu("admin", "14\n2\n6M\nSau thang\n180\n1500000\n1\n0\n0\n");
+    assert(gymPackages["6M"].price == 1500000 && Contains(out, "Đã thêm gói."));
+    RunStaffMenu("admin", "14\n3\n6M\n\n\n1600000\n0\n0\n");
+    assert(gymPackages["6M"].name == "Sau thang" && gymPackages["6M"].durationDays == 180);
+    assert(gymPackages["6M"].price == 1600000);
+    out = RunStaffMenu("admin", "14\n4\n6M\ny\n0\n0\n");
+    assert(!gymPackages.count("6M") && Contains(out, "Đã xóa gói."));
+    AddMember("1M", today);
+    out = RunStaffMenu("admin", "14\n4\n1M\ny\n0\n0\n");
+    assert(gymPackages.count("1M") && Contains(out, "đang có hội viên"));
+
+    // Thống kê
+    out = RunStaffMenu("admin", "15\n0\n");
+    assert(Contains(out, "Tổng số hội viên: 1") && Contains(out, "Doanh thu tổng: 300.000 VNĐ"));
+    assert(Contains(out, "Doanh thu tháng này: 300.000 VNĐ"));
+}
+
 int main() {
     dataDir = (fs::temp_directory_path() / "gym_test_admin").string();
     TestAccountsFile();
@@ -431,6 +490,7 @@ int main() {
     TestExerciseValidation();
     TestPackages();
     TestStatistics();
+    TestConsoleMenus();
     fs::remove_all(dataDir);
     cout << "test_admin: OK\n";
     return 0;

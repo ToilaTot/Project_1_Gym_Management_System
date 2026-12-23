@@ -116,6 +116,12 @@ int main() {
         "9\n3\nChay bo\n\n9\n0\n0\n",        // ... ở thời lượng (Enter = giữ tên)
         "9\n4\n0\n0\n",                      // xóa: hủy ở tên
         "9\n4\nChay bo\n0\n0\n",             // ... ở xác nhận y/n
+        "13\n2\n0\n0\n",                     // thêm tài khoản: hủy ở vai trò
+        "13\n2\n1\nTen\n0\n0\n",              // ... ở tên đăng nhập
+        "13\n5\nNV001\n0\n0\n",               // xóa tài khoản: hủy ở xác nhận
+        "14\n2\n6M\nSau thang\n180\n0\n0\n",    // thêm gói: hủy ở giá
+        "14\n3\n1M\nTen khac\n0\n0\n",         // sửa gói: hủy ở thời hạn
+        "14\n4\n1M\n0\n0\n",                  // xóa gói: hủy ở xác nhận
     };
     for (const char* input : adminCases) {
         Reset();
