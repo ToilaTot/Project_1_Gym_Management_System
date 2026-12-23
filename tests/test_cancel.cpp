@@ -6,6 +6,8 @@
 #include <sstream>
 #include <string>
 
+#include "test_helpers.h"
+#include "accounts.h"
 #include "auth.h"
 #include "customers.h"
 #include "exercises.h"
@@ -27,10 +29,11 @@ static void Reset() {
     today = "15_12_2026";
     gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
     gymPackages["3M"] = {"3M", "Goi 3 thang", 90, 800000};
-    AddStaff("Nhan vien");                       // NV001
+    AddTestStaff("Nhan vien");                       // NV001
+    AddTestAdmin();
     AddCustomer("An", "0901", "1M");             // KH000001
     AddCustomer("Binh", "0902", "1M");           // KH000002
-    AddExercise("Chay bo", 7.5, 0.5);
+    AddExercise("admin", "Chay bo", 7.5, 0.5);
     SendRenewRequest("KH000002", "3M");
     SendRenewRequest("KH000001", "3M");
 }
@@ -89,16 +92,11 @@ int main() {
         "7\n0\n0\n",                         // duyệt: hủy ở câu hỏi y/n
         "8\n0\n0\n",                         // gia hạn trực tiếp: hủy ở mã khách
         "8\nKH000001\n0\n0\n",               // ... ở mã gói
-        "9\n2\n0\n0\n",                      // thêm bài tập: hủy ở tên
-        "9\n2\nBoi\n6\n0\n0\n",              // ... ở thời lượng
-        "9\n3\nChay bo\n9\n0\n0\n",          // sửa bài tập: hủy ở thời lượng
-        "9\n4\n0\n0\n",                      // xóa bài tập: hủy ở tên
         "10\n0\n0\n",                        // gợi ý: hủy ở cân nặng
         "10\n70\n0\n0\n",                    // ... ở S
-        "11\n0\n0\n",                        // thêm nhân viên
-        "12\n0\n0\n",                        // đổi mật khẩu: hủy ở mật khẩu cũ
-        "12\nNV001\n0\n0\n",                 // ... ở mật khẩu mới
-        "12\nNV001\nmoi\n0\n0\n",            // ... ở nhập lại
+        "11\n0\n0\n",                        // đổi mật khẩu: hủy ở mật khẩu cũ
+        "11\nNV001\n0\n0\n",                 // ... ở mật khẩu mới
+        "11\nNV001\nmoi\n0\n0\n",            // ... ở nhập lại
     };
     for (const char* input : staffCases) {
         Reset();
@@ -108,6 +106,31 @@ int main() {
         assert(out.find("Đã hủy, quay về menu.") != string::npos);
         assert(out.find("0 = quay lại") != string::npos);      // có gợi ý trên dòng nhập
         assert(Count(out, "MENU NHÂN VIÊN") == 2);              // về lại menu rồi mới đăng xuất
+    }
+
+    // ---- Admin: hủy giữa chừng khi thêm, sửa, xóa bài tập ----
+    const char* adminCases[] = {
+        "9\n2\n0\n0\n",                      // thêm: hủy ở tên
+        "9\n2\nBoi\n6\n0\n0\n",              // ... ở thời lượng
+        "9\n3\nChay bo\n0\n0\n",             // sửa: hủy ở tên mới
+        "9\n3\nChay bo\n\n9\n0\n0\n",        // ... ở thời lượng (Enter = giữ tên)
+        "9\n4\n0\n0\n",                      // xóa: hủy ở tên
+        "9\n4\nChay bo\n0\n0\n",             // ... ở xác nhận y/n
+    };
+    for (const char* input : adminCases) {
+        Reset();
+        string before = Snapshot();
+        string out = Run([] { StaffMenu("admin"); }, input);
+        assert(Snapshot() == before);
+        assert(out.find("Đã hủy, quay về menu.") != string::npos);
+    }
+
+    // Nhân viên chọn 9 chỉ thấy danh sách, không có menu sửa
+    Reset();
+    {
+        string out = Run([] { StaffMenu("NV001"); }, "9\n0\n");
+        assert(out.find("Xem danh sách bài tập") != string::npos && out.find("Chay bo") != string::npos);
+        assert(out.find("Thêm bài tập") == string::npos && out.find("Thêm nhân viên") == string::npos);
     }
 
     // Hàng đợi vẫn nguyên và yêu cầu vẫn ở đầu sau khi hủy duyệt; duyệt thật vẫn chạy
@@ -203,8 +226,9 @@ int main() {
     assert(!AddCustomer("Ten", "0", "1M"));
     assert(!UpdateCustomer("KH000001", "0", ""));
     assert(!UpdateCustomer("KH000001", "", "0"));
-    assert(AddStaff("0").empty());
-    assert(!AddExercise("0", 5, 1));
+    string created;
+    assert(AddAccount("admin", Role::STAFF, "0", "", created) == AdminError::INVALID_NAME);
+    assert(AddExercise("admin", "0", 5, 1) == AdminError::INVALID_NAME);
     assert(!SetPassword("KH000001", "KH000001", "0"));
     assert(!IsValidPassword("0"));
     assert(Snapshot() == before);

@@ -268,14 +268,6 @@ void DoDirectRenew() {
     cout << "Đã gia hạn. Hạn mới: " << c->expiryDate << "\n";
 }
 
-void DoAddStaff() {
-    string name = ReadLine("Họ tên nhân viên: ", true);
-    if (name.empty()) { cout << "Họ tên không được rỗng.\n"; return; }
-    string id = AddStaff(name);
-    if (id.empty()) { cout << "Họ tên không được chứa '|' hay xuống dòng.\n"; return; }
-    cout << "Đã thêm nhân viên " << id << " (mật khẩu mặc định: " << id << ").\n";
-}
-
 }  // namespace
 
 void ViewMyInfo(const string& customerID) {
@@ -288,7 +280,8 @@ void ViewMyInfo(const string& customerID) {
     else cout << "Thẻ đã hết hạn " << -left << " ngày.\n";
 }
 
-void ExerciseMenu() {
+void ExerciseMenu(const string& actorID) {
+    if (!IsAdmin(actorID)) { ListExercises(); return; }   // nhân viên chỉ được xem
     while (true) {
         cout << "\n--- Quản lý bài tập ---\n"
                 "1. Xem danh sách\n2. Thêm bài tập\n3. Sửa bài tập\n4. Xóa bài tập\n0. Quay lại\n";
@@ -298,7 +291,11 @@ void ExerciseMenu() {
         if (ch < 1 || ch > 4) { cout << "Lựa chọn không hợp lệ.\n"; continue; }
         string name = ReadLine("Tên bài tập: ", true);
         if (ch == 4) {
-            cout << (RemoveExercise(name) ? "Đã xóa.\n" : "Không có bài tập này.\n");
+            if (FindExercise(name) < 0) { cout << "Không có bài tập này.\n"; continue; }
+            string answer = ReadLine("Xóa bài tập \"" + name + "\"? (y/n): ", true);
+            if (answer != "y" && answer != "Y") { cout << "Không xóa.\n"; continue; }
+            AdminError error = RemoveExercise(actorID, name);
+            cout << (error == AdminError::OK ? "Đã xóa." : AdminErrorText(error)) << "\n";
             continue;
         }
         if (ch == 3 && FindExercise(name) < 0) { cout << "Không có bài tập này.\n"; continue; }
@@ -306,11 +303,17 @@ void ExerciseMenu() {
             cout << "Đã đủ " << MAX_EXERCISES << " bài tập, hãy xóa bớt trước khi thêm.\n";
             continue;
         }
+        string newName = name;
+        if (ch == 3) {
+            string typed = ReadLine("Tên mới (Enter = giữ nguyên): ", true);
+            if (!typed.empty()) newName = typed;
+        }
         double met = ReadDouble("MET (0 < MET <= 30): ", true);
         double hours = ReadDouble("Thời lượng (giờ, 0 < giờ <= 24): ", true);
-        bool ok = ch == 2 ? AddExercise(name, met, hours) : UpdateExercise(name, met, hours);
-        if (ok) cout << (ch == 2 ? "Đã thêm.\n" : "Đã cập nhật.\n");
-        else cout << "Không hợp lệ: tên rỗng/trùng/chứa '|', MET ngoài (0, 30], hoặc giờ ngoài (0, 24].\n";
+        AdminError error = ch == 2 ? AddExercise(actorID, name, met, hours)
+                                   : UpdateExercise(actorID, name, newName, met, hours);
+        if (error == AdminError::OK) cout << (ch == 2 ? "Đã thêm.\n" : "Đã cập nhật.\n");
+        else cout << AdminErrorText(error) << "\n";
     }
 }
 
@@ -356,6 +359,7 @@ void SuggestExercises() {
 }
 
 void StaffMenu(const string& staffID) {
+    bool admin = IsAdmin(staffID);
     auto it = staffs.find(staffID);
     cout << "\nXin chào nhân viên " << (it != staffs.end() ? it->second.name : staffID) << ".\n";
     while (true) {
@@ -363,8 +367,8 @@ void StaffMenu(const string& staffID) {
                 " 1. Thêm khách hàng\n 2. Xóa khách hàng\n 3. Sửa thông tin khách\n"
                 " 4. Tra cứu khách hàng\n 5. Đếm khách đăng ký từ ngày A đến B\n"
                 " 6. Thẻ sắp hết hạn\n 7. Duyệt yêu cầu gia hạn\n 8. Gia hạn trực tiếp\n"
-                " 9. Quản lý bài tập\n10. Gợi ý bài tập\n11. Thêm nhân viên\n"
-                "12. Đổi mật khẩu\n13. Hiển thị toàn bộ khách hàng\n 0. Đăng xuất\n";
+             << (admin ? " 9. Quản lý bài tập\n" : " 9. Xem danh sách bài tập\n")
+             << "10. Gợi ý bài tập\n11. Đổi mật khẩu\n12. Hiển thị toàn bộ khách hàng\n 0. Đăng xuất\n";
         int ch = ReadInt("Chọn: ");
         if (ch == 0) return;
         try {
@@ -377,11 +381,10 @@ void StaffMenu(const string& staffID) {
             case 6: ListExpiringSoon(); break;
             case 7: ReviewNextRequest(); break;
             case 8: DoDirectRenew(); break;
-            case 9: ExerciseMenu(); break;
+            case 9: ExerciseMenu(staffID); break;
             case 10: SuggestExercises(); break;
-            case 11: DoAddStaff(); break;
-            case 12: ChangePassword(staffID); break;
-            case 13: ListAllCustomers(); break;
+            case 11: ChangePassword(staffID); break;
+            case 12: ListAllCustomers(); break;
             default: cout << "Lựa chọn không hợp lệ.\n";
         }
         } catch (const InputCancelled&) {

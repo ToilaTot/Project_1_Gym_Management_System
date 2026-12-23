@@ -14,8 +14,8 @@ class SuggestPage : public PageBase {
     Q_OBJECT
 
 public:
-    // isStaff chỉ đổi lời hướng dẫn khi chưa có bài tập (nhân viên tự thêm được).
-    explicit SuggestPage(bool isStaff, QWidget* parent = nullptr);
+    // canManage chỉ đổi lời hướng dẫn khi chưa có bài tập (admin tự thêm được).
+    explicit SuggestPage(bool canManage, QWidget* parent = nullptr);
 
     void Refresh() override;
 
@@ -28,7 +28,7 @@ private:
     KetQuaGoiY ketQua;
     int current = 0;   // tổ hợp đang xem, tính từ 0
 
-    bool isStaff;
+    bool canManage;
     QLabel* emptyLabel;
     QLineEdit* weightEdit;
     QLineEdit* minutesEdit;

@@ -1,6 +1,7 @@
 #pragma once
 #include <QDialog>
 #include <QString>
+#include <string>
 
 #include "models.h"
 
@@ -17,7 +18,7 @@ public:
     // Hộp thoại thêm bài tập.
     explicit ExerciseDialog(QWidget* parent = nullptr);
 
-    // Hộp thoại sửa MET và thời lượng của bài e, điền sẵn giá trị hiện tại. Tên không sửa được.
+    // Hộp thoại sửa tên, MET và thời lượng của bài e, điền sẵn giá trị hiện tại.
     ExerciseDialog(const Exercise& e, QWidget* parent = nullptr);
 
     QString Name() const;    // đã cắt khoảng trắng hai đầu
@@ -33,6 +34,7 @@ private:
     void Build(const QString& title);
 
     bool editMode;
+    std::string originalName;   // tên đang sửa, được giữ nguyên mà không bị coi là trùng
     QLineEdit* nameEdit = nullptr;
     QLineEdit* metEdit = nullptr;
     QLineEdit* hoursEdit = nullptr;

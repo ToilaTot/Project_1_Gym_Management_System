@@ -19,6 +19,7 @@
 #include <QTableWidget>
 #include <QTimer>
 
+#include "test_helpers.h"
 #include "customer_dialog.h"
 #include "customers.h"
 #include "customers_page.h"
@@ -532,7 +533,7 @@ static void TestSuggestPage() {
 
 static void TestMainWindowIntegration(const QString& shotDir) {
     ResetData();
-    string staffID = AddStaff("Tran Quan Ly");
+    string staffID = AddTestStaff("Tran Quan Ly");
     MainWindow staffWindow(staffID);
     staffWindow.show();
     auto* stack = staffWindow.findChild<QStackedWidget*>("pageStack");

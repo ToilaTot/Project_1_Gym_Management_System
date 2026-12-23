@@ -41,11 +41,9 @@ bool SetCustomerInfo(const std::string& customerID, const std::string& name,
 bool RemoveCustomer(const std::string& customerID);
 
 // Tăng staffCounter, trả "NV" + 3 chữ số: NV001, NV002, ...
+// Tạo tài khoản nhân viên nằm ở accounts.h (chỉ admin).
 std::string GenerateStaffID();
 
-// Tạo nhân viên và tài khoản STAFF (mật khẩu = staffID), trả staffID.
-// Tên chứa '|' hoặc xuống dòng: trả "" và không tạo gì.
-std::string AddStaff(const std::string& name);
 
 // Mọi khách đang có trong customers (khách đã xóa không còn), sắp theo customerID tăng dần.
 std::vector<Customer> GetAllCustomers();

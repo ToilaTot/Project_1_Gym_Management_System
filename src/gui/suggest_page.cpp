@@ -13,7 +13,7 @@
 #include "globals.h"
 #include "text_utils.h"
 
-SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isStaff(isStaff) {
+SuggestPage::SuggestPage(bool canManage, QWidget* parent) : PageBase(parent), canManage(canManage) {
     setObjectName("suggestPage");
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 24, 28, 20);
@@ -109,9 +109,9 @@ SuggestPage::SuggestPage(bool isStaff, QWidget* parent) : PageBase(parent), isSt
 // Danh sách bài tập có thể đã đổi: bỏ kết quả cũ, giữ cân nặng và số phút đã nhập.
 void SuggestPage::Refresh() {
     bool empty = exercises.empty();
-    emptyLabel->setText(isStaff
+    emptyLabel->setText(canManage
         ? "Chưa có bài tập nào nên chưa gợi ý được. Thêm bài tập ở trang Quản lý bài tập."
-        : "Chưa có bài tập nào nên chưa gợi ý được. Vui lòng liên hệ nhân viên phòng gym.");
+        : "Chưa có bài tập nào nên chưa gợi ý được. Vui lòng liên hệ quản trị viên phòng gym.");
     emptyLabel->setVisible(empty);
     weightEdit->setEnabled(!empty);
     minutesEdit->setEnabled(!empty);

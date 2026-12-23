@@ -70,14 +70,6 @@ string GenerateStaffID() {
     return buf;
 }
 
-string AddStaff(const string& name) {
-    if (HasForbiddenChar(name)) return "";
-    string id = GenerateStaffID();
-    staffs[id] = {id, name};
-    accounts[id] = {id, id, Role::STAFF};   // mật khẩu mặc định = staffID
-    return id;
-}
-
 vector<Customer> GetAllCustomers() {
     vector<Customer> all;
     all.reserve(customers.size());

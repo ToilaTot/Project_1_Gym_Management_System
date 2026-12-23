@@ -18,14 +18,14 @@ ExerciseDialog::ExerciseDialog(QWidget* parent) : QDialog(parent), editMode(fals
     nameEdit->setFocus();
 }
 
-ExerciseDialog::ExerciseDialog(const Exercise& e, QWidget* parent) : QDialog(parent), editMode(true) {
+ExerciseDialog::ExerciseDialog(const Exercise& e, QWidget* parent)
+    : QDialog(parent), editMode(true), originalName(e.name) {
     Build("Sửa bài tập");
     nameEdit->setText(QString::fromStdString(e.name));
-    nameEdit->setEnabled(false);
     // 15 chữ số, bằng độ chính xác của SaveExercises: bấm Lưu mà không sửa thì giá trị không đổi.
     metEdit->setText(QString::number(e.MET, 'g', 15));
     hoursEdit->setText(QString::number(e.hours, 'g', 15));
-    metEdit->setFocus();
+    nameEdit->setFocus();
 }
 
 void ExerciseDialog::Build(const QString& title) {
@@ -99,13 +99,11 @@ double ExerciseDialog::Hours() const {
 }
 
 QString ExerciseDialog::Validate() const {
-    if (!editMode) {
-        std::string name = Name().toStdString();
-        if (name.empty()) return "Nhập tên bài tập.";
-        if (HasForbiddenChar(name))
-            return "Tên bài tập không được chứa dấu | hoặc xuống dòng, và không được đúng bằng 0.";
-        if (FindExercise(name) != -1) return "Đã có bài tập tên này.";
-    }
+    std::string name = Name().toStdString();
+    if (name.empty()) return "Nhập tên bài tập.";
+    if (HasForbiddenChar(name))
+        return "Tên bài tập không được chứa dấu | hoặc xuống dòng, và không được đúng bằng 0.";
+    if (name != originalName && FindExercise(name) != -1) return "Đã có bài tập tên này.";
     double met = 0, hours = 0;
     if (!ParseDecimal(metEdit->text(), met)) return "MET phải là một số.";
     if (met <= 0 || met > MAX_MET) return QString("MET phải lớn hơn 0 và không quá %1.").arg(MAX_MET);

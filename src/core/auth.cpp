@@ -29,3 +29,23 @@ bool SetPassword(const string& username, const string& oldPassword, const string
     it->second.password = newPassword;
     return true;
 }
+
+string AdminErrorText(AdminError error) {
+    switch (error) {
+        case AdminError::OK: return "";
+        case AdminError::NO_PERMISSION: return "Bạn không đủ quyền thực hiện thao tác này.";
+        case AdminError::NOT_FOUND: return "Không tìm thấy mục cần thao tác.";
+        case AdminError::INVALID_NAME:
+            return "Tên không hợp lệ: không được rỗng, không chứa dấu | hoặc xuống dòng, không đúng bằng 0.";
+        case AdminError::INVALID_USERNAME:
+            return "Tên đăng nhập không hợp lệ: không rỗng, không có khoảng trắng hoặc dấu |, "
+                   "không đúng bằng 0, không trùng dạng mã KH... / NV....";
+        case AdminError::USERNAME_TAKEN: return "Tên đăng nhập đã tồn tại.";
+        case AdminError::SELF_ACTION: return "Không thể tự khóa hoặc tự xóa tài khoản của chính mình.";
+        case AdminError::LAST_ADMIN: return "Không thể khóa hoặc xóa quản trị viên cuối cùng.";
+        case AdminError::INVALID_VALUES: return "Giá trị không hợp lệ hoặc ngoài giới hạn cho phép.";
+        case AdminError::DUPLICATE_NAME: return "Tên này đã được dùng.";
+        case AdminError::LIMIT_REACHED: return "Đã đủ số lượng tối đa, hãy xóa bớt trước khi thêm.";
+    }
+    return "";
+}

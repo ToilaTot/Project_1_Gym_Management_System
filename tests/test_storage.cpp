@@ -9,6 +9,7 @@
 #include <sstream>
 #include <string>
 
+#include "test_helpers.h"
 #include "accounts.h"
 #include "auth.h"
 #include "customers.h"
@@ -73,8 +74,8 @@ int main() {
     Write("gym_packages.txt", "1M|Goi 1 thang|30|300000\nxx|loi|abc|1\n");
     assert(AddCustomer("An", "", "1M"));
     assert(AddCustomer("Binh", "0901", "1M"));
-    assert(AddExercise("Chay bo", 7.5, 0.5));
-    assert(AddExercise("Boi", 6.0, 0.75));
+    assert(AddExercise("admin", "Chay bo", 7.5, 0.5) == AdminError::OK);
+    assert(AddExercise("admin", "Boi", 6.0, 0.75) == AdminError::OK);
     assert(SendRenewRequest("KH000002", "1M"));
     assert(SendRenewRequest("KH000001", "1M"));
     assert(SetPassword("KH000001", "KH000001", "mk1"));
@@ -188,10 +189,10 @@ int main() {
         Write("gym_packages.txt", "1M|Goi 1 thang|30|300000\n");
         LoadGymPackages();
         for (int i = 0; i < 40; i++) assert(AddCustomer("Khach " + to_string(i), "", "1M"));
-        for (int i = 0; i < 12; i++) AddStaff("Nhan vien " + to_string(i));
+        for (int i = 0; i < 12; i++) AddTestStaff("Nhan vien " + to_string(i));
         EnsureDefaultAccounts();                      // đã có admin, để LoadAll bên dưới không thêm
         for (const char* name : {"Yoga", "Chay bo", "Boi", "Dap xe", "Nhay day"})
-            assert(AddExercise(name, 5, 0.5));
+            assert(AddExercise("admin", name, 5, 0.5) == AdminError::OK);
         assert(SendRenewRequest("KH000030", "1M") && SendRenewRequest("KH000004", "1M"));
         SaveAll();
         assert(exercises[0].name == "Yoga");          // thứ tự trong bộ nhớ không đổi

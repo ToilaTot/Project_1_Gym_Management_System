@@ -24,28 +24,38 @@ int FindExercise(const string& name) {
     return -1;
 }
 
-bool AddExercise(const string& name, double MET, double hours) {
-    if (name.empty() || HasForbiddenChar(name)) return false;
-    if (FindExercise(name) != -1) return false;         // trùng tên
-    if ((int)exercises.size() >= MAX_EXERCISES) return false;
-    if (!ValidValues(MET, hours)) return false;
+bool IsValidExercise(const string& name, double MET, double hours) {
+    return !name.empty() && !HasForbiddenChar(name) && ValidValues(MET, hours);
+}
+
+AdminError AddExercise(const string& actorID, const string& name, double MET, double hours) {
+    if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
+    if (name.empty() || HasForbiddenChar(name)) return AdminError::INVALID_NAME;
+    if (FindExercise(name) != -1) return AdminError::DUPLICATE_NAME;
+    if ((int)exercises.size() >= MAX_EXERCISES) return AdminError::LIMIT_REACHED;
+    if (!ValidValues(MET, hours)) return AdminError::INVALID_VALUES;
     exercises.push_back({name, MET, hours});
-    return true;
+    return AdminError::OK;
 }
 
-bool UpdateExercise(const string& name, double MET, double hours) {
+AdminError UpdateExercise(const string& actorID, const string& name, const string& newName,
+                          double MET, double hours) {
+    if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
     int i = FindExercise(name);
-    if (i == -1 || !ValidValues(MET, hours)) return false;
-    exercises[i].MET = MET;
-    exercises[i].hours = hours;
-    return true;
+    if (i == -1) return AdminError::NOT_FOUND;
+    if (newName.empty() || HasForbiddenChar(newName)) return AdminError::INVALID_NAME;
+    if (newName != name && FindExercise(newName) != -1) return AdminError::DUPLICATE_NAME;
+    if (!ValidValues(MET, hours)) return AdminError::INVALID_VALUES;
+    exercises[i] = {newName, MET, hours};
+    return AdminError::OK;
 }
 
-bool RemoveExercise(const string& name) {
+AdminError RemoveExercise(const string& actorID, const string& name) {
+    if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
     int i = FindExercise(name);
-    if (i == -1) return false;
+    if (i == -1) return AdminError::NOT_FOUND;
     exercises.erase(exercises.begin() + i);              // giữ thứ tự các bài còn lại
-    return true;
+    return AdminError::OK;
 }
 
 int Calories(const Exercise& e, double weight) {

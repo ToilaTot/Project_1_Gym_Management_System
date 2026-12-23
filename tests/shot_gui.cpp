@@ -120,15 +120,9 @@ static void ShootStaff() {
 
     QWidget& exercisesPage = Open(window, 5);
     Require(Find<QTableWidget>(exercisesPage, "exerciseTable")->rowCount() > 0, "không có bài tập");
-    Shot(window, "09_quan_ly_bai_tap");
+    Shot(window, "09_danh_sach_bai_tap");
 
-    QWidget& addStaff = Open(window, 6);
-    Type(addStaff, "staffNameEdit", "Nguyễn Thị Lan");
-    Click(addStaff, "createStaffButton");
-    Require(!Find<QLabel>(addStaff, "staffResultLabel")->isHidden(), "chưa tạo được nhân viên");
-    Shot(window, "10_them_nhan_vien");
-
-    QWidget& suggest = Open(window, 7);
+    QWidget& suggest = Open(window, 6);
     Type(suggest, "weightEdit", "60");
     Type(suggest, "minutesEdit", "60");
     Click(suggest, "suggestButton");
@@ -136,7 +130,7 @@ static void ShootStaff() {
             "gợi ý phải có 2 tổ hợp và đang hiện tổ hợp 1/2");
     Shot(window, "11_goi_y_bai_tap");
 
-    QWidget& password = Open(window, 8);
+    QWidget& password = Open(window, 7);
     Type(password, "oldPasswordEdit", "NV001");
     Type(password, "newPasswordEdit", "matkhaumoi");
     Type(password, "confirmPasswordEdit", "matkhaumoi");

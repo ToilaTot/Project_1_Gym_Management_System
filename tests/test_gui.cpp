@@ -14,6 +14,7 @@
 #include <QStackedWidget>
 #include <QStringList>
 
+#include "test_helpers.h"
 #include "customers.h"
 #include "date_format.h"
 #include "date_utils.h"
@@ -86,7 +87,7 @@ int main(int argc, char* argv[]) {
     // ---- Dữ liệu cho đăng nhập ----
     today = GetToday();
     gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
-    string staffID = AddStaff("Tran Quan Ly");                        // NV001, mật khẩu NV001
+    string staffID = AddTestStaff("Tran Quan Ly");                        // NV001, mật khẩu NV001
     assert(AddCustomer("Nguyen Van An", "0901", "1M"));               // KH000001
     string memberID = "KH000001";
 
@@ -135,8 +136,8 @@ int main(int argc, char* argv[]) {
 
     // ---- MainWindow: menu theo vai trò, tên và mã người đăng nhập ----
     const QStringList staffPages = {"Quản lý khách hàng", "Gia hạn trực tiếp", "Duyệt yêu cầu gia hạn",
-                                    "Thẻ sắp hết hạn", "Thống kê đăng ký", "Quản lý bài tập",
-                                    "Thêm nhân viên", "Gợi ý bài tập", "Đổi mật khẩu"};
+                                    "Thẻ sắp hết hạn", "Thống kê đăng ký", "Danh sách bài tập",
+                                    "Gợi ý bài tập", "Đổi mật khẩu"};
     const QStringList memberPages = {"Thông tin của tôi", "Gửi yêu cầu gia hạn",
                                      "Gợi ý bài tập", "Đổi mật khẩu"};
     {

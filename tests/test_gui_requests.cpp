@@ -20,6 +20,7 @@
 #include <QThread>
 #include <QTimer>
 
+#include "test_helpers.h"
 #include "customers.h"
 #include "date_format.h"
 #include "date_utils.h"
@@ -290,7 +291,7 @@ static void TestExpiringPage() {
 
 static void TestMainWindowIntegration() {
     ResetData();
-    string staffID = AddStaff("Tran Quan Ly");
+    string staffID = AddTestStaff("Tran Quan Ly");
 
     // Hội viên gửi yêu cầu từ cửa sổ của mình
     {

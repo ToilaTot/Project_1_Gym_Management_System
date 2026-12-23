@@ -6,7 +6,6 @@
 #include <QStringList>
 #include <QWidget>
 
-#include "add_staff_page.h"
 #include "change_password_page.h"
 #include "exercises_page.h"
 #include "stats_page.h"
@@ -31,8 +30,8 @@ static const QString PAGE_EXPIRING = "Thẻ sắp hết hạn";
 static const QString PAGE_MY_INFO = "Thông tin của tôi";
 static const QString PAGE_SEND_REQUEST = "Gửi yêu cầu gia hạn";
 static const QString PAGE_STATS = "Thống kê đăng ký";
-static const QString PAGE_EXERCISES = "Quản lý bài tập";
-static const QString PAGE_ADD_STAFF = "Thêm nhân viên";
+static const QString PAGE_EXERCISES = "Quản lý bài tập";           // admin
+static const QString PAGE_EXERCISE_LIST = "Danh sách bài tập";     // nhân viên: chỉ xem
 static const QString PAGE_SUGGEST = "Gợi ý bài tập";
 static const QString PAGE_PASSWORD = "Đổi mật khẩu";
 
@@ -71,9 +70,8 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
     if (role != Role::MEMBER) {
         sidebar->SetUser(name, ID, role == Role::ADMIN ? "Quản trị viên" : "Nhân viên");
-        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW,
-                                 PAGE_EXPIRING, PAGE_STATS, PAGE_EXERCISES,
-                                 PAGE_ADD_STAFF});
+        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW, PAGE_EXPIRING, PAGE_STATS,
+                                 role == Role::ADMIN ? PAGE_EXERCISES : PAGE_EXERCISE_LIST});
     } else {
         sidebar->SetUser(name, ID, "Hội viên");
         AddSection("HỘI VIÊN", {PAGE_MY_INFO, PAGE_SEND_REQUEST});
@@ -106,9 +104,8 @@ void MainWindow::AddPage(const QString& title, QWidget* page) {
 
 QWidget* MainWindow::MakePage(const QString& title) {
     if (title == PAGE_STATS) return new StatsPage;
-    if (title == PAGE_EXERCISES) return new ExercisesPage;
-    if (title == PAGE_ADD_STAFF) return new AddStaffPage;
-    if (title == PAGE_SUGGEST) return new SuggestPage(role != Role::MEMBER);
+    if (title == PAGE_EXERCISES || title == PAGE_EXERCISE_LIST) return new ExercisesPage(username);
+    if (title == PAGE_SUGGEST) return new SuggestPage(role == Role::ADMIN);
     if (title == PAGE_PASSWORD) return new ChangePasswordPage(username);
     if (title == PAGE_CUSTOMERS) return new CustomersPage;
     if (title == PAGE_RENEW) return new RenewPage;

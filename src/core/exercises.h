@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 
+#include "auth.h"
 #include "models.h"
 
 // Nhóm 8: bài tập (phần xử lý, không in). ListExercises và phần in kết quả
@@ -24,15 +25,21 @@ const double MAX_SESSION_HOURS = 24.0;
 // Chỉ số trong exercises, -1 nếu không có (so tên chính xác).
 int FindExercise(const std::string& name);
 
-// Trả false nếu tên rỗng, trùng, chứa '|' / xuống dòng, MET, hours không > 0,
-// hoặc đã có đủ MAX_EXERCISES bài.
-bool AddExercise(const std::string& name, double MET, double hours);
+// Tên, MET, hours dùng được cho một bài tập: tên không rỗng và không chứa ký tự cấm; MET trong
+// (0, MAX_MET]; hours trong (0, MAX_SESSION_HOURS] và làm tròn được ít nhất 1 phút.
+// LoadExercises dùng để kiểm tra dữ liệu trong file.
+bool IsValidExercise(const std::string& name, double MET, double hours);
 
-// Sửa MET và hours của bài đã có. Trả false nếu không có bài hoặc MET, hours không > 0.
-bool UpdateExercise(const std::string& name, double MET, double hours);
+// Ba hàm dưới chỉ admin gọi được (actorID là người đang thao tác).
+// Thêm: INVALID_NAME, DUPLICATE_NAME, LIMIT_REACHED (đã đủ MAX_EXERCISES bài), INVALID_VALUES.
+AdminError AddExercise(const std::string& actorID, const std::string& name, double MET, double hours);
 
-// Xóa theo tên. Trả false nếu không có.
-bool RemoveExercise(const std::string& name);
+// Sửa tên, MET, hours của bài tên name (newName = name thì giữ tên). NOT_FOUND nếu không có bài.
+AdminError UpdateExercise(const std::string& actorID, const std::string& name,
+                          const std::string& newName, double MET, double hours);
+
+// Xóa theo tên. NOT_FOUND nếu không có.
+AdminError RemoveExercise(const std::string& actorID, const std::string& name);
 
 // round(MET × weight × hours).
 int Calories(const Exercise& e, double weight);

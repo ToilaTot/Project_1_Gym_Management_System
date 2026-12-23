@@ -7,13 +7,14 @@ class QLabel;
 class QPushButton;
 class QTableWidget;
 
-// Trang Quản lý bài tập (nhân viên): bảng bài tập theo tên, nút Thêm / Sửa / Xóa.
+// Trang bài tập: bảng bài tập theo tên. Admin có thêm nút Thêm / Sửa / Xóa; nhân viên chỉ xem.
 // Thêm và Sửa dùng ExerciseDialog; Xóa hỏi xác nhận. Gọi Add/Update/RemoveExercise của core.
 class ExercisesPage : public PageBase {
     Q_OBJECT
 
 public:
-    explicit ExercisesPage(QWidget* parent = nullptr);
+    // actorID: người đăng nhập.
+    explicit ExercisesPage(const std::string& actorID, QWidget* parent = nullptr);
 
     void Refresh() override;
 
@@ -25,9 +26,11 @@ private:
     void EditClicked();
     void RemoveClicked();
 
+    std::string actorID;
+    bool canEdit;
     QTableWidget* table;
-    QPushButton* editButton;
-    QPushButton* removeButton;
+    QPushButton* editButton = nullptr;     // nullptr khi chỉ xem
+    QPushButton* removeButton = nullptr;
     QLabel* countLabel;
     QLabel* statusLabel;
 };

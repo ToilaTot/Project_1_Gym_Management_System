@@ -12,6 +12,25 @@ enum class LoginResult { OK, WRONG_CREDENTIALS, LOCKED };
 // Trả OK khi tài khoản tồn tại, mật khẩu khớp và không bị khóa; khi đó gán role cho tham số.
 LoginResult CheckLogin(const std::string& username, const std::string& password, Role& role);
 
+// Kết quả của các hàm quản trị. Mọi hàm quản trị nhận actorID (người đang thao tác) và trả
+// NO_PERMISSION nếu người đó không phải admin; khác OK thì dữ liệu không đổi.
+enum class AdminError {
+    OK,
+    NO_PERMISSION,
+    NOT_FOUND,
+    INVALID_NAME,
+    INVALID_USERNAME,
+    USERNAME_TAKEN,
+    SELF_ACTION,
+    LAST_ADMIN,
+    INVALID_VALUES,
+    DUPLICATE_NAME,
+    LIMIT_REACHED
+};
+
+// Câu báo lỗi tiếng Việt, console và Qt dùng chung; OK trả chuỗi rỗng.
+std::string AdminErrorText(AdminError error);
+
 // Đúng khi tài khoản tồn tại, có vai trò ADMIN và không bị khóa. Mọi hàm quản trị kiểm tra bằng hàm này.
 bool IsAdmin(const std::string& username);
 

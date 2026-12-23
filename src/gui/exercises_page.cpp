@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "auth.h"
 #include "dialogs.h"
 #include "exercise_dialog.h"
 #include "exercises.h"
@@ -20,32 +21,36 @@ enum Column { COL_NAME, COL_MET, COL_HOURS, COL_MINUTES, COL_COUNT };
 QString Q(const std::string& s) { return QString::fromStdString(s); }
 }  // namespace
 
-ExercisesPage::ExercisesPage(QWidget* parent) : PageBase(parent) {
+ExercisesPage::ExercisesPage(const std::string& actorID, QWidget* parent)
+    : PageBase(parent), actorID(actorID), canEdit(IsAdmin(actorID)) {
     setObjectName("exercisesPage");
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 24, 28, 20);
     layout->setSpacing(12);
 
-    auto* title = new QLabel("Quản lý bài tập", this);
+    auto* title = new QLabel(canEdit ? "Quản lý bài tập" : "Danh sách bài tập", this);
     title->setObjectName("pageTitle");
     layout->addWidget(title);
 
-    auto* toolbar = new QHBoxLayout();
-    toolbar->setSpacing(8);
-    auto* addButton = new QPushButton("Thêm", this);
-    addButton->setObjectName("addButton");
-    addButton->setProperty("variant", "primary");
-    editButton = new QPushButton("Sửa", this);
-    editButton->setObjectName("editButton");
-    removeButton = new QPushButton("Xóa", this);
-    removeButton->setObjectName("removeButton");
-    removeButton->setProperty("variant", "danger");
-    toolbar->addStretch();
-    for (QPushButton* b : {addButton, editButton, removeButton}) {
-        b->setCursor(Qt::PointingHandCursor);
-        toolbar->addWidget(b);
+    QPushButton* addButton = nullptr;
+    if (canEdit) {
+        auto* toolbar = new QHBoxLayout();
+        toolbar->setSpacing(8);
+        addButton = new QPushButton("Thêm", this);
+        addButton->setObjectName("addButton");
+        addButton->setProperty("variant", "primary");
+        editButton = new QPushButton("Sửa", this);
+        editButton->setObjectName("editButton");
+        removeButton = new QPushButton("Xóa", this);
+        removeButton->setObjectName("removeButton");
+        removeButton->setProperty("variant", "danger");
+        toolbar->addStretch();
+        for (QPushButton* b : {addButton, editButton, removeButton}) {
+            b->setCursor(Qt::PointingHandCursor);
+            toolbar->addWidget(b);
+        }
+        layout->addLayout(toolbar);
     }
-    layout->addLayout(toolbar);
 
     table = new QTableWidget(0, COL_COUNT, this);
     table->setObjectName("exerciseTable");
@@ -75,11 +80,13 @@ ExercisesPage::ExercisesPage(QWidget* parent) : PageBase(parent) {
     statusLabel->setVisible(false);
     layout->addWidget(statusLabel);
 
-    connect(table, &QTableWidget::itemSelectionChanged, this, &ExercisesPage::UpdateButtons);
-    connect(table, &QTableWidget::cellDoubleClicked, this, [this] { EditClicked(); });
-    connect(addButton, &QPushButton::clicked, this, &ExercisesPage::AddClicked);
-    connect(editButton, &QPushButton::clicked, this, &ExercisesPage::EditClicked);
-    connect(removeButton, &QPushButton::clicked, this, &ExercisesPage::RemoveClicked);
+    if (canEdit) {
+        connect(table, &QTableWidget::itemSelectionChanged, this, &ExercisesPage::UpdateButtons);
+        connect(table, &QTableWidget::cellDoubleClicked, this, [this] { EditClicked(); });
+        connect(addButton, &QPushButton::clicked, this, &ExercisesPage::AddClicked);
+        connect(editButton, &QPushButton::clicked, this, &ExercisesPage::EditClicked);
+        connect(removeButton, &QPushButton::clicked, this, &ExercisesPage::RemoveClicked);
+    }
 
     Refresh();
 }
@@ -111,12 +118,14 @@ void ExercisesPage::Populate(const std::string& keepName) {
             if (e.name == keepName) table->selectRow(row);
         }
     }
-    countLabel->setText(list.empty() ? QString("Chưa có bài tập nào. Bấm Thêm để tạo bài đầu tiên.")
+    QString emptyText = canEdit ? "Chưa có bài tập nào. Bấm Thêm để tạo bài đầu tiên." : "Chưa có bài tập nào.";
+    countLabel->setText(list.empty() ? emptyText
                                      : QString("Tổng: %1 bài tập").arg(list.size()));
     UpdateButtons();
 }
 
 void ExercisesPage::UpdateButtons() {
+    if (!canEdit) return;
     bool hasSelection = !SelectedName().empty();
     editButton->setEnabled(hasSelection);
     removeButton->setEnabled(hasSelection);
@@ -131,8 +140,9 @@ void ExercisesPage::AddClicked() {
     if (dialog.exec() != QDialog::Accepted) return;
 
     std::string name = dialog.Name().toStdString();
-    if (!AddExercise(name, dialog.MET(), dialog.Hours())) {
-        ShowStatus(statusLabel, "Không thêm được bài tập: dữ liệu không hợp lệ hoặc trùng tên.", true);
+    AdminError error = AddExercise(actorID, name, dialog.MET(), dialog.Hours());
+    if (error != AdminError::OK) {
+        ShowStatus(statusLabel, Q("Không thêm được bài tập. " + AdminErrorText(error)), true);
         return;
     }
     Populate(name);
@@ -147,12 +157,14 @@ void ExercisesPage::EditClicked() {
     ExerciseDialog dialog(exercises[index], this);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    if (!UpdateExercise(name, dialog.MET(), dialog.Hours())) {
-        ShowStatus(statusLabel, "Không sửa được: bài tập không còn tồn tại hoặc dữ liệu không hợp lệ.", true);
+    std::string newName = dialog.Name().toStdString();
+    AdminError error = UpdateExercise(actorID, name, newName, dialog.MET(), dialog.Hours());
+    if (error != AdminError::OK) {
+        ShowStatus(statusLabel, Q("Không sửa được bài tập. " + AdminErrorText(error)), true);
         return;
     }
-    Populate(name);
-    ShowStatus(statusLabel, "Đã cập nhật bài tập " + Q(name) + ".", false);
+    Populate(newName);
+    ShowStatus(statusLabel, "Đã cập nhật bài tập " + Q(newName) + ".", false);
 }
 
 void ExercisesPage::RemoveClicked() {
@@ -163,7 +175,8 @@ void ExercisesPage::RemoveClicked() {
                     "Xóa", true))
         return;
 
-    if (RemoveExercise(name)) ShowStatus(statusLabel, "Đã xóa bài tập " + Q(name) + ".", false);
-    else ShowStatus(statusLabel, "Không xóa được: bài tập không còn tồn tại.", true);
+    AdminError error = RemoveExercise(actorID, name);
+    if (error == AdminError::OK) ShowStatus(statusLabel, "Đã xóa bài tập " + Q(name) + ".", false);
+    else ShowStatus(statusLabel, Q("Không xóa được. " + AdminErrorText(error)), true);
     Populate("");
 }

@@ -180,7 +180,9 @@ void LoadExercises() {
             Warn("exercises.txt", no, "vượt quá giới hạn 100 bài tập");
             return;
         }
-        if (!AddExercise(f[0], met, hours)) Warn("exercises.txt", no, "bài tập không hợp lệ hoặc trùng tên");
+        if (!IsValidExercise(f[0], met, hours) || FindExercise(f[0]) != -1)
+            return Warn("exercises.txt", no, "bài tập không hợp lệ hoặc trùng tên");
+        exercises.push_back({f[0], met, hours});
     });
 }
 void SaveExercises() {

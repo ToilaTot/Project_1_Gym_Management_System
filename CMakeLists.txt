@@ -115,8 +115,6 @@ if(Qt6_FOUND)
         src/gui/sidebar.h
         src/gui/text_utils.cpp
         src/gui/text_utils.h
-        src/gui/add_staff_page.cpp
-        src/gui/add_staff_page.h
         src/gui/change_password_page.cpp
         src/gui/change_password_page.h
         src/gui/exercise_dialog.cpp

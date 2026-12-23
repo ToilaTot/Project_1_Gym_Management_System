@@ -41,8 +41,8 @@ bool ChangePassword(const std::string& username);
 // Hội viên xem thông tin và số ngày còn lại (hoặc đã hết hạn bao nhiêu ngày) của chính mình.
 void ViewMyInfo(const std::string& customerID);
 
-// Xem, thêm, sửa, xóa bài tập.
-void ExerciseMenu();
+// Admin: xem, thêm, sửa, xóa bài tập. Người khác: chỉ in danh sách.
+void ExerciseMenu(const std::string& actorID);
 
 // Nhập cân nặng (kg) và tổng thời gian tập (phút, 1..1440), gọi GoiYBaiTap và in tổ hợp 1.
 // Có từ 2 tổ hợp thì lặp: k = in tổ hợp tiếp theo (vòng lại), 0 = ném InputCancelled.

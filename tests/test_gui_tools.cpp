@@ -19,7 +19,7 @@
 #include <QTableWidget>
 #include <QTimer>
 
-#include "add_staff_page.h"
+#include "test_helpers.h"
 #include "auth.h"
 #include "change_password_page.h"
 #include "customers.h"
@@ -158,7 +158,8 @@ static void TestStatsPage() {
 
 static void TestExercisesPage() {
     ResetData();
-    ExercisesPage page;
+    AddTestAdmin();
+    ExercisesPage page("admin");
     page.resize(900, 600);
     page.show();
     auto* table = Find<QTableWidget>(page, "exerciseTable");
@@ -174,7 +175,7 @@ static void TestExercisesPage() {
     assert(exercises.empty());
 
     // ---- Thêm: từng giới hạn bị chặn ngay trong hộp thoại, rồi nhập đúng ----
-    assert(AddExercise("Yoga", 2.5, 1));
+    assert(AddExercise("admin", "Yoga", 2.5, 1) == AdminError::OK);
     WithModal([](QWidget& dlg) {
         auto* err = Label(dlg, "errorLabel");
         auto rejected = [&](const QString& name, const QString& met, const QString& hours,
@@ -211,9 +212,13 @@ static void TestExercisesPage() {
     assert(edit->isEnabled() && remove->isEnabled());   // bài vừa thêm được chọn sẵn
     SaveShot(page, "b6_exercises");
 
-    // ---- Sửa: điền sẵn, tên khóa, giới hạn vẫn áp ----
+    // ---- Sửa: điền sẵn, giới hạn và trùng tên vẫn áp ----
     WithModal([](QWidget& dlg) {
-        assert(!Find<QLineEdit>(dlg, "exerciseNameEdit")->isEnabled());
+        assert(Find<QLineEdit>(dlg, "exerciseNameEdit")->text() == "Chạy bộ");
+        Type(dlg, "exerciseNameEdit", "Yoga");
+        Click(dlg, "okButton");
+        assert(dlg.isVisible() && Label(dlg, "errorLabel")->text().contains("Đã có bài tập tên này"));
+        Type(dlg, "exerciseNameEdit", "Chạy bộ");
         assert(Find<QLineEdit>(dlg, "metEdit")->text() == "8");
         assert(Find<QLineEdit>(dlg, "hoursEdit")->text() == "0.5");
         Type(dlg, "metEdit", "99");
@@ -228,11 +233,21 @@ static void TestExercisesPage() {
     assert(status->text() == "Đã cập nhật bài tập Chạy bộ.");
 
     // ---- Sửa rồi Lưu mà không gõ gì: giá trị lẻ không bị làm tròn ----
-    assert(UpdateExercise("Chạy bộ", 7.123456789, 0.333333333333));
+    assert(UpdateExercise("admin", "Chạy bộ", "Chạy bộ", 7.123456789, 0.333333333333) == AdminError::OK);
     page.Refresh();
     WithModal([](QWidget& dlg) { Click(dlg, "okButton"); }, [&] { edit->click(); });
     i = FindExercise("Chạy bộ");
     assert(exercises[i].MET == 7.123456789 && exercises[i].hours == 0.333333333333);
+
+    // ---- Đổi tên rồi đổi lại ----
+    for (const char* newName : {"Chạy dốc", "Chạy bộ"}) {
+        WithModal([&](QWidget& dlg) {
+            Type(dlg, "exerciseNameEdit", newName);
+            Click(dlg, "okButton");
+        }, [&] { edit->click(); });
+        assert(FindExercise(newName) >= 0 && exercises.size() == 2);
+        assert(status->text() == "Đã cập nhật bài tập " + QString(newName) + ".");
+    }
 
     // ---- Xóa: Hủy thì giữ, xác nhận thì xóa ----
     WithModal([](QWidget& box) {
@@ -245,10 +260,20 @@ static void TestExercisesPage() {
     assert(FindExercise("Chạy bộ") == -1 && exercises.size() == 1);
     assert(table->rowCount() == 1 && !edit->isEnabled() && !remove->isEnabled());
     assert(status->text() == "Đã xóa bài tập Chạy bộ.");
+
+    // ---- Nhân viên chỉ xem: không có nút Thêm, Sửa, Xóa ----
+    string staffID = AddTestStaff("Tran Quan Ly");
+    ExercisesPage readOnly(staffID);
+    assert(!readOnly.findChild<QPushButton*>("addButton"));
+    assert(!readOnly.findChild<QPushButton*>("editButton"));
+    assert(!readOnly.findChild<QPushButton*>("removeButton"));
+    assert(Find<QTableWidget>(readOnly, "exerciseTable")->rowCount() == 1);
+    assert(Label(readOnly, "pageTitle")->text() == "Danh sách bài tập");
 }
 
 static void TestSuggestPage() {
     ResetData();
+    AddTestAdmin();
     SuggestPage page(false);
     page.resize(900, 600);
     page.show();
@@ -260,15 +285,15 @@ static void TestSuggestPage() {
 
     // ---- Chưa có bài tập: báo rõ, khóa nút; lời nhắn theo vai trò ----
     assert(!empty->isHidden() && empty->text().contains("Chưa có bài tập nào"));
-    assert(empty->text().contains("liên hệ nhân viên"));
+    assert(empty->text().contains("liên hệ quản trị viên"));
     assert(!button->isEnabled() && table->isHidden());
     SaveShot(page, "b6_suggest_empty");
-    SuggestPage staffPage(true);
-    assert(Label(staffPage, "noExercisesLabel")->text().contains("trang Quản lý bài tập"));
+    SuggestPage adminPage(true);
+    assert(Label(adminPage, "noExercisesLabel")->text().contains("trang Quản lý bài tập"));
 
-    assert(AddExercise("Chạy bộ", 8, 0.5));      // 30 phút
-    assert(AddExercise("Đạp xe", 6, 0.5));       // 30 phút
-    assert(AddExercise("Bơi", 7, 0.75));         // 45 phút, 315 kcal: thua Chạy bộ + Đạp xe (420)
+    assert(AddExercise("admin", "Chạy bộ", 8, 0.5) == AdminError::OK);      // 30 phút
+    assert(AddExercise("admin", "Đạp xe", 6, 0.5) == AdminError::OK);       // 30 phút
+    assert(AddExercise("admin", "Bơi", 7, 0.75) == AdminError::OK);         // 45 phút, 315 kcal: thua Chạy bộ + Đạp xe (420)
     page.Refresh();
     assert(empty->isHidden() && button->isEnabled());
 
@@ -311,7 +336,7 @@ static void TestSuggestPage() {
 
 static void TestChangePasswordPage() {
     ResetData();
-    string id = AddStaff("Tran Quan Ly");
+    string id = AddTestStaff("Tran Quan Ly");
     ChangePasswordPage page(id);
     page.resize(900, 600);
     page.show();
@@ -349,54 +374,28 @@ static void TestChangePasswordPage() {
     assert(Find<QLineEdit>(page, "oldPasswordEdit")->text().isEmpty() && status->isHidden());
 }
 
-static void TestAddStaffPage() {
-    ResetData();
-    AddStaffPage page;
-    page.resize(900, 600);
-    page.show();
-    auto* result = Label(page, "staffResultLabel");
-    auto* status = Label(page, "statusLabel");
-
-    for (const char* bad : {"", "   ", "a|b", "0"}) {
-        Type(page, "staffNameEdit", bad);
-        Click(page, "createStaffButton");
-        assert(IsError(status) && result->isHidden());
-        assert(staffs.empty() && staffCounter == 0);      // không tạo gì, không tốn mã
-    }
-
-    Type(page, "staffNameEdit", "  Lê Thị Hà ");
-    Click(page, "createStaffButton");
-    assert(staffs.at("NV001").name == "Lê Thị Hà");
-    assert(accounts.at("NV001").password == "NV001" && accounts.at("NV001").role == Role::STAFF);
-    assert(result->text() == "Đã tạo nhân viên Lê Thị Hà\nMã nhân viên: NV001\nMật khẩu mặc định: NV001");
-    assert(!result->isHidden() && status->isHidden());
-    SaveShot(page, "b6_add_staff");
-
-    // Bấm lần nữa: ô tên đã trống nên không tạo trùng
-    Click(page, "createStaffButton");
-    assert(staffs.size() == 1 && IsError(status));
-
-    page.Refresh();
-    assert(result->isHidden() && status->isHidden());
-}
-
 static void TestMainWindowIntegration() {
     ResetData();
-    string staffID = AddStaff("Tran Quan Ly");
+    string staffID = AddTestStaff("Tran Quan Ly");
+    AddTestAdmin();
     {
         MainWindow staff(staffID);
-        staff.show();
-        auto* stack = Find<QStackedWidget>(staff, "pageStack");
-        assert(stack->count() == 9);
+        auto* list = staff.findChild<ExercisesPage*>();
+        assert(list && !list->findChild<QPushButton*>("addButton"));
+    }
+    {
+        MainWindow admin("admin");
+        admin.show();
+        auto* stack = Find<QStackedWidget>(admin, "pageStack");
+        assert(stack->count() == 8);
         assert(qobject_cast<StatsPage*>(stack->widget(4)));
         auto* exercisesPage = qobject_cast<ExercisesPage*>(stack->widget(5));
-        assert(exercisesPage && qobject_cast<AddStaffPage*>(stack->widget(6)));
-        auto* suggest = qobject_cast<SuggestPage*>(stack->widget(7));
-        auto* password = qobject_cast<ChangePasswordPage*>(stack->widget(8));
-        assert(suggest && password);
+        auto* suggest = qobject_cast<SuggestPage*>(stack->widget(6));
+        auto* password = qobject_cast<ChangePasswordPage*>(stack->widget(7));
+        assert(exercisesPage && suggest && password);
 
         // Bài tập thêm ở trang Quản lý thì trang Gợi ý dùng được ngay khi chuyển sang
-        auto nav = staff.findChildren<QPushButton*>("navButton");
+        auto nav = admin.findChildren<QPushButton*>("navButton");
         nav[5]->click();
         WithModal([](QWidget& dlg) {
             Type(dlg, "exerciseNameEdit", "Nhảy dây");
@@ -404,15 +403,15 @@ static void TestMainWindowIntegration() {
             Type(dlg, "hoursEdit", "0.25");
             Click(dlg, "okButton");
         }, [&] { Click(*exercisesPage, "addButton"); });
-        nav[7]->click();
+        nav[6]->click();
         assert(Find<QPushButton>(*suggest, "suggestButton")->isEnabled());
 
-        nav[8]->click();
-        Type(*password, "oldPasswordEdit", "NV001");
+        nav[7]->click();
+        Type(*password, "oldPasswordEdit", "admin123");
         Type(*password, "newPasswordEdit", "bimat");
         Type(*password, "confirmPasswordEdit", "bimat");
         Click(*password, "changePasswordButton");
-        staff.close();   // đóng phiên: SaveAll
+        admin.close();   // đóng phiên: SaveAll
     }
 
     // Nạp lại từ file: bài tập và mật khẩu mới còn nguyên
@@ -422,15 +421,14 @@ static void TestMainWindowIntegration() {
     LoadAccounts();
     assert(FindExercise("Nhảy dây") >= 0);
     Role role;
-    assert(CheckLogin(staffID, "bimat", role) == LoginResult::OK && CheckLogin(staffID, "NV001", role) != LoginResult::OK);
+    assert(CheckLogin("admin", "bimat", role) == LoginResult::OK && CheckLogin("admin", "admin123", role) != LoginResult::OK);
 
     // Hội viên chỉ có hai trang chung
     today = "16_12_2026";
     assert(AddCustomer("Nguyen Van An", "0901", "1M"));
     MainWindow member("KH000001");
     assert(member.findChild<SuggestPage*>() && member.findChild<ChangePasswordPage*>());
-    assert(!member.findChild<StatsPage*>() && !member.findChild<ExercisesPage*>() &&
-           !member.findChild<AddStaffPage*>());
+    assert(!member.findChild<StatsPage*>() && !member.findChild<ExercisesPage*>());
 }
 
 int main(int argc, char* argv[]) {
@@ -447,7 +445,6 @@ int main(int argc, char* argv[]) {
     TestExercisesPage();
     TestSuggestPage();
     TestChangePasswordPage();
-    TestAddStaffPage();
     TestMainWindowIntegration();
 
     fs::remove_all(dataDir);

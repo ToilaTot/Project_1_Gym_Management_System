@@ -11,8 +11,18 @@
 #include "exercises.h"
 #include "globals.h"
 #include "menus.h"
+#include "test_helpers.h"
 
 using namespace std;
+
+// Gọi với quyền admin (phân quyền được kiểm tra trong test_admin).
+static bool Add(const string& name, double MET, double hours) {
+    return AddExercise("admin", name, MET, hours) == AdminError::OK;
+}
+static bool Update(const string& name, double MET, double hours) {
+    return UpdateExercise("admin", name, name, MET, hours) == AdminError::OK;
+}
+static bool Remove(const string& name) { return RemoveExercise("admin", name) == AdminError::OK; }
 
 template <class F>
 static string Capture(F f) {
@@ -65,37 +75,39 @@ static void CheckConsistent(const KetQuaGoiY& r, int T) {
 }
 
 int main() {
+    AddTestAdmin();
+
     // ---- Add / Find / Update / Remove ----
     exercises.clear();
-    assert(AddExercise("Chay bo", 9.8, 1.0));
-    assert(AddExercise("Dap xe", 7.5, 0.5));
+    assert(Add("Chay bo", 9.8, 1.0));
+    assert(Add("Dap xe", 7.5, 0.5));
     assert(FindExercise("Chay bo") == 0 && FindExercise("Dap xe") == 1);
     assert(FindExercise("Boi") == -1);
-    assert(!AddExercise("Chay bo", 5, 1));               // trùng tên
-    assert(!AddExercise("Boi", 0, 1));                   // MET <= 0
-    assert(!AddExercise("Boi", -3, 1));
-    assert(!AddExercise("Boi", 8, 0));                   // hours <= 0
-    assert(!AddExercise("Boi", 8, -0.5));
-    assert(!AddExercise("Boi", 8, 0.005));               // 0.3 phút, làm tròn thành 0 phút
-    assert(!AddExercise("Boi", NAN, 1));
-    assert(!AddExercise("Boi", 8, INFINITY));
-    assert(!AddExercise("Boi", 31, 1));                  // MET vượt giới hạn
-    assert(!AddExercise("Boi", 8, 25));                  // dài hơn một ngày
-    assert(!AddExercise("", 8, 1));                      // tên rỗng
-    assert(!AddExercise("Boi|loi", 8, 1));               // ký tự phân cách của file
-    assert(!AddExercise("Boi\n", 8, 1));
+    assert(!Add("Chay bo", 5, 1));               // trùng tên
+    assert(!Add("Boi", 0, 1));                   // MET <= 0
+    assert(!Add("Boi", -3, 1));
+    assert(!Add("Boi", 8, 0));                   // hours <= 0
+    assert(!Add("Boi", 8, -0.5));
+    assert(!Add("Boi", 8, 0.005));               // 0.3 phút, làm tròn thành 0 phút
+    assert(!Add("Boi", NAN, 1));
+    assert(!Add("Boi", 8, INFINITY));
+    assert(!Add("Boi", 31, 1));                  // MET vượt giới hạn
+    assert(!Add("Boi", 8, 25));                  // dài hơn một ngày
+    assert(!Add("", 8, 1));                      // tên rỗng
+    assert(!Add("Boi|loi", 8, 1));               // ký tự phân cách của file
+    assert(!Add("Boi\n", 8, 1));
     assert(exercises.size() == 2);
 
-    assert(UpdateExercise("Dap xe", 8.0, 0.75));
+    assert(Update("Dap xe", 8.0, 0.75));
     assert(exercises[1].MET == 8.0 && exercises[1].hours == 0.75);
-    assert(!UpdateExercise("Dap xe", 0, 1));             // giá trị sai: không đổi gì
-    assert(!UpdateExercise("Dap xe", 8, -1));
+    assert(!Update("Dap xe", 0, 1));             // giá trị sai: không đổi gì
+    assert(!Update("Dap xe", 8, -1));
     assert(exercises[1].MET == 8.0 && exercises[1].hours == 0.75);
-    assert(!UpdateExercise("Boi", 8, 1));                // không có bài
+    assert(!Update("Boi", 8, 1));                // không có bài
 
-    assert(AddExercise("Yoga", 2.5, 1));
-    assert(RemoveExercise("Chay bo"));
-    assert(!RemoveExercise("Chay bo"));
+    assert(Add("Yoga", 2.5, 1));
+    assert(Remove("Chay bo"));
+    assert(!Remove("Chay bo"));
     assert(exercises.size() == 2 && exercises[0].name == "Dap xe" && exercises[1].name == "Yoga");
 
     // ---- Calories: round(MET × weight × hours) ----
@@ -135,7 +147,7 @@ int main() {
 
     // ---- (b) 12 bài giống hệt nhau, vừa 3 bài: C(12,3) = 220 tổ hợp, dừng ở đúng 10 ----
     exercises.clear();
-    for (int i = 0; i < 12; i++) assert(AddExercise("giong" + to_string(i), 8, 0.25));
+    for (int i = 0; i < 12; i++) assert(Add("giong" + to_string(i), 8, 0.25));
     r = Solve(45, 60);
     assert(r.caloLonNhat == 360 && r.cacToHop.size() == 10);
     CheckConsistent(r, 45);
@@ -191,8 +203,8 @@ int main() {
 
     // ---- Giới hạn 100 bài ----
     exercises.clear();
-    for (int i = 0; i < 100; i++) assert(AddExercise("bai" + to_string(i), 5, 0.5));
-    assert(!AddExercise("bai thu 101", 5, 0.5) && exercises.size() == 100);
+    for (int i = 0; i < 100; i++) assert(Add("bai" + to_string(i), 5, 0.5));
+    assert(!Add("bai thu 101", 5, 0.5) && exercises.size() == 100);
     assert(GoiYBaiTap(60, 1440, r) == LoiGoiY::OK);
     exercises.push_back({"bai thu 101", 5, 0.5});            // vượt giới hạn không qua AddExercise
     assert(GoiYBaiTap(60, 60, r) == LoiGoiY::QUA_NHIEU_BAI && r.cacToHop.empty());
@@ -205,7 +217,7 @@ int main() {
         for (int i = 0; i < n; i++) {
             double MET = 1 + (rng() % 200) / 10.0;             // 1.0 .. 20.9
             double hours = (5 + rng() % 116) / 60.0;           // 5 .. 120 phút
-            assert(AddExercise("bai" + to_string(i), MET, hours));
+            assert(Add("bai" + to_string(i), MET, hours));
         }
         int T = 1 + rng() % 240;                               // 1 .. 240 phút
         double kg = 40 + rng() % 80;
