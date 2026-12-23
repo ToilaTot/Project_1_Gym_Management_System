@@ -423,48 +423,19 @@ static void TestStatistics() {
     assert(s.packages[1].name == "(đã xóa)" && s.packages[1].revenue == 900000 && s.totalRevenue == 2500000);
 }
 
-// ---- gói tập hiện tại của hội viên ----
-static void TestCurrentPackage() {
+// ---- gói của lần mua gần nhất ----
+static void TestCurrentPackageIDs() {
     SetupGym();
-    // Không có giao dịch (dữ liệu cũ), hoặc không có khách này
-    customers["KH000009"] = {"KH000009", "Cu", "", "1_12_2026", "1_1_2027"};
-    for (const char* id : {"KH000009", "KH999999", ""}) {
-        CurrentPackage p = GetCurrentPackage(id);
-        assert(!p.hasTransaction && !p.packageExists && p.gymPackageID.empty() && p.purchaseDate.empty());
-        assert(CurrentPackageText(p, false) == "Chưa rõ" && CurrentPackageText(p, true) == "Chưa rõ");
-    }
-
-    // Nhiều giao dịch: lấy ngày mới nhất, không lẫn giao dịch của khách khác
-    string a = AddMember("1M", "9_10_2026");
-    string now = today;
-    today = "10_11_2026";                                 // so theo ngày, không theo chuỗi: "9_..." > "10_..."
-    assert(RenewPackage(a, "3M"));
-    today = now;
-    string b = AddMember("1M", "15_12_2026");
-    CurrentPackage p = GetCurrentPackage(a);
-    assert(p.hasTransaction && p.packageExists && p.gymPackageID == "3M" && p.name == "Goi 3 thang");
-    assert(p.durationDays == 90 && p.purchaseDate == "10_11_2026" && p.price == 800000);
-    assert(GetCurrentPackage(b).gymPackageID == "1M" && GetCurrentPackage(b).purchaseDate == "15_12_2026");
-    assert(CurrentPackageText(p, false) == "Goi 3 thang");
-    assert(CurrentPackageText(p, true) == "Goi 3 thang (đã hết hạn)");
-
-    // Giao dịch cũ nằm cuối file không thắng; cùng ngày thì lần ghi sau thắng
-    transactions.push_back({"1_1_2026", a, "1M", 1});
-    assert(GetCurrentPackage(a).gymPackageID == "3M");
-    transactions.push_back({"10_11_2026", a, "1M", 300000});
-    assert(GetCurrentPackage(a).gymPackageID == "1M" && CurrentPackageIDs().at(a) == "1M");
-
-    // Đổi giá gói: giá đã trả giữ nguyên
-    assert(UpdatePackage("admin", "1M", "Goi 1 thang", 30, 999999) == AdminError::OK);
-    assert(GetCurrentPackage(b).price == 300000);
-
-    // Gói đã bị xóa: vẫn có mã gói, ngày mua và giá từ giao dịch
-    gymPackages.erase("1M");
-    p = GetCurrentPackage(b);
-    assert(p.hasTransaction && !p.packageExists && p.gymPackageID == "1M" && p.name.empty());
-    assert(p.purchaseDate == "15_12_2026" && p.price == 300000);
-    assert(CurrentPackageText(p, false) == "Chưa rõ (mã gói 1M)");
-    assert(CurrentPackageText(p, true) == "Chưa rõ (mã gói 1M) (đã hết hạn)");
+    transactions = {
+        {"9_10_2026", "KH000001", "1M", 300000},
+        {"10_11_2026", "KH000001", "3M", 800000},        // so theo ngày, không theo chuỗi: "9_..." > "10_..."
+        {"15_12_2026", "KH000002", "1M", 300000},
+        {"1_1_2026", "KH000001", "1M", 300000},          // giao dịch cũ nằm cuối file không thắng
+    };
+    auto current = CurrentPackageIDs();
+    assert(current.size() == 2 && current.at("KH000001") == "3M" && current.at("KH000002") == "1M");
+    transactions.push_back({"10_11_2026", "KH000001", "1M", 300000});   // cùng ngày: lần ghi sau thắng
+    assert(CurrentPackageIDs().at("KH000001") == "1M");
 }
 
 // ---- doanh thu theo tháng ----
@@ -751,7 +722,7 @@ int main() {
     TestExerciseValidation();
     TestPackages();
     TestStatistics();
-    TestCurrentPackage();
+    TestCurrentPackageIDs();
     TestMonthlyRevenue();
     TestUpdatePackageInRequest();
     TestRenewQueueClosed();

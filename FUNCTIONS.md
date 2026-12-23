@@ -207,8 +207,6 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | AdminError SetRenewQueueOpen(actorID, open)                      | Đóng hoặc mở hàng đợi gia hạn. Khi đóng, SendRenewRequest, RenewPackage, CreateCustomer từ chối; ProcessNextRequest vẫn chạy. Quy trình đổi giá: đóng hàng đợi → duyệt hoặc từ chối hết yêu cầu → sửa gói → mở lại hàng đợi |
 | AdminError RemovePackage(actorID, ID)                            | Chặn nếu gói đang trong yêu cầu chờ duyệt, hoặc có hội viên còn hạn mà lần mua gần nhất là gói đó                     |
 | unordered_map CurrentPackageIDs()                                | customerID → gói của lần mua gần nhất                                                                                 |
-| CurrentPackage GetCurrentPackage(customerID)                     | Không cần quyền admin. Gói trong giao dịch gần nhất của khách (cùng ngày thì lần ghi sau): hasTransaction, packageExists, gymPackageID, name, durationDays, purchaseDate, price. Không có giao dịch: hasTransaction = false. Gói đã bị xóa: packageExists = false, vẫn có mã gói, ngày mua, giá |
-| string CurrentPackageText(package, expired)                      | Tên gói để hiển thị: tên gói, "Chưa rõ (mã gói X)" nếu gói đã xóa, "Chưa rõ" nếu không có giao dịch; có giao dịch mà thẻ hết hạn thì thêm "(đã hết hạn)" |
 
 ### 12. Thống kê (core/statistics, chỉ admin)
 
