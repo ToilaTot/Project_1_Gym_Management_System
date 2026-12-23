@@ -1,1 +1,2 @@
 NV001|Nhân viên mặc định
+admin|Quản trị viên mặc định

@@ -45,7 +45,7 @@ Project_1_Gym_Management_System/
 ├── docs/                    # file Word gốc, So_do_ER.png
 ├── src/
 │   ├── core/                # không dùng cin, không dùng Qt
-│   │   ├── models.h         # struct Customer, Staff, Account, GymPackage, Exercise; enum Role, RequestStatus
+│   │   ├── models.h         # struct Customer, Staff, Account, GymPackage, Transaction, Exercise; enum Role, RequestStatus
 │   │   ├── globals.h/.cpp   # biến toàn cục, today, customerCounter, staffCounter
 │   │   ├── date_utils.*     # nhóm 1
 │   │   ├── storage.*        # nhóm 3: Split, load/save, BuildExpiryHeap, LoadAll, SaveAll
@@ -54,6 +54,7 @@ Project_1_Gym_Management_System/
 │   │   ├── registrations.*  # nhóm 6: prefixSum
 │   │   ├── renewal.*        # nhóm 7
 │   │   └── exercises.*      # nhóm 8
+│   │                        # giai đoạn C: accounts.* (nhóm 10), packages.* (nhóm 11), statistics.* (nhóm 12)
 │   ├── console/
 │   │   ├── input.*          # nhóm 2: ReadLine, ReadInt, ReadDouble, ReadDate
 │   │   ├── menus.*          # nhóm 9 + các hàm print*, ReviewNextRequest, SuggestExercises
@@ -61,7 +62,7 @@ Project_1_Gym_Management_System/
 │   └── gui/                 # giai đoạn B: main.cpp, main_window.*, sidebar.*, các trang
 ├── resources/style.qss      # giao diện (thanh bên tối, nội dung sáng), nhúng vào gym_gui.exe
 ├── tests/                   # test_dates.cpp, test_prefix.cpp, ...
-└── data/                    # 8 file .txt theo FUNCTIONS.md
+└── data/                    # 9 file .txt theo FUNCTIONS.md
 ```
 
 ## Giai đoạn A: bản console
@@ -109,12 +110,15 @@ MainWindow đóng ──> SaveAll
 | --- | --- | --- |
 | Đăng nhập | Tất cả | kiểm tra `accounts` (phần lõi của `Login`) |
 | Quản lý khách hàng (bảng, tìm, thêm, sửa, xóa, tra cứu) | Nhân viên | `AddCustomer`, `FindCustomer`, `UpdateCustomer`, `RemoveCustomer`, `ListGymPackages` (chọn gói) |
-| Gia hạn trực tiếp | Nhân viên | `RenewPackage` |
+| Gia hạn trực tiếp | Nhân viên, admin | `RenewPackage` |
 | Duyệt yêu cầu gia hạn | Nhân viên | `PeekNextRequest`, `ProcessNextRequest` |
 | Thẻ sắp hết hạn | Nhân viên | phần tính của `ListExpiringSoon` |
 | Thống kê đăng ký A–B | Nhân viên | phần tính của `CountRegistered` (hai `QDateEdit`) |
-| Quản lý bài tập | Nhân viên | `FindExercise`, `AddExercise`, `UpdateExercise`, `RemoveExercise` |
-| Thêm nhân viên | Nhân viên | `AddStaff` |
+| Danh sách bài tập (chỉ đọc) | Nhân viên | `exercises` |
+| Bài tập (thêm, sửa, xóa) | Admin | `AddExercise`, `UpdateExercise`, `RemoveExercise` |
+| Tài khoản | Admin | `ListAccounts`, `AddAccount`, `SetAccountLocked`, `ResetPassword`, `RemoveAccount` |
+| Gói tập | Admin | `GetGymPackages`, `AddPackage`, `UpdatePackage`, `RemovePackage` |
+| Thống kê | Admin | `ComputeStatistics` |
 | Thông tin của tôi | Hội viên | `FindCustomer`, số ngày còn lại như `ViewMyInfo` |
 | Gửi yêu cầu gia hạn | Hội viên | `SendRenewRequest` |
 | Gợi ý bài tập (nhập số phút) | Cả hai | phần tính của `RecommendExercises`, `Calories` |
@@ -175,9 +179,22 @@ Thanh bên tối, vùng nội dung sáng; bảng màu tham khảo từ laragym (
 - [x] **B7.** Chụp ảnh màn hình cho báo cáo: 15 ảnh trong `docs/screenshots/`.
   - Chụp lại: build rồi chạy từ thư mục gốc (Git Bash) `GYM_SHOT_DIR=docs/screenshots QT_QPA_PLATFORM=offscreen QT_QPA_FONTDIR=C:/Windows/Fonts ./build/shot_gui.exe`. Chương trình (`tests/shot_gui.cpp`, không nằm trong ctest) làm việc trên bản sao của `data/` trong thư mục tạm.
 
+## Giai đoạn C: vai trò quản trị viên (admin)
+
+Admin làm được mọi việc của nhân viên, cộng quản lý tài khoản, gói tập, bài tập và thống kê. Chuyển từ nhân viên sang admin: **thêm nhân viên** và **thêm, sửa, xóa bài tập** (nhân viên chỉ còn xem). Quyền kiểm tra trong core. Tài khoản mặc định: `admin` / `admin123`.
+
+- [x] **C1. Vai trò ADMIN, khóa tài khoản:** `Role::ADMIN`, `Account::locked`, `CheckLogin` trả `LoginResult`, `IsAdmin`, `accounts.txt` thêm trạng thái khóa (vẫn đọc file cũ), `EnsureDefaultAccounts`.
+- [x] **C2. Quản lý tài khoản và quyền bài tập:** `AdminError`, `core/accounts`; `AddExercise`, `UpdateExercise`, `RemoveExercise` nhận `actorID`; bỏ trang và mục menu "Thêm nhân viên".
+- [x] **C3. Gói tập, lịch sử mua, thống kê:** `core/packages`, `core/statistics`, `Transaction` ghi trong `RenewPackage`, `transactions.txt`, `gym_packages.txt` được ghi lại.
+- [x] **C4. Console:** "MENU QUẢN TRỊ" (12 mục chung + tài khoản, gói tập, thống kê).
+- [x] **C5. Qt:** nhóm "QUẢN TRỊ" trên sidebar (`AccountsPage`, `PackagesPage`, `ExercisesPage`, `StatisticsPage`; `FormDialog` dùng chung). Menu admin xếp sát hơn để hiện đủ ở cửa sổ cao 700, thấp hơn thì cuộn. Test: `test_gui_admin`.
+- [x] **C6. Dữ liệu mẫu, ảnh, tài liệu:** `gen_sample_data` tạo admin và 40 khách, mỗi khách 1–3 lần mua rải trong khoảng 7 tháng, có giao dịch trong tháng sinh; ảnh `docs/screenshots/` (01–09, 11–21; số 10 "Thêm nhân viên" đã bỏ).
+  - Test phân quyền, ràng buộc tài khoản và gói, kiểm tra bài tập, thống kê, đọc file accounts cũ: `test_admin`.
+  - Còn lại: vẽ lại `docs/So_do_ER.png` (thêm vai trò ADMIN, trạng thái khóa, bảng giao dịch).
+
 ## Điểm cần quyết định (1–2 đã quyết, 3–4 còn mở)
 
-1. **Đã quyết: thêm mục "Thêm nhân viên" vào `StaffMenu`** (thành 12 chức năng, gọi `AddStaff`; mật khẩu mặc định = staffID). `FUNCTIONS.md` đã cập nhật.
+1. **Đã quyết: thêm mục "Thêm nhân viên" vào `StaffMenu`** (thành 12 chức năng, gọi `AddStaff`; mật khẩu mặc định = staffID). `FUNCTIONS.md` đã cập nhật. Sang giai đoạn C, mục này chuyển thành quyền của admin ("Quản lý tài khoản").
    Sau A8 bổ sung thêm mục 13 "Hiển thị toàn bộ khách hàng" (`GetAllCustomers` trong core, `ListAllCustomers` trong console); `StaffMenu` thành 13 chức năng.
 2. **Đã quyết: không làm benchmark `unordered_map` so với mảng.** Đã bỏ ghi chú "Có đo so sánh với duyệt mảng" khỏi bảng mục 5 của `SPEC.md`; báo cáo không nhắc phép đo này.
 3. **Ngày B trước 1_1_2000** (`ConvertToDays` trả -1) hiện rơi vào thông báo "Ngày nhập vào không hợp lệ". Chấp nhận được; nếu muốn rõ hơn thì thêm thông báo riêng cho ngày kết thúc.

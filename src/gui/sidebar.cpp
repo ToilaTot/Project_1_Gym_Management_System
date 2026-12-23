@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 
 Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
@@ -55,6 +56,7 @@ Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
     scroll->setObjectName("navScroll");
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
+    scroll->verticalScrollBar()->setObjectName("navScrollBar");
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* content = new QFrame(scroll);
     content->setObjectName("navContent");
@@ -89,10 +91,15 @@ void Sidebar::SetUser(const QString& name, const QString& ID, const QString& rol
     userInfoLabel->setText(ID + "  ·  " + roleText);
 }
 
+void Sidebar::SetCompact() {
+    setProperty("compact", true);
+    itemLayout->setSpacing(2);
+}
+
 void Sidebar::AddSection(const QString& title) {
     auto* label = new QLabel(title, this);
     label->setObjectName("sectionTitle");
-    if (itemLayout->count() > 0) itemLayout->addSpacing(10);
+    if (itemLayout->count() > 0) itemLayout->addSpacing(property("compact").toBool() ? 6 : 10);
     itemLayout->addWidget(label);
 }
 

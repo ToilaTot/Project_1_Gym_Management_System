@@ -13,6 +13,8 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QTableWidget>
 #include <QTimer>
@@ -110,6 +112,9 @@ static void TestAdminMenu() {
     bool hasSection = false;
     for (QLabel* l : admin.findChildren<QLabel*>("sectionTitle")) hasSection |= l->text() == "QUẢN TRỊ";
     assert(hasSection);
+    QCoreApplication::processEvents();
+    auto* scroll = admin.findChild<QScrollArea*>("navScroll");
+    assert(admin.height() == 700 && scroll && scroll->verticalScrollBar()->maximum() == 0);   // không phải cuộn
 
     MainWindow staff(staffID);
     assert(!staff.findChild<AccountsPage*>() && !staff.findChild<PackagesPage*>() &&

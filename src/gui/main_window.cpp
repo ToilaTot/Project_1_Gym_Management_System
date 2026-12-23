@@ -76,6 +76,7 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
     if (role != Role::MEMBER) {
         sidebar->SetUser(name, ID, role == Role::ADMIN ? "Quản trị viên" : "Nhân viên");
+        if (role == Role::ADMIN) sidebar->SetCompact();
         QStringList pages = {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW, PAGE_EXPIRING, PAGE_STATS};
         if (role == Role::STAFF) pages << PAGE_EXERCISE_LIST;   // admin quản lý bài tập ở nhóm QUẢN TRỊ
         AddSection("NHÂN VIÊN", pages);

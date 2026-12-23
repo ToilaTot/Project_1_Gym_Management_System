@@ -4,7 +4,7 @@
 
 #include "auth.h"
 
-// Nhóm 11: thống kê (chỉ admin).
+// Nhóm 12: thống kê (chỉ admin).
 
 struct PackageStats {
     std::string gymPackageID;   // rỗng ở dòng "chưa rõ gói"

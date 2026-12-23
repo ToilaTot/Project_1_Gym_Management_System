@@ -1,52 +1,61 @@
 # Project 1: Hệ thống quản lý phòng gym (báo cáo ý tưởng)
 
-Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung; code mẫu được định dạng lại thành khối code. Sơ đồ ER: `docs/So_do_ER.png`. Danh sách hàm cần code: `FUNCTIONS.md`.
+Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được định dạng lại thành khối code. Phần về vai trò quản trị viên (admin), quản lý tài khoản, gói tập và thống kê được bổ sung sau. Sơ đồ ER: `docs/So_do_ER.png` (vẽ trước khi có admin, chưa có trạng thái khóa và bảng giao dịch). Danh sách hàm cần code: `FUNCTIONS.md`.
 
 ## 1. Mục tiêu
 
 - Xây dựng một ứng dụng quản lý thông tin hội viên của một phòng gym bằng C++.
-- Hệ thống có hai tác nhân: nhân viên (quản lý toàn bộ dữ liệu) và hội viên (chỉ xem thông tin của mình, gửi yêu cầu gia hạn và xin gợi ý bài tập trong khoảng thời gian và cân nặng cho trước). Người dùng đăng nhập trước, sau đó chương trình hiện menu tương ứng với vai trò.
+- Hệ thống có ba tác nhân: quản trị viên (admin: làm mọi việc của nhân viên, thêm quản lý tài khoản, gói tập, bài tập và xem thống kê), nhân viên (quản lý khách hàng và thẻ tập) và hội viên (chỉ xem thông tin của mình, gửi yêu cầu gia hạn và xin gợi ý bài tập trong khoảng thời gian và cân nặng cho trước). Người dùng đăng nhập trước, sau đó chương trình hiện menu tương ứng với vai trò.
 
 ## 2. Yêu cầu chức năng
 
 ### 2.1. Tác nhân
 
-- Nhân viên: đăng nhập bằng mã nhân viên (staffID); quản lý khách hàng, thẻ tập, bài tập; xem thống kê; duyệt yêu cầu gia hạn.
+- Quản trị viên (admin): đăng nhập bằng tên đăng nhập (mặc định `admin` / `admin123`); làm được mọi việc của nhân viên; thêm, khóa, xóa tài khoản; quản lý gói tập và bài tập; xem thống kê. Có thể có nhiều admin.
+- Nhân viên: đăng nhập bằng mã nhân viên (staffID) hoặc tên đăng nhập do admin đặt; quản lý khách hàng, thẻ tập; đếm đăng ký; duyệt yêu cầu gia hạn; xem (không sửa) danh sách bài tập.
 - Hội viên: đăng nhập bằng mã khách hàng (customerID), chỉ xem được dữ liệu của chính mình, gửi yêu cầu gia hạn, xin gợi ý bài tập.
 
 ### 2.2. Danh sách chức năng
 
 | STT | Chức năng | Mô tả |
 | --- | --- | --- |
-| 1 | Đăng nhập, phân quyền | Đăng nhập bằng customerID hoặc staffID kèm mật khẩu; hiện menu theo vai trò; đổi mật khẩu. |
+| 1 | Đăng nhập, phân quyền | Đăng nhập bằng mã hoặc tên đăng nhập kèm mật khẩu; hiện menu theo vai trò; tài khoản bị khóa không đăng nhập được và được báo rõ; mọi tài khoản đổi được mật khẩu của mình. |
 | 2 | Thêm khách hàng | Nhập họ tên, SĐT và chọn gói tập. Hệ thống tự sinh customerID duy nhất, lấy ngày đăng ký là hôm nay, đặt ngày hết hạn bằng ngày đăng ký rồi gọi RenewPackage với gói đã chọn để tính hạn thẻ. Tự tạo tài khoản hội viên với mật khẩu mặc định và tăng prefixSum của ngày hôm nay (mục 6.7). |
 | 3 | Xóa khách hàng | Xóa theo mã khách hàng (kèm tài khoản). |
 | 4 | Sửa thông tin | Sửa họ tên, SĐT (mã khách hàng không đổi). |
 | 5 | Thống kê đăng ký theo khoảng ngày | Nhập hai ngày A và B, đưa ra số khách đã đăng ký trong khoảng đó. A không được trước 1_1_2000 và B không được sau ngày hôm nay (mục 6.2). |
 | 6 | Cảnh báo thẻ sắp hết hạn | Liệt kê khách có thẻ còn từ 0 đến 7 ngày. Thẻ đã hết hạn (hạn trước hôm nay) bị loại khỏi heap và không hiển thị. |
 | 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). |
-| 8 | Quản lý bài tập | Nhân viên thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). |
+| 8 | Quản lý bài tập | Admin thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). Nhân viên chỉ xem danh sách. |
 | 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời gian S phút (người dùng nhập cân nặng và S bằng số phút nguyên từ 1 đến 1440; cả nhân viên và hội viên dùng được). |
 | 10 | Xem thông tin cá nhân | Hội viên xem hạn thẻ của chính mình. |
 | 11 | Tra cứu khách hàng | Nhân viên nhập customerID để xem họ tên, SĐT, ngày đăng ký, ngày hết hạn thẻ. |
-| 12 | Thêm nhân viên | Nhân viên tạo tài khoản nhân viên mới (mã NVxxx tự sinh, mật khẩu mặc định trùng mã). |
+| 12 | Thêm nhân viên | Chuyển thành quyền của admin, gộp vào chức năng 14. |
 | 13 | Hiển thị toàn bộ khách hàng | Nhân viên xem bảng mọi khách (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái thẻ) kèm tổng số khách, sắp theo mã. |
+| 14 | Quản lý tài khoản (admin) | Xem danh sách tài khoản nhân viên và admin; thêm nhân viên hoặc admin; khóa, mở khóa; xóa; đặt lại mật khẩu. Không tự khóa, tự xóa; không khóa, xóa admin cuối cùng; tên đăng nhập không trùng. |
+| 15 | Quản lý gói tập (admin) | Thêm gói; sửa tên, giá, thời hạn; xóa gói. Không xóa gói đang có hội viên còn hạn dùng hoặc đang nằm trong yêu cầu gia hạn chờ duyệt. |
+| 16 | Thống kê (admin) | Tổng số hội viên, số còn hạn, sắp hết hạn (7 ngày), đã hết hạn; số hội viên và lượt mua theo từng gói; doanh thu tổng và tháng này. |
 
 ### 2.3. Bảng phân quyền
 
-| Chức năng | Nhân viên | Hội viên |
-| --- | --- | --- |
-| Thêm, xóa, sửa thông tin khách | Có | Không |
-| Thống kê đăng ký theo khoảng ngày | Có | Không |
-| Danh sách thẻ sắp hết hạn | Có | Không |
-| Gia hạn thẻ | Xử lý trực tiếp | Gửi yêu cầu |
-| Duyệt yêu cầu gia hạn | Có | Không |
-| Quản lý bài tập | Có | Không |
-| Xem thông tin khách | Của mọi khách | Chỉ của mình |
-| Hiển thị toàn bộ khách hàng | Có | Không |
-| Thêm nhân viên | Có | Không |
-| Gợi ý bài tập trong S phút | Có | Có |
-| Đổi mật khẩu | Có | Có |
+| Chức năng | Admin | Nhân viên | Hội viên |
+| --- | --- | --- | --- |
+| Thêm, xóa, sửa thông tin khách | Có | Có | Không |
+| Thống kê đăng ký theo khoảng ngày | Có | Có | Không |
+| Danh sách thẻ sắp hết hạn | Có | Có | Không |
+| Gia hạn thẻ | Xử lý trực tiếp | Xử lý trực tiếp | Gửi yêu cầu |
+| Duyệt yêu cầu gia hạn | Có | Có | Không |
+| Xem danh sách bài tập | Có | Có | Không |
+| Thêm, sửa, xóa bài tập | Có | Không | Không |
+| Xem thông tin khách | Của mọi khách | Của mọi khách | Chỉ của mình |
+| Hiển thị toàn bộ khách hàng | Có | Có | Không |
+| Quản lý tài khoản nhân viên, admin | Có | Không | Không |
+| Quản lý gói tập | Có | Không | Không |
+| Thống kê hội viên, gói, doanh thu | Có | Không | Không |
+| Gợi ý bài tập trong S phút | Có | Có | Có |
+| Đổi mật khẩu | Có | Có | Có |
+
+Quyền được kiểm tra trong phần xử lý (core), không chỉ ẩn nút: mỗi hàm quản trị nhận `actorID` của người đang thao tác và trả lỗi không đủ quyền nếu người đó không phải admin đang hoạt động.
 
 ## 3. Sơ đồ tổng quan hệ thống
 
@@ -54,7 +63,8 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
                  Đăng nhập, phân quyền (unordered_map accounts)
                                     │
           ┌─────────────────────────┴──────────────────────────┐
- Menu nhân viên: toàn bộ chức năng          Menu hội viên: xem cá nhân, xin gia hạn, gợi ý bài tập
+ Menu admin / nhân viên (admin thêm: tài khoản,       Menu hội viên: xem cá nhân, xin gia hạn, gợi ý bài tập
+ gói tập, bài tập, thống kê)
           │
  ┌────────────────────┬──────────────────────────────────┬─────────────────────────┐
  Quản lý khách hàng    Quản lý thẻ tập                      Gợi ý bài tập
@@ -65,6 +75,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`, giữ nguyên nội dung
  key = customerID      Duyệt yêu cầu gia hạn: queue
  │                     │                                     │
  └── File lưu trữ: customers.txt, accounts.txt, staffs.txt, gym_packages.txt, exercises.txt,
+                   transactions.txt,
                    renew_requests.txt, prefix_sum.txt, counters.txt ──┘
 ```
 
@@ -98,13 +109,14 @@ unordered_map<string, Staff> staffs;   // key = staffID
 ### 4.3. Phân quyền đăng nhập
 
 ```cpp
-enum class Role { STAFF, MEMBER };
+enum class Role { STAFF, MEMBER, ADMIN };
 struct Account {
-    string username;     // staffID (nhân viên) hoặc customerID (hội viên)
+    string username;     // staffID, customerID hoặc tên do admin đặt
     string password;     // mật khẩu dạng chuỗi thường
     Role role;
+    bool locked;         // tài khoản bị khóa không đăng nhập được
 };
-unordered_map<string, Account> accounts;   // key = username (staffID hoặc customerID)
+unordered_map<string, Account> accounts;   // key = username
 ```
 
 ### 4.4. Bài tập thể lực
@@ -137,23 +149,41 @@ queue<string> renewQueue;                         // customerID theo thứ tự 
 - Mã khách hàng và mã nhân viên tự sinh theo bộ đếm (KH000001, KH000002, ...; NV001, NV002, ...). Hai bộ đếm được lưu trong `counters.txt` để không sinh trùng mã sau khi khởi động lại.
 - Ngày tháng (registerDate, expiryDate) lưu dạng chuỗi `d_m_y`, ví dụ "9_12_2026". Khi so sánh hoặc cộng ngày thì đổi sang số ngày kể từ 1_1_2000 bằng `ConvertToDays`, đổi ngược bằng `ToDateString` (mục 6.1).
 
+### 4.6. Lịch sử mua gói (giao dịch)
+
+```cpp
+struct Transaction {
+    string date;          // ngày mua, dạng d_m_y
+    string customerID;
+    string gymPackageID;
+    int price;            // giá tại thời điểm mua
+};
+vector<Transaction> transactions;   // theo thứ tự mua, lưu trong transactions.txt
+```
+
+- Mỗi lần mua gói (đăng ký mới, gia hạn trực tiếp, duyệt yêu cầu) ghi một dòng. Đây là dữ liệu lịch sử: đổi giá gói, xóa gói hay xóa khách không làm thay đổi các dòng đã ghi.
+
 **Ghi chú sơ đồ ER**
 
-- **ACCOUNT – STAFF và ACCOUNT – CUSTOMER (1 – 0..1):** mỗi nhân viên và mỗi khách hàng có đúng một tài khoản; mỗi tài khoản thuộc đúng một nhân viên hoặc một khách hàng, phân biệt bằng `role`. `username` vừa là khóa chính của ACCOUNT vừa là khóa ngoại tới `staffID` hoặc `customerID`.
+- **ACCOUNT – STAFF và ACCOUNT – CUSTOMER (1 – 0..1):** mỗi nhân viên, admin và khách hàng có đúng một tài khoản; mỗi tài khoản thuộc đúng một người trong `staffs` (vai trò STAFF hoặc ADMIN) hoặc một khách hàng, phân biệt bằng `role`. `username` vừa là khóa chính của ACCOUNT vừa là khóa ngoại tới `staffID` hoặc `customerID`.
 - **CUSTOMER – RENEW_REQUEST (1 – 0..1):** hệ thống chỉ lưu yêu cầu đang chờ duyệt, mỗi khách tối đa một yêu cầu (`renewRequests` dùng `customerID` làm key, kiểm tra trùng bằng `renewRequests.count(customerID)`). Vì vậy `customerID` vừa là khóa chính vừa là khóa ngoại của RENEW_REQUEST. Yêu cầu bị xóa khi được duyệt hoặc từ chối, hệ thống không lưu lịch sử; sau đó khách có thể gửi yêu cầu mới.
 - **GYM_PACKAGE – RENEW_REQUEST (1 – 0..\*):** nhiều yêu cầu có thể cùng chọn một gói.
+- **CUSTOMER – TRANSACTION (1 – 0..\*)** và **GYM_PACKAGE – TRANSACTION (1 – 0..\*):** mỗi giao dịch ghi một khách mua một gói. Khách hoặc gói bị xóa thì giao dịch vẫn giữ lại.
 
 ## 5. Cấu trúc dữ liệu và giải thuật cho từng chức năng
 
 | Chức năng | Cách thực hiện | Độ phức tạp | Ghi chú |
 | --- | --- | --- | --- |
-| Đăng nhập, phân quyền | unordered_map tài khoản; so sánh mật khẩu nhập với Account.password; chọn menu theo Role. | O(1) trung bình | Hội viên chỉ truy cập dữ liệu của chính mình |
+| Đăng nhập, phân quyền | unordered_map tài khoản; so sánh mật khẩu nhập với Account.password, kiểm tra cờ khóa; chọn menu theo Role. | O(1) trung bình | Hội viên chỉ truy cập dữ liệu của chính mình |
 | Thêm, xóa, sửa, tìm theo mã khách hàng | unordered_map, key là customerID (tự sinh, không đổi). Sửa SĐT chỉ sửa một trường, không xóa rồi chèn lại. | O(1) trung bình | |
 | Đếm khách đăng ký từ A đến B | Mảng prefixSum, kết quả prefixSum[B] – prefixSum[A-1] | O(1) | prefixSum lưu trong prefix_sum.txt; thêm khách mới cập nhật O(1) |
 | Thẻ sắp hết hạn | Min-heap theo số ngày hết hạn (đổi d_m_y sang số nguyên bằng ConvertToDays); lấy gốc ra đến khi hạn > T + 7 (T = hôm nay). Hạn < T: đã hết hạn, lấy ra và loại luôn. Hạn từ T đến T + 7: sắp hết hạn. | O((e + k) log n) | e: số thẻ đã hết hạn bị loại ở lần này (mỗi thẻ chỉ bị loại một lần), k: số thẻ sắp hết hạn |
 | Gia hạn thẻ | RenewPackage: đổi expiryDate sang số ngày, cộng durationDays, đổi lại chuỗi, đẩy phần tử mới vào heap. | O(log n) | Cộng từ hạn cũ nếu còn hiệu lực, từ hôm nay nếu đã hết |
 | Yêu cầu gia hạn của hội viên | Map renewRequests (customerID → mã gói) kết hợp queue renewQueue: hội viên gửi vào, nhân viên duyệt theo thứ tự gửi. Nhân viên xem trước bằng PeekNextRequest (không lấy ra) rồi duyệt bằng ProcessNextRequest. | O(1) | Tránh gửi trùng yêu cầu |
 | Gợi ý bài tập trong S phút | Quy hoạch động | O(n × sMinutes) | Có truy vết để in tối đa 10 tổ hợp cùng tối ưu; calo và thời lượng bài tập được tính, làm tròn rồi đổi sang phút trước khi giải; S nhập thẳng bằng phút (mục 6.3) |
+| Quản lý tài khoản | Thêm, khóa, xóa trên unordered_map accounts và staffs; đếm admin đang hoạt động trước khi khóa, xóa. | O(1) thêm; O(a) khóa, xóa; O(a log a) liệt kê | a: số tài khoản |
+| Quản lý gói tập | unordered_map gymPackages; trước khi xóa duyệt yêu cầu chờ và gói hiện tại của hội viên còn hạn. | O(1) thêm, sửa; O(r + g + n) xóa | g: số giao dịch, r: số yêu cầu chờ, n: số khách |
+| Thống kê | Duyệt transactions một lần (lượt mua, doanh thu, gói gần nhất của mỗi khách), rồi duyệt customers một lần. | O(g log p + n log p) | p: số gói |
 
 ## 6. Chi tiết các thuật toán chính
 
@@ -287,10 +317,12 @@ TimCacToHop(i, t):
 
 ### 6.4. Đăng nhập và phân quyền
 
-- Người dùng nhập mã (customerID hoặc staffID) và mật khẩu. Đăng nhập thành công thì kiểm tra Role: nhân viên vào StaffMenu, hội viên vào MemberMenu.
+- Người dùng nhập mã hoặc tên đăng nhập và mật khẩu (`CheckLogin`). Đúng mật khẩu nhưng tài khoản bị khóa thì báo đã bị khóa; sai mật khẩu chỉ báo sai, để người lạ không dò được trạng thái. Thành công thì theo Role: nhân viên và admin vào StaffMenu (admin có thêm mục quản trị), hội viên vào MemberMenu.
 - MemberMenu chỉ nhận customerID của người đăng nhập làm tham số, nên hội viên không có đường nào xem hay sửa dữ liệu người khác.
 - Mật khẩu lưu dạng chuỗi thường trong Account.password, so sánh trực tiếp khi đăng nhập.
-- Khi thêm khách mới, hệ thống tự sinh customerID và tạo tài khoản với mật khẩu mặc định (trùng customerID). Hội viên không có SĐT vẫn đăng nhập bình thường. Có sẵn một tài khoản nhân viên ban đầu trong accounts.txt.
+- Khi thêm khách mới, hệ thống tự sinh customerID và tạo tài khoản với mật khẩu mặc định (trùng customerID). Hội viên không có SĐT vẫn đăng nhập bình thường.
+- Khi khởi động, nếu không còn tài khoản admin nào thì tạo `admin` / `admin123`; dữ liệu hoàn toàn mới còn tạo sẵn nhân viên NV001.
+- `accounts.txt` mỗi dòng `username|password|ADMIN/STAFF/MEMBER|ACTIVE/LOCKED`. File kiểu cũ (3 trường) vẫn đọc được, tài khoản cũ không bị khóa.
 
 ### 6.5. Hàng đợi yêu cầu gia hạn
 
@@ -306,6 +338,7 @@ RenewPackage là hàm cốt lõi của chức năng gia hạn. Nhân viên có t
 - Mốc = max(hạn cũ, hôm nay): thẻ còn hiệu lực thì cộng nối tiếp, đã hết hạn thì tính từ hôm nay.
 - Hạn mới = mốc + durationDays; đổi lại chuỗi bằng ToDateString, ghi vào expiryDate.
 - Đẩy (hạn mới, customerID) vào min-heap ở 6.1.
+- Ghi một Transaction (hôm nay, khách, gói, giá hiện tại) vào lịch sử mua (4.6).
 - PeekNextRequest(customerID, gymPackageID) trả trạng thái yêu cầu đầu hàng đợi (rỗng, khách đã bị xóa, hoặc hợp lệ) mà không lấy ra. ProcessNextRequest(approve) lấy yêu cầu ra và xóa customerID khỏi renewRequests trong cả hai trường hợp; approve = false thì dừng ở đó; approve = true thì kiểm tra khách chưa bị xóa rồi mới gọi RenewPackage. Trả true chỉ khi đã gia hạn thành công.
 
 ```cpp
@@ -318,6 +351,7 @@ bool RenewPackage(const string& customerID, const string& gymPackageID) {
     int newExpiry = base + pit->second.durationDays;
     c.expiryDate = ToDateString(newExpiry);
     expiryHeap.push({newExpiry, customerID});
+    transactions.push_back({today, customerID, gymPackageID, pit->second.price});
     return true;
 }
 
@@ -368,6 +402,36 @@ bool AddCustomer(const string& name, const string& phone, const string& gymPacka
     RenewPackage(id, gymPackageID);                      // tính hạn thẻ, đẩy vào heap
     AddRegistration();                                     // prefixSum[hôm nay]++
     return true;
+}
+```
+
+### 6.8. Quản lý tài khoản và gói tập (admin)
+
+- Mọi hàm quản trị trả `AdminError`; khác `OK` thì không thay đổi gì. `AdminErrorText` đổi mã lỗi thành câu tiếng Việt, console và giao diện Qt dùng chung.
+- Thêm tài khoản: mật khẩu ban đầu bằng tên đăng nhập. Nhân viên để trống tên đăng nhập thì được cấp mã NVxxx; admin phải nhập. Tên tự nhập không có khoảng trắng và không được có dạng KH<số> hoặc NV<số> (trùng mã tự cấp).
+- Khóa hoặc xóa: xét "admin cuối cùng đang hoạt động" trước, rồi mới xét "chính mình". Người gọi luôn là admin đang hoạt động, nên sau mọi thao tác vẫn còn ít nhất một admin đăng nhập được.
+- Xóa gói: bị chặn nếu còn yêu cầu chờ duyệt chọn gói đó, hoặc có khách còn hạn mà lần mua gần nhất là gói đó.
+
+### 6.9. Thống kê và cách tính doanh thu (admin)
+
+- **Doanh thu** = tổng `price` của các giao dịch. Doanh thu tháng này = các giao dịch có cùng tháng, năm với hôm nay. Giá lưu tại thời điểm mua, nên đổi giá gói không làm đổi doanh thu cũ; xóa khách không làm giảm doanh thu. Dữ liệu có từ trước khi lưu lịch sử thì doanh thu bắt đầu từ 0.
+- **Hội viên:** còn hạn là số ngày còn lại >= 0 (gồm cả sắp hết hạn: 0 đến 7 ngày); đã hết hạn là < 0. Tổng = còn hạn + đã hết hạn.
+- **Gói của một hội viên** = gói của lần mua gần nhất. Khách không có giao dịch nào được gom vào dòng "Chưa rõ"; gói đã xóa nhưng còn giao dịch hiện là "(đã xóa)".
+
+```cpp
+for (const Transaction& t : transactions) {        // lượt mua và doanh thu theo gói
+    byID[t.gymPackageID].sales++;
+    byID[t.gymPackageID].revenue += t.price;
+    totalRevenue += t.price;
+    if (SameMonth(t.date, today)) monthRevenue += t.price;
+}
+auto current = CurrentPackageIDs();                // customerID -> gói của lần mua gần nhất
+for (const auto& kv : customers) {
+    int left = DaysLeft(kv.second);
+    totalMembers++;
+    if (left >= 0) activeMembers++; else expired++;
+    if (left >= 0 && left <= 7) expiringSoon++;
+    byID[current[kv.first]].members++;             // dòng "Chưa rõ" xử lý riêng
 }
 ```
 

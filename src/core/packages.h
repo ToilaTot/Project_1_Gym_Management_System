@@ -4,7 +4,7 @@
 
 #include "auth.h"
 
-// Nhóm 10: quản lý gói tập (chỉ admin). Danh sách để hiển thị lấy bằng GetGymPackages (renewal.h).
+// Nhóm 11: quản lý gói tập (chỉ admin). Danh sách để hiển thị lấy bằng GetGymPackages (renewal.h).
 
 const int MAX_PACKAGE_DAYS = 3650;               // 10 năm
 const int MAX_PACKAGE_PRICE = 1000000000;        // đồng

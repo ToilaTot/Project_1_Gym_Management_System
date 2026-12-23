@@ -18,6 +18,7 @@
 #include <QStackedWidget>
 #include <QTableWidget>
 
+#include "accounts.h"
 #include "expiry_delegate.h"
 #include "globals.h"
 #include "gui_app.h"
@@ -113,7 +114,7 @@ static void ShootStaff() {
     Shot(window, "07_the_sap_het_han");
 
     QWidget& stats = Open(window, 4);
-    Find<QDateEdit>(stats, "startDateEdit")->setDate(QDate(2026, 9, 1));
+    Find<QDateEdit>(stats, "startDateEdit")->setDate(QDate(2026, 6, 1));
     Click(stats, "computeButton");
     Require(!Find<QLabel>(stats, "resultLabel")->isHidden(), "thống kê chưa có kết quả");
     Shot(window, "08_thong_ke_dang_ky");
@@ -155,6 +156,46 @@ static void ShootMember() {
     Shot(window, "15_gui_yeu_cau");
 }
 
+// Các màn hình của admin. Thêm vài tài khoản vào bản sao dữ liệu để trang Tài khoản có nội dung.
+static void ShootAdmin() {
+    std::string thuNgan, quanLy;
+    Require(AddAccount("admin", Role::STAFF, "Nguyễn Thị Lan", "", thuNgan) == AdminError::OK, "thêm nhân viên");
+    Require(AddAccount("admin", Role::ADMIN, "Trần Văn Quân", "quanly", quanLy) == AdminError::OK, "thêm admin");
+    Require(SetAccountLocked("admin", thuNgan, true) == AdminError::OK, "khóa tài khoản");
+
+    MainWindow window("admin");
+    window.show();
+    QCoreApplication::processEvents();
+    auto* sidebar = window.findChild<Sidebar*>();
+    Require(sidebar != nullptr, "sidebar");
+    Shot(*sidebar, "16_menu_quan_tri");
+
+    QWidget& accountsPage = Open(window, 5);
+    auto* accountTable = Find<QTableWidget>(accountsPage, "accountTable");
+    Require(accountTable->rowCount() == 4, "trang tài khoản phải có 4 dòng");
+    accountTable->selectRow(0);
+    Shot(window, "17_quan_ly_tai_khoan");
+
+    QWidget& packagesPage = Open(window, 6);
+    Find<QTableWidget>(packagesPage, "packageTable")->selectRow(1);
+    Shot(window, "18_quan_ly_goi_tap");
+
+    QWidget& exercisesPage = Open(window, 7);
+    Find<QTableWidget>(exercisesPage, "exerciseTable")->selectRow(0);
+    Shot(window, "19_quan_ly_bai_tap");
+
+    Open(window, 8);
+    Shot(window, "20_thong_ke");
+
+    LoginWindow login;
+    login.show();
+    Type(login, "usernameEdit", QString::fromStdString(thuNgan));
+    Type(login, "passwordEdit", QString::fromStdString(thuNgan));
+    Click(login, "loginButton");
+    Require(Find<QLabel>(login, "errorLabel")->text().contains("bị khóa"), "chưa hiện thông báo khóa");
+    Shot(login, "21_dang_nhap_bi_khoa");
+}
+
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     ApplyAppStyle(app);
@@ -173,6 +214,7 @@ int main(int argc, char* argv[]) {
     ShootLogin();
     ShootStaff();
     ShootMember();
+    ShootAdmin();
 
     fs::remove_all(copy);
     return 0;

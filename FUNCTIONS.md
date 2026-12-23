@@ -3,7 +3,8 @@
 # Gym app: cấu trúc dữ liệu và hàm cần code
 
 Tài liệu này gom mọi cấu trúc dữ liệu (kèm mục đích) và mọi hàm cần tự
-code của app quản lý phòng gym C++ console, chia thành 9 nhóm hàm để
+code của app quản lý phòng gym C++ console, chia thành 12 nhóm hàm
+(nhóm 1–9 của bản đầu, nhóm 10–12 thêm cho vai trò quản trị viên) để
 code lần lượt.
 
 ## Cấu trúc dữ liệu
@@ -11,9 +12,12 @@ code lần lượt.
 | Tên                           | Kiểu / nội dung                                                                                        | Mục đích                                                                                      |
 |-------------------------------|--------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | Customer                      | struct {customerID, name, phone, registerDate, expiryDate} (cả 5 trường là string)                     | Một hội viên. phone có thể rỗng. expiryDate do RenewPackage tính, không nhập tay              |
-| Staff                         | struct {staffID, name}                                                                                 | Một nhân viên                                                                                 |
-| Role                          | enum class {STAFF, MEMBER}                                                                             | Phân quyền khi đăng nhập                                                                      |
-| Account                       | struct {username, password, role}. Mật khẩu lưu chuỗi thường                                           | Tài khoản đăng nhập. username chính là staffID hoặc customerID                                |
+| Staff                         | struct {staffID, name}                                                                                 | Một nhân viên hoặc admin (phân biệt bằng Account.role)                                        |
+| Role                          | enum class {STAFF, MEMBER, ADMIN}                                                                      | Phân quyền khi đăng nhập. ADMIN làm được mọi việc của STAFF                                   |
+| Account                       | struct {username, password, role, locked}. Mật khẩu lưu chuỗi thường                                   | Tài khoản đăng nhập. username là staffID, customerID hoặc tên do admin đặt; locked = bị khóa  |
+| Transaction                   | struct {date, customerID, gymPackageID, price}                                                         | Một lần mua gói, giá tại thời điểm mua                                                        |
+| LoginResult                   | enum class {OK, WRONG_CREDENTIALS, LOCKED}                                                             | Kết quả đăng nhập                                                                             |
+| AdminError                    | enum class {OK, NO_PERMISSION, NOT_FOUND, INVALID_NAME, ...}                                           | Kết quả của các hàm quản trị; khác OK thì dữ liệu không đổi                                   |
 | GymPackage                    | struct {ID, name, durationDays (int), price (int)}                                                     | Một gói tập. durationDays là số ngày cộng thêm khi gia hạn                                    |
 | Exercise                      | struct {name, MET (double), hours (double)}                                                            | Một bài tập cho bài toán chọn bài đốt nhiều calo trong S giờ                                  |
 | RequestStatus                 | enum class {EMPTY, CUSTOMER_DELETED, OK}                                                               | Kết quả khi xem yêu cầu đầu hàng đợi mà không lấy ra                                          |
@@ -22,6 +26,7 @@ code lần lượt.
 | accounts                      | unordered_map\<string, Account\>, key = username                                                       | Đăng nhập và phân quyền                                                                       |
 | gymPackages                  | unordered_map\<string, GymPackage\>, key = ID                                                          | Kiểm tra gói tồn tại, lấy durationDays khi gia hạn                                            |
 | exercises                     | vector\<Exercise\>                                                                                     | Danh sách bài tập, duyệt tuần tự cho knapsack                                                 |
+| transactions                  | vector\<Transaction\>                                                                                  | Lịch sử mua theo thứ tự mua, để thống kê và biết gói hội viên đang dùng                       |
 | renewRequests                 | unordered_map\<string, string\>, customerID → gymPackageID                                           | Chặn một khách gửi trùng yêu cầu; lấy gói đã xin                                              |
 | renewQueue                    | queue\<string\> chứa customerID                                                                        | Giữ thứ tự gửi để duyệt theo hàng đợi. Luôn đồng bộ với renewRequests                         |
 | expiryHeap                    | priority_queue\<pair\<int, string\>, vector\<...\>, greater\<...\>\>, phần tử (expiryDays, customerID) | Min-heap lấy khách hết hạn sớm nhất để báo thẻ sắp hết hạn (trong 7 ngày). Dùng lazy deletion |
@@ -42,8 +47,9 @@ mật khẩu không được chứa '\|').
 |--------------------|---------------------------------------------------------------|-----------------------------|
 | customers.txt      | customerID\|name\|phone\|registerDate\|expiryDate             | customers                   |
 | staffs.txt         | staffID\|name                                                 | staffs                      |
-| accounts.txt       | username\|password\|STAFF hoặc MEMBER                         | accounts                    |
-| gym_packages.txt   | ID\|name\|durationDays\|price (tự soạn sẵn, chỉ đọc)          | gymPackages                |
+| accounts.txt       | username\|password\|ADMIN, STAFF hoặc MEMBER\|ACTIVE hoặc LOCKED (file cũ 3 trường vẫn đọc được: không khóa) | accounts |
+| gym_packages.txt   | ID\|name\|durationDays\|price (soạn sẵn; admin sửa thì được ghi lại) | gymPackages                |
+| transactions.txt   | date\|customerID\|gymPackageID\|price                         | transactions                |
 | exercises.txt      | name\|MET\|hours                                              | exercises                   |
 | renew_requests.txt | customerID\|gymPackageID, theo đúng thứ tự hàng đợi         | renewRequests và renewQueue |
 | prefix_sum.txt     | một số nguyên mỗi dòng                                        | prefixSum                  |
@@ -81,21 +87,26 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | vector\<string\> Split(line, sep)    | Tách dòng theo '\|', giữ cả trường rỗng (ví dụ SDT trống ở cuối dòng)                                                               |
 | LoadCustomers, SaveCustomers         | customers.txt ↔ customers                                                                                                           |
 | LoadStaffs, SaveStaffs               | staffs.txt ↔ staffs                                                                                                                 |
-| LoadAccounts, SaveAccounts           | accounts.txt ↔ accounts (role ghi STAFF hoặc MEMBER)                                                                                |
-| LoadGymPackages                      | Đọc gym_packages.txt (không cần save)                                                                                               |
+| LoadAccounts, SaveAccounts           | accounts.txt ↔ accounts (role và trạng thái khóa; nhận cả dòng 3 trường của file cũ)                                                |
+| LoadGymPackages, SaveGymPackages     | gym_packages.txt ↔ gymPackages (ghi theo thời hạn tăng dần)                                                                         |
+| LoadTransactions, SaveTransactions   | transactions.txt ↔ transactions (giữ thứ tự mua)                                                                                    |
 | LoadExercises, SaveExercises         | exercises.txt ↔ exercises                                                                                                           |
 | LoadRenewRequests, SaveRenewRequests | renew_requests.txt ↔ renewRequests + renewQueue. Khi lưu duyệt bản sao của queue để không mất hàng đợi                              |
 | LoadPrefixSum, SavePrefixSum         | prefix_sum.txt ↔ prefixSum                                                                                                         |
 | LoadCounters, SaveCounters           | counters.txt ↔ customerCounter, staffCounter                                                                                        |
 | void BuildExpiryHeap()               | Xóa heap cũ, đẩy (ConvertToDays(expiryDate), customerID) của mọi khách: O(n log n)                                                  |
-| void LoadAll()                       | Gán today = GetToday(); gọi mọi load; ExtendPrefixSum đến hôm nay; BuildExpiryHeap; nếu chưa có nhân viên thì tạo sẵn một nhân viên |
+| void LoadAll()                       | Gán today = GetToday(); gọi mọi load; ExtendPrefixSum đến hôm nay; BuildExpiryHeap; EnsureDefaultAccounts (nhóm 10)                 |
 | void SaveAll()                       | Gọi mọi save; gọi sau mỗi phiên đăng nhập và khi thoát. Các save ghi bản ghi theo mã tăng dần (customerID, staffID, username, tên bài tập) để lưu hai lần cho ra file giống hệt; renew_requests.txt vẫn ghi theo thứ tự hàng đợi |
 
 ### 4. Đăng nhập
 
 | Hàm                                         | Chức năng                                                                  |
 |---------------------------------------------|----------------------------------------------------------------------------|
-| bool Login(string& username)                | Nhập mã và mật khẩu, so với accounts; đúng thì trả username qua tham chiếu |
+| bool Login(string& username)                | Nhập mã và mật khẩu, gọi CheckLogin; đúng thì trả username qua tham chiếu; bị khóa thì in thông báo riêng |
+| LoginResult CheckLogin(username, password, Role& role) | Core. LOCKED chỉ trả về khi mật khẩu đúng; OK thì gán role |
+| bool IsAdmin(username)                      | Core. Tài khoản tồn tại, vai trò ADMIN và không bị khóa. Mọi hàm quản trị kiểm tra bằng hàm này |
+| bool SetPassword(username, oldPassword, newPassword) | Core. Đổi mật khẩu khi mật khẩu cũ đúng và mật khẩu mới hợp lệ |
+| string AdminErrorText(AdminError)           | Core. Câu báo lỗi tiếng Việt dùng chung cho console và Qt |
 | bool ChangePassword(const string& username) | Hỏi mật khẩu cũ, nhập mới hai lần, không rỗng và không chứa '\|'           |
 
 ### 5. Khách hàng và nhân viên
@@ -112,7 +123,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | bool RemoveCustomer(customerID)                    | Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests                                                                                                        |
 | void ViewMyInfo(customerID)                        | Hội viên xem thông tin và số ngày còn lại của chính mình (hoặc đã hết hạn bao nhiêu ngày)                                                                                        |
 | string GenerateStaffID()                           | Tăng staffCounter, trả "NV" + 3 chữ số                                                                                                                                           |
-| string AddStaff(name)                              | Tạo nhân viên và account STAFF (mật khẩu = staffID), trả staffID                                                                                                                 |
+| (tạo tài khoản nhân viên)                          | AddStaff của bản đầu được thay bằng AddAccount ở nhóm 10, chỉ admin gọi được                                                                                                        |
 | vector\<Customer\> GetAllCustomers()               | Mọi khách đang có trong customers, sắp theo customerID tăng dần (core, Qt dùng lại). Khách đã xóa không còn trong map nên không hiện                                                |
 | int DaysLeft(const Customer&)                    | Số ngày còn lại của thẻ so với hôm nay: dương = còn, 0 = hết hạn hôm nay, âm = đã hết hạn (dùng chung cho ViewMyInfo và ListAllCustomers)                                         |
 | int ListAllCustomers()                             | Console: in mọi khách dạng bảng (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái còn/hết hạn X ngày) và tổng số khách; rỗng thì in "Chưa có khách hàng nào"             |
@@ -129,7 +140,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 
 | Hàm                                                                       | Chức năng                                                                                                                                                                          |
 |---------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| bool RenewPackage(customerID, gymPackageID)                             | Kiểm tra khách và gói tồn tại. Hạn mới = max(hạn cũ, hôm nay) + durationDays; ghi expiryDate bằng ToDateString; đẩy phần tử mới vào heap                                           |
+| bool RenewPackage(customerID, gymPackageID)                             | Kiểm tra khách và gói tồn tại. Hạn mới = max(hạn cũ, hôm nay) + durationDays; ghi expiryDate bằng ToDateString; đẩy phần tử mới vào heap; ghi một Transaction                       |
 | string PreviewRenewal(customerID, gymPackageID) | Hạn mới dự kiến (d_m_y) nếu gia hạn hôm nay, không đổi gì; cùng công thức max(hạn cũ, hôm nay) + durationDays với RenewPackage (RenewPackage gọi chung hàm tính). Khách hoặc gói không tồn tại: trả "". Qt dùng ở trang Gia hạn trực tiếp |
 | vector<GymPackage> GetGymPackages() | Các gói tập sắp theo durationDays tăng dần (bằng nhau thì theo ID); ListGymPackages (console) và các ô chọn gói (Qt) dùng chung. Hằng EXPIRING_SOON_DAYS = 7 là ngưỡng "sắp hết hạn" |
 | int ListExpiringSoon()                                                    | Lấy từ heap các phần tử có expiryDays \<= T + 7. Bỏ phần tử cũ (khách xóa hoặc đã gia hạn) và thẻ đã hết hạn (days \< T). In thẻ sắp hết hạn, đẩy lại phần tử hợp lệ. Trả số khách. Code tách thành CollectExpiringSoon (core, trả vector (customerID, số ngày còn lại)) và ListExpiringSoon (console, in) |
@@ -145,9 +156,10 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | Hàm                                             | Chức năng                                                                                                                                                                 |
 |-------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | int FindExercise(name)                          | Chỉ số trong exercises, -1 nếu không có                                                                                                                                   |
-| bool AddExercise(name, MET, hours)              | Không cho trùng tên, tên rỗng hoặc chứa '\|', '\r', '\n'. MET trong (0, 30], hours trong (0, 24] và round(hours × 60) ≥ 1 phút. Từ chối khi đã có đủ 100 bài (MAX_EXERCISES, do bảng dp\[101\]\[1441\]); khi nạp file, các dòng vượt quá 100 bài bị bỏ qua kèm cảnh báo |
-| bool UpdateExercise(name, MET, hours)           | Sửa MET và hours của bài đã có, cùng điều kiện giá trị như AddExercise                                                                                                    |
-| bool RemoveExercise(name)                       | Xóa theo tên                                                                                                                                                              |
+| bool IsValidExercise(name, MET, hours)          | Tên không rỗng, không chứa '\|', '\r', '\n'; MET trong (0, 30]; hours trong (0, 24] và round(hours × 60) ≥ 1 phút. LoadExercises dùng để kiểm tra file; dòng trùng tên hoặc vượt 100 bài bị bỏ qua kèm cảnh báo |
+| AdminError AddExercise(actorID, name, MET, hours) | Chỉ admin. Từ chối tên sai, trùng tên, giá trị sai, hoặc đã đủ 100 bài (MAX_EXERCISES, do bảng dp\[101\]\[1441\])                        |
+| AdminError UpdateExercise(actorID, name, newName, MET, hours) | Chỉ admin. Sửa tên, MET, hours; cùng điều kiện như AddExercise                                              |
+| AdminError RemoveExercise(actorID, name)        | Chỉ admin. Xóa theo tên                                                                                                                                                   |
 | void ListExercises()                            | In toàn bộ bài tập                                                                                                                                                        |
 | int Calories(const Exercise&, double weight)    | round(MET × weight × hours)                                                                                                                                               |
 | LoiGoiY GoiYBaiTap(double kg, int T, KetQuaGoiY& ketQua) | Core, không in gì. Knapsack 0/1 với dung lượng T phút, tìm nhiều tổ hợp tối ưu. Kiểm tra kg trong (0, 300], T trong [1, 1440], số bài ≤ 100; sai thì trả CAN_NANG_SAI, THOI_GIAN_SAI hoặc QUA_NHIEU_BAI, đúng thì trả OK. ketQua gồm caloLonNhat và cacToHop; mỗi ToHopBaiTap gồm cacBai (ten, phut, calo), tongPhut, tongCalo. Xóa kết quả lần trước, gọi TimLuongCaloNhieuNhat rồi TimCacToHopBaiTap; dp\[n\]\[T\] = 0 thì trả 0 tổ hợp. Thời lượng mỗi bài vẫn lưu bằng giờ trong exercises.txt. Phần in: SuggestExercises (console), SuggestPage (Qt) |
@@ -158,12 +170,41 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 
 | Hàm                         | Chức năng                                                                                                                                                     |
 |-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| void ExerciseMenu()         | Xem, thêm, sửa, xóa bài tập                                                                                                                                   |
+| void ExerciseMenu(actorID)  | Admin: xem, thêm, sửa, xóa (hỏi xác nhận) bài tập. Người khác: chỉ in danh sách                                                                               |
+| void AccountMenu(actorID)   | Admin: xem, thêm, khóa, mở khóa, xóa, đặt lại mật khẩu (khóa, xóa, đặt lại hỏi xác nhận y/n)                                                                  |
+| void PackageMenu(actorID)   | Admin: xem, thêm, sửa (Enter = giữ giá trị cũ), xóa gói (hỏi xác nhận)                                                                                        |
+| void ShowStatistics(actorID) | Admin: in số hội viên, doanh thu và bảng theo gói                                                                                                            |
 | void SuggestExercises()     | Nhập cân nặng (kg) và "Tổng thời gian tập (phút, 0 = quay lại):" (số nguyên 1–1440, ngoài khoảng thì hỏi lại), gọi GoiYBaiTap. In "Tìm được X tổ hợp bài tập (Y kcal)" và tổ hợp 1 dạng bảng (tên, phút, calo, dòng tổng); có từ 2 tổ hợp thì hỏi "k = hiển thị kết quả khác, 0 = quay lại" (k in tổ hợp tiếp theo, vòng lại từ đầu). Dùng chung cho nhân viên và hội viên                                                                |
-| void StaffMenu(staffID)     | 13 chức năng: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; quản lý bài tập; gợi ý bài tập; thêm nhân viên (gọi AddStaff); đổi mật khẩu; hiển thị toàn bộ khách hàng (ListAllCustomers) |
+| void StaffMenu(staffID)     | Dùng cho nhân viên và admin. 12 chức năng chung: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; bài tập (nhân viên chỉ xem); gợi ý bài tập; đổi mật khẩu; hiển thị toàn bộ khách hàng. Admin thêm: 13 quản lý tài khoản, 14 quản lý gói tập, 15 thống kê |
 | void MemberMenu(customerID) | 4 chức năng: xem thông tin, gửi yêu cầu gia hạn, gợi ý bài tập, đổi mật khẩu. Chỉ nhận customerID của chính mình                                              |
 | void MainMenu()             | Lặp: đăng nhập, rẽ nhánh theo Role, SaveAll sau mỗi phiên                                                                                                     |
 | int main()                  | LoadAll, MainMenu, SaveAll                                                                                                                                    |
+
+### 10. Tài khoản nhân viên và admin (core/accounts, chỉ admin)
+
+| Hàm                                                              | Chức năng                                                                                                                                                     |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| void EnsureDefaultAccounts()                                     | Sau khi nạp: dữ liệu hoàn toàn mới thì tạo NV001; không còn admin nào thì tạo admin / admin123                                                                 |
+| AdminError ListAccounts(actorID, vector\<AccountInfo\>& list)    | Tài khoản STAFF và ADMIN (tên đăng nhập, họ tên, vai trò, khóa), sắp theo tên đăng nhập                                                                        |
+| AdminError AddAccount(actorID, role, name, username, string& createdUsername) | Thêm nhân viên hoặc admin, mật khẩu = tên đăng nhập. Nhân viên để trống username thì cấp mã NVxxx. Chặn tên trùng, có khoảng trắng, dạng KH<số> / NV<số> |
+| AdminError SetAccountLocked(actorID, username, locked)           | Khóa hoặc mở khóa. Không khóa admin cuối cùng đang hoạt động, không tự khóa                                                                                    |
+| AdminError RemoveAccount(actorID, username)                      | Xóa tài khoản và hồ sơ trong staffs; cùng ràng buộc như khóa                                                                                                   |
+| AdminError ResetPassword(actorID, username)                      | Đặt mật khẩu về bằng tên đăng nhập                                                                                                                             |
+
+### 11. Gói tập (core/packages, chỉ admin)
+
+| Hàm                                                              | Chức năng                                                                                                             |
+|------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| AdminError AddPackage(actorID, ID, name, durationDays, price)    | Mã không rỗng, không trùng, không khoảng trắng; tên không rỗng; 1 ≤ durationDays ≤ 3650; 0 ≤ price ≤ 1.000.000.000   |
+| AdminError UpdatePackage(actorID, ID, name, durationDays, price) | Sửa tên, thời hạn, giá; không đổi mã, không đổi hạn thẻ và doanh thu đã có                                            |
+| AdminError RemovePackage(actorID, ID)                            | Chặn nếu gói đang trong yêu cầu chờ duyệt, hoặc có hội viên còn hạn mà lần mua gần nhất là gói đó                     |
+| unordered_map CurrentPackageIDs()                                | customerID → gói của lần mua gần nhất                                                                                 |
+
+### 12. Thống kê (core/statistics, chỉ admin)
+
+| Hàm                                                       | Chức năng                                                                                                                                       |
+|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| AdminError ComputeStatistics(actorID, Statistics& result) | Số hội viên (tổng, còn hạn, sắp hết hạn, đã hết hạn), doanh thu (tổng, tháng này), và mỗi gói: số hội viên, còn hạn, lượt mua, doanh thu       |
 
 ## Thứ tự code gợi ý
 
@@ -215,6 +256,6 @@ Mỗi bước có thể biên dịch và test riêng trước khi sang bước s
 
 ## Quay lại (hủy) khi đang nhập
 
-- Mọi chức năng có nhập liệu cho phép gõ đúng "0" ở bất kỳ ô nhập nào để hủy và về menu, không đổi dữ liệu: thêm, xóa, sửa, tra cứu khách; đếm A–B; duyệt yêu cầu (câu hỏi "y = đồng ý, n = từ chối, 0 = quay lại", chọn 0 thì yêu cầu vẫn ở đầu hàng đợi); gia hạn trực tiếp; quản lý bài tập (thêm, sửa, xóa); gợi ý bài tập; thêm nhân viên; đổi mật khẩu; gửi yêu cầu gia hạn (hội viên); đăng nhập (về màn hình chính). Chức năng chỉ hiển thị (thẻ sắp hết hạn, hiển thị toàn bộ khách, xem thông tin của tôi) không có ô nhập nên không cần.
+- Mọi chức năng có nhập liệu cho phép gõ đúng "0" ở bất kỳ ô nhập nào để hủy và về menu, không đổi dữ liệu: thêm, xóa, sửa, tra cứu khách; đếm A–B; duyệt yêu cầu (câu hỏi "y = đồng ý, n = từ chối, 0 = quay lại", chọn 0 thì yêu cầu vẫn ở đầu hàng đợi); gia hạn trực tiếp; quản lý bài tập, tài khoản, gói tập (admin); gợi ý bài tập; đổi mật khẩu; gửi yêu cầu gia hạn (hội viên); đăng nhập (về màn hình chính). Chức năng chỉ hiển thị (thẻ sắp hết hạn, hiển thị toàn bộ khách, thống kê, xem thông tin của tôi) không có ô nhập nên không cần.
 - Quy tắc cài đặt: mọi lời gọi hàm core làm thay đổi dữ liệu nằm SAU khi đã nhập xong mọi thông tin của chức năng, nên hủy giữa chừng không để lại thay đổi dở dang.
 - Vì "0" dành cho lệnh quay lại, họ tên, SĐT, mật khẩu và tên bài tập không được đúng bằng "0" (HasForbiddenChar trả true cho "0"; AddExercise cũng chặn qua hàm này).

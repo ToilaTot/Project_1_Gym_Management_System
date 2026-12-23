@@ -5,7 +5,7 @@
 #include "auth.h"
 #include "models.h"
 
-// Nhóm 9: quản lý tài khoản nhân viên và admin (tài khoản hội viên do customers.* tạo và xóa).
+// Nhóm 10: quản lý tài khoản nhân viên và admin (tài khoản hội viên do customers.* tạo và xóa).
 // Mọi hàm quản lý chỉ admin gọi được; tài khoản hội viên coi như không tồn tại (NOT_FOUND).
 
 // Tài khoản admin mặc định, có sẵn trong dữ liệu mẫu và được tạo lại nếu không còn admin nào.

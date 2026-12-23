@@ -18,6 +18,9 @@ public:
     // Hiện tên, mã và vai trò của người đang đăng nhập.
     void SetUser(const QString& name, const QString& ID, const QString& roleText);
 
+    // Xếp các mục sát hơn để menu dài (admin) vẫn hiện đủ ở cửa sổ cao 700. Gọi trước khi thêm mục.
+    void SetCompact();
+
     // Thêm dòng tiêu đề nhóm (ví dụ "NHÂN VIÊN"); không bấm được.
     void AddSection(const QString& title);
 
