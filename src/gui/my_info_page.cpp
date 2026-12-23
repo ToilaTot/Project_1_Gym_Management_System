@@ -2,17 +2,48 @@
 
 #include <QFormLayout>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QVBoxLayout>
 
 #include "customers.h"
 #include "date_format.h"
-#include "packages.h"
 #include "renewal.h"
 #include "text_utils.h"
 
 namespace {
 QString Q(const std::string& s) { return QString::fromStdString(s); }
+
+// Một khung trắng có tiêu đề, đặt vào hàng row; trả về form để thêm các dòng.
+QFormLayout* AddCard(QHBoxLayout* row, QWidget* parent, const QString& title) {
+    auto* card = new QFrame(parent);
+    card->setObjectName("infoCard");
+    auto* cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(20, 16, 20, 16);
+    cardLayout->setSpacing(12);
+    auto* titleLabel = new QLabel(title, card);
+    titleLabel->setObjectName("dialogTitle");
+    cardLayout->addWidget(titleLabel);
+    auto* form = new QFormLayout();
+    form->setHorizontalSpacing(24);
+    form->setVerticalSpacing(12);
+    cardLayout->addLayout(form);
+    row->addWidget(card, 1, Qt::AlignTop);          // hai khung rộng bằng nhau, căn đầu trên
+    return form;
+}
+
+// Thêm dòng "caption  giá trị" vào form; giá trị dài thì tự xuống dòng.
+QLabel* AddRow(QFormLayout* form, const QString& caption, const char* name) {
+    QWidget* card = form->parentWidget();
+    auto* key = new QLabel(caption, card);
+    key->setObjectName("fieldLabel");
+    auto* value = new QLabel(card);
+    value->setObjectName(name);
+    value->setTextFormat(Qt::PlainText);
+    value->setWordWrap(true);
+    form->addRow(key, value);
+    return value;
+}
 }  // namespace
 
 MyInfoPage::MyInfoPage(const std::string& customerID, QWidget* parent)
@@ -26,33 +57,19 @@ MyInfoPage::MyInfoPage(const std::string& customerID, QWidget* parent)
     title->setObjectName("pageTitle");
     layout->addWidget(title);
 
-    auto* card = new QFrame(this);
-    card->setObjectName("infoCard");
-    auto* form = new QFormLayout(card);
-    form->setContentsMargins(20, 16, 20, 16);
-    form->setHorizontalSpacing(24);
-    form->setVerticalSpacing(12);
-    auto addRow = [&](const QString& caption, const char* name) {
-        auto* key = new QLabel(caption, card);
-        key->setObjectName("fieldLabel");
-        auto* value = new QLabel(card);
-        value->setObjectName(name);
-        value->setTextFormat(Qt::PlainText);
-        value->setWordWrap(true);
-        form->addRow(key, value);
-        return value;
-    };
-    idLabel = addRow("Mã hội viên", "myIdLabel");
-    nameLabel = addRow("Họ tên", "myNameLabel");
-    phoneLabel = addRow("SĐT", "myPhoneLabel");
-    registerLabel = addRow("Ngày đăng ký", "myRegisterLabel");
-    expiryLabel = addRow("Ngày hết hạn", "myExpiryLabel");
-    packageLabel = addRow("Gói tập hiện tại", "myPackageLabel");
-    durationLabel = addRow("Thời hạn gói", "myPackageDurationLabel");
-    purchaseLabel = addRow("Ngày mua gần nhất", "myPurchaseDateLabel");
-    priceLabel = addRow("Giá đã trả", "myPaidPriceLabel");
-    statusTextLabel = addRow("Trạng thái thẻ", "myExpiryStatusLabel");
-    layout->addWidget(card);
+    auto* cards = new QHBoxLayout();
+    cards->setSpacing(16);
+    layout->addLayout(cards);
+
+    QFormLayout* member = AddCard(cards, this, "Thông tin hội viên");
+    idLabel = AddRow(member, "Mã hội viên", "myIdLabel");
+    nameLabel = AddRow(member, "Họ tên", "myNameLabel");
+    phoneLabel = AddRow(member, "SĐT", "myPhoneLabel");
+    registerLabel = AddRow(member, "Ngày đăng ký", "myRegisterLabel");
+
+    QFormLayout* membership = AddCard(cards, this, "Thẻ tập của tôi");
+    expiryLabel = AddRow(membership, "Ngày hết hạn thẻ", "myExpiryLabel");
+    statusTextLabel = AddRow(membership, "Số ngày còn lại", "myExpiryStatusLabel");
     layout->addStretch();
 
     Refresh();
@@ -65,11 +82,6 @@ void MyInfoPage::Refresh() {
     phoneLabel->setText(!c ? "-" : c->phone.empty() ? "(không có)" : Q(c->phone));
     registerLabel->setText(c ? ToDisplayDate(c->registerDate) : "-");
     expiryLabel->setText(c ? ToDisplayDate(c->expiryDate) : "-");
-    CurrentPackage p = GetCurrentPackage(customerID);
-    packageLabel->setText(c ? Q(CurrentPackageText(p, DaysLeft(*c) < 0)) : "-");
-    durationLabel->setText(!c ? "-" : p.packageExists ? QString("%1 ngày").arg(p.durationDays) : "Chưa rõ");
-    purchaseLabel->setText(!c ? "-" : p.hasTransaction ? ToDisplayDate(p.purchaseDate) : "Chưa rõ");
-    priceLabel->setText(!c ? "-" : p.hasTransaction ? FormatPrice(p.price) : "Chưa rõ");
     statusTextLabel->setText(c ? ExpiryStatusText(DaysLeft(*c)) : "Không tìm thấy thông tin hội viên.");
     // Sắp hết hạn hoặc đã hết hạn: chữ màu cảnh báo (luật [warn="true"] trong style.qss).
     statusTextLabel->setProperty("warn", !c || DaysLeft(*c) <= EXPIRING_SOON_DAYS);

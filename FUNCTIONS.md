@@ -124,7 +124,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | bool UpdateCustomer(customerID, newName, newPhone) | Sửa tên, SDT; để trống thì giữ nguyên. Trả false nếu họ tên hoặc SĐT chứa '\|', '\r' hoặc '\n' |
 | bool SetCustomerInfo(customerID, name, phone) | Ghi đè họ tên và SĐT đúng như truyền vào; SĐT trống nghĩa là xóa SĐT. Trả false, không đổi gì, nếu khách không tồn tại, họ tên trống, hoặc họ tên/SĐT chứa '\|', '\r', '\n' hay đúng bằng "0". Qt dùng ở hộp thoại Sửa (điền sẵn giá trị hiện tại); console vẫn dùng UpdateCustomer |
 | bool RemoveCustomer(customerID)                    | Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests                                                                                                        |
-| void ViewMyInfo(customerID)                        | Hội viên xem thông tin, gói tập hiện tại (GetCurrentPackage, nhóm 11: tên gói, thời hạn, ngày mua gần nhất, giá đã trả) và số ngày còn lại của chính mình (hoặc đã hết hạn bao nhiêu ngày) |
+| void ViewMyInfo(customerID)                        | Hội viên xem thông tin của chính mình, hai phần: THÔNG TIN HỘI VIÊN (mã, họ tên, SĐT, ngày đăng ký) và THẺ TẬP CỦA TÔI (ngày hết hạn thẻ, số ngày còn lại hoặc đã hết hạn bao nhiêu ngày) |
 | string GenerateStaffID()                           | Tăng staffCounter, trả "NV" + 3 chữ số                                                                                                                                           |
 | (tạo tài khoản nhân viên)                          | AddStaff của bản đầu được thay bằng AddAccount ở nhóm 10, chỉ admin gọi được                                                                                                        |
 | vector\<Customer\> GetAllCustomers()               | Mọi khách đang có trong customers, sắp theo customerID tăng dần (core, Qt dùng lại). Khách đã xóa không còn trong map nên không hiện                                                |
@@ -208,7 +208,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | AdminError RemovePackage(actorID, ID)                            | Chặn nếu gói đang trong yêu cầu chờ duyệt, hoặc có hội viên còn hạn mà lần mua gần nhất là gói đó                     |
 | unordered_map CurrentPackageIDs()                                | customerID → gói của lần mua gần nhất                                                                                 |
 | CurrentPackage GetCurrentPackage(customerID)                     | Không cần quyền admin. Gói trong giao dịch gần nhất của khách (cùng ngày thì lần ghi sau): hasTransaction, packageExists, gymPackageID, name, durationDays, purchaseDate, price. Không có giao dịch: hasTransaction = false. Gói đã bị xóa: packageExists = false, vẫn có mã gói, ngày mua, giá |
-| string CurrentPackageText(package, expired)                      | Tên gói để hiển thị, console và Qt dùng chung: tên gói, "Chưa rõ (mã gói X)" nếu gói đã xóa, "Chưa rõ" nếu không có giao dịch; có giao dịch mà thẻ hết hạn thì thêm "(đã hết hạn)" |
+| string CurrentPackageText(package, expired)                      | Tên gói để hiển thị: tên gói, "Chưa rõ (mã gói X)" nếu gói đã xóa, "Chưa rõ" nếu không có giao dịch; có giao dịch mà thẻ hết hạn thì thêm "(đã hết hạn)" |
 
 ### 12. Thống kê (core/statistics, chỉ admin)
 

@@ -5,8 +5,8 @@
 
 class QLabel;
 
-// Trang Thông tin của tôi (hội viên): thông tin, gói tập hiện tại (GetCurrentPackage) và số ngày
-// còn lại của thẻ của chính mình (như ViewMyInfo của console). Chỉ nhận customerID của người đăng nhập.
+// Trang Thông tin của tôi (hội viên): hai khung cạnh nhau, "Thông tin hội viên" và "Thẻ tập của tôi"
+// (như ViewMyInfo của console). Chỉ nhận customerID của người đăng nhập.
 class MyInfoPage : public PageBase {
     Q_OBJECT
 
@@ -22,9 +22,5 @@ private:
     QLabel* phoneLabel;
     QLabel* registerLabel;
     QLabel* expiryLabel;
-    QLabel* packageLabel;
-    QLabel* durationLabel;
-    QLabel* purchaseLabel;
-    QLabel* priceLabel;
     QLabel* statusTextLabel;
 };

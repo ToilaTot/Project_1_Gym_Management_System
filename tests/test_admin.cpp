@@ -724,16 +724,21 @@ static void TestConsoleMyInfo() {
     SetupGym();
     string a = AddMember("1M", "1_12_2026");             // còn hạn
     string b = AddMember("1M", "1_10_2026");             // đã hết hạn
-    customers["KH000009"] = {"KH000009", "Cu", "", "1_12_2026", "1_1_2027"};
-    // Bốn dòng gói tập nằm ngay sau dòng có ngày hết hạn
-    assert(Contains(RunViewMyInfo(a), "Hết hạn: 31_12_2026\nGói tập hiện tại: Goi 1 thang\nThời hạn gói: 30 ngày\n"
-                                      "Ngày mua gần nhất: 1_12_2026\nGiá đã trả: 300.000 VNĐ\nThẻ còn 15 ngày."));
-    assert(Contains(RunViewMyInfo(b), "Gói tập hiện tại: Goi 1 thang (đã hết hạn)\n"));
-    assert(Contains(RunViewMyInfo("KH000009"), "Gói tập hiện tại: Chưa rõ\nThời hạn gói: Chưa rõ\n"
-                                               "Ngày mua gần nhất: Chưa rõ\nGiá đã trả: Chưa rõ\n"));
-    gymPackages.erase("1M");
-    assert(Contains(RunViewMyInfo(a), "Gói tập hiện tại: Chưa rõ (mã gói 1M)\nThời hạn gói: Chưa rõ\n"
-                                      "Ngày mua gần nhất: 1_12_2026\nGiá đã trả: 300.000 VNĐ\n"));
+    customers["KH000009"] = {"KH000009", "Cũ", "", "1_12_2026", today};
+    // Hai phần, đúng thứ tự, giá trị thẳng cột; so cả đoạn nên không còn dòng gói tập nào
+    const Customer& c = customers.at(a);
+    assert(RunViewMyInfo(a) == "THÔNG TIN HỘI VIÊN\n"
+                               "  Mã hội viên         " + a + "\n"
+                               "  Họ tên              " + c.name + "\n"
+                               "  SĐT                 " + (c.phone.empty() ? "(không có)" : c.phone) + "\n"
+                               "  Ngày đăng ký        1_12_2026\n"
+                               "\n"
+                               "THẺ TẬP CỦA TÔI\n"
+                               "  Ngày hết hạn thẻ    31_12_2026\n"
+                               "  Số ngày còn lại     Còn 15 ngày\n");
+    assert(Contains(RunViewMyInfo(b), "  Số ngày còn lại     Đã hết hạn 46 ngày\n"));
+    assert(Contains(RunViewMyInfo("KH000009"), "  SĐT                 (không có)\n"));
+    assert(Contains(RunViewMyInfo("KH000009"), "  Số ngày còn lại     Hết hạn hôm nay\n"));
 }
 
 int main() {

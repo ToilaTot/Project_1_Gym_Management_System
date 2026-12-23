@@ -286,16 +286,21 @@ void DoDirectRenew() {
 void ViewMyInfo(const string& customerID) {
     Customer* c = FindCustomer(customerID);
     if (!c) { cout << "Không tìm thấy thông tin.\n"; return; }
-    PrintCustomer(*c);
     int left = DaysLeft(*c);
-    CurrentPackage p = GetCurrentPackage(customerID);
-    cout << "Gói tập hiện tại: " << CurrentPackageText(p, left < 0) << "\n"
-         << "Thời hạn gói: " << (p.packageExists ? to_string(p.durationDays) + " ngày" : "Chưa rõ") << "\n"
-         << "Ngày mua gần nhất: " << (p.hasTransaction ? p.purchaseDate : "Chưa rõ") << "\n"
-         << "Giá đã trả: " << (p.hasTransaction ? Money(p.price) : "Chưa rõ") << "\n";
-    if (left > 0) cout << "Thẻ còn " << left << " ngày.\n";
-    else if (left == 0) cout << "Thẻ hết hạn hôm nay.\n";
-    else cout << "Thẻ đã hết hạn " << -left << " ngày.\n";
+    string status = left > 0    ? "Còn " + to_string(left) + " ngày"
+                    : left == 0 ? "Hết hạn hôm nay"
+                                : "Đã hết hạn " + to_string(-left) + " ngày";
+    auto row = [](const string& caption, const string& value) {
+        cout << "  " << Pad(caption, 20) << value << "\n";
+    };
+    cout << "THÔNG TIN HỘI VIÊN\n";
+    row("Mã hội viên", c->customerID);
+    row("Họ tên", c->name);
+    row("SĐT", c->phone.empty() ? "(không có)" : c->phone);
+    row("Ngày đăng ký", c->registerDate);
+    cout << "\nTHẺ TẬP CỦA TÔI\n";
+    row("Ngày hết hạn thẻ", c->expiryDate);
+    row("Số ngày còn lại", status);
 }
 
 void ExerciseMenu(const string& actorID) {

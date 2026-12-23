@@ -260,6 +260,34 @@ static void TestSendRequestClosed() {
     assert(Find<QLabel>(member, "queueNotice")->isHidden());
 }
 
+// Hai khung của trang Thông tin của tôi: cạnh nhau, rộng bằng nhau, căn đầu trên, không cắt chữ.
+static void CheckMyInfoCards(MyInfoPage& page) {
+    QCoreApplication::processEvents();
+    auto cards = page.findChildren<QFrame*>("infoCard");
+    assert(cards.size() == 2);
+    assert(cards[0]->y() == cards[1]->y() && cards[0]->geometry().right() < cards[1]->x());
+    assert(qAbs(cards[0]->width() - cards[1]->width()) <= 1);
+    assert(cards[1]->geometry().right() < page.width());
+    const QStringList expected[] = {
+        {"Thông tin hội viên", "Mã hội viên", "Họ tên", "SĐT", "Ngày đăng ký"},
+        {"Thẻ tập của tôi", "Ngày hết hạn thẻ", "Số ngày còn lại"}};
+    for (int i = 0; i < 2; i++) {
+        QStringList captions;
+        int lastY = -1;
+        for (QLabel* label : cards[i]->findChildren<QLabel*>()) {
+            assert(cards[i]->rect().contains(label->geometry()));
+            assert(label->width() >= label->minimumSizeHint().width());
+            assert(label->height() >= (label->wordWrap() ? label->heightForWidth(label->width())
+                                                         : label->sizeHint().height()));
+            if (label->objectName() != "dialogTitle" && label->objectName() != "fieldLabel") continue;
+            assert(label->y() > lastY);
+            lastY = label->y();
+            captions << label->text();
+        }
+        assert(captions == expected[i]);
+    }
+}
+
 static void TestMyInfoPage() {
     ResetData();
     MyInfoPage page("KH000001");
@@ -272,29 +300,27 @@ static void TestMyInfoPage() {
     assert(Text(page, "myExpiryLabel") == ToDisplayDate(ToDateString(T + 3)));
     assert(Text(page, "myExpiryStatusLabel") == "Còn 3 ngày");
     assert(Find<QLabel>(page, "myExpiryStatusLabel")->property("warn").toBool());
-    // Khách không có giao dịch nào (dữ liệu cũ)
-    for (const char* label : {"myPackageLabel", "myPackageDurationLabel", "myPurchaseDateLabel", "myPaidPriceLabel"})
-        assert(Text(page, label) == "Chưa rõ");
+    CheckMyInfoCards(page);
     SaveShot(page, "b5_my_info");
 
     assert(RenewPackage("KH000001", "3M"));               // gia hạn ở nơi khác
     page.Refresh();
-    assert(Text(page, "myPackageLabel") == "Goi 3 thang" && Text(page, "myPackageDurationLabel") == "90 ngày");
-    assert(Text(page, "myPurchaseDateLabel") == ToDisplayDate(today));
-    assert(Text(page, "myPaidPriceLabel") == "800.000 VNĐ");
+    assert(Text(page, "myExpiryLabel") == ToDisplayDate(ToDateString(T + 93)));
     assert(Text(page, "myExpiryStatusLabel") == "Còn 93 ngày");
     assert(!Find<QLabel>(page, "myExpiryStatusLabel")->property("warn").toBool());
 
     MyInfoPage noPhone("KH000002");
     assert(Text(noPhone, "myPhoneLabel") == "(không có)");
-    transactions.push_back({ToDateString(T - 34), "KH000003", "1M", 300000});
+    // Cửa sổ nhỏ nhất (900 trừ thanh bên 240), tên dài, thẻ đã hết hạn lâu: chữ xuống dòng, không bị cắt
+    customers["KH000003"].name = "Nguyễn Hoàng Phương Thảo Nguyên Anh";
+    customers["KH000003"].expiryDate = ToDateString(T - 400);
     MyInfoPage expired("KH000003");
-    assert(Text(expired, "myExpiryStatusLabel") == "Đã hết hạn 4 ngày");
-    assert(Text(expired, "myPackageLabel") == "Goi 1 thang (đã hết hạn)");
-    gymPackages.erase("1M");                              // gói đã bị admin xóa
-    expired.Refresh();
-    assert(Text(expired, "myPackageLabel") == "Chưa rõ (mã gói 1M) (đã hết hạn)");
-    assert(Text(expired, "myPackageDurationLabel") == "Chưa rõ" && Text(expired, "myPaidPriceLabel") == "300.000 VNĐ");
+    expired.resize(660, 600);
+    expired.show();
+    assert(Text(expired, "myExpiryStatusLabel") == "Đã hết hạn 400 ngày");
+    assert(Find<QLabel>(expired, "myExpiryStatusLabel")->property("warn").toBool());
+    CheckMyInfoCards(expired);
+    SaveShot(expired, "b5_my_info_narrow");
 }
 
 static void TestExpiringPage() {
