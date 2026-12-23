@@ -127,6 +127,15 @@ if(Qt6_FOUND)
         src/gui/stats_page.h
         src/gui/suggest_page.cpp
         src/gui/suggest_page.h
+        src/gui/admin_table.h
+        src/gui/form_dialog.cpp
+        src/gui/form_dialog.h
+        src/gui/accounts_page.cpp
+        src/gui/accounts_page.h
+        src/gui/packages_page.cpp
+        src/gui/packages_page.h
+        src/gui/statistics_page.cpp
+        src/gui/statistics_page.h
     )
     target_include_directories(gym_gui_lib PUBLIC src/gui)
     target_link_libraries(gym_gui_lib PUBLIC gym_core Qt6::Widgets)
@@ -182,6 +191,7 @@ if(Qt6_FOUND)
     gym_qt_test(test_gui_pages)
     gym_qt_test(test_gui_requests)
     gym_qt_test(test_gui_tools)
+    gym_qt_test(test_gui_admin)
 
     # Chụp ảnh các màn hình cho báo cáo (B7): chạy tay với GYM_SHOT_DIR, không nằm trong ctest.
     add_executable(shot_gui tests/shot_gui.cpp)

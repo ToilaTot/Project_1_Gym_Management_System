@@ -6,8 +6,11 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "accounts_page.h"
 #include "change_password_page.h"
 #include "exercises_page.h"
+#include "packages_page.h"
+#include "statistics_page.h"
 #include "stats_page.h"
 #include "suggest_page.h"
 #include "customers_page.h"
@@ -30,7 +33,10 @@ static const QString PAGE_EXPIRING = "Thẻ sắp hết hạn";
 static const QString PAGE_MY_INFO = "Thông tin của tôi";
 static const QString PAGE_SEND_REQUEST = "Gửi yêu cầu gia hạn";
 static const QString PAGE_STATS = "Thống kê đăng ký";
-static const QString PAGE_EXERCISES = "Quản lý bài tập";           // admin
+static const QString PAGE_ACCOUNTS = "Tài khoản";                 // bốn trang của admin
+static const QString PAGE_PACKAGES = "Gói tập";
+static const QString PAGE_EXERCISES = "Bài tập";
+static const QString PAGE_STATISTICS = "Thống kê";
 static const QString PAGE_EXERCISE_LIST = "Danh sách bài tập";     // nhân viên: chỉ xem
 static const QString PAGE_SUGGEST = "Gợi ý bài tập";
 static const QString PAGE_PASSWORD = "Đổi mật khẩu";
@@ -70,8 +76,11 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
     if (role != Role::MEMBER) {
         sidebar->SetUser(name, ID, role == Role::ADMIN ? "Quản trị viên" : "Nhân viên");
-        AddSection("NHÂN VIÊN", {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW, PAGE_EXPIRING, PAGE_STATS,
-                                 role == Role::ADMIN ? PAGE_EXERCISES : PAGE_EXERCISE_LIST});
+        QStringList pages = {PAGE_CUSTOMERS, PAGE_RENEW, PAGE_REVIEW, PAGE_EXPIRING, PAGE_STATS};
+        if (role == Role::STAFF) pages << PAGE_EXERCISE_LIST;   // admin quản lý bài tập ở nhóm QUẢN TRỊ
+        AddSection("NHÂN VIÊN", pages);
+        if (role == Role::ADMIN)
+            AddSection("QUẢN TRỊ", {PAGE_ACCOUNTS, PAGE_PACKAGES, PAGE_EXERCISES, PAGE_STATISTICS});
     } else {
         sidebar->SetUser(name, ID, "Hội viên");
         AddSection("HỘI VIÊN", {PAGE_MY_INFO, PAGE_SEND_REQUEST});
@@ -104,6 +113,9 @@ void MainWindow::AddPage(const QString& title, QWidget* page) {
 
 QWidget* MainWindow::MakePage(const QString& title) {
     if (title == PAGE_STATS) return new StatsPage;
+    if (title == PAGE_ACCOUNTS) return new AccountsPage(username);
+    if (title == PAGE_PACKAGES) return new PackagesPage(username);
+    if (title == PAGE_STATISTICS) return new StatisticsPage(username);
     if (title == PAGE_EXERCISES || title == PAGE_EXERCISE_LIST) return new ExercisesPage(username);
     if (title == PAGE_SUGGEST) return new SuggestPage(role == Role::ADMIN);
     if (title == PAGE_PASSWORD) return new ChangePasswordPage(username);

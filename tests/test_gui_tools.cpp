@@ -387,26 +387,26 @@ static void TestMainWindowIntegration() {
         MainWindow admin("admin");
         admin.show();
         auto* stack = Find<QStackedWidget>(admin, "pageStack");
-        assert(stack->count() == 8);
+        assert(stack->count() == 11);
         assert(qobject_cast<StatsPage*>(stack->widget(4)));
-        auto* exercisesPage = qobject_cast<ExercisesPage*>(stack->widget(5));
-        auto* suggest = qobject_cast<SuggestPage*>(stack->widget(6));
-        auto* password = qobject_cast<ChangePasswordPage*>(stack->widget(7));
+        auto* exercisesPage = qobject_cast<ExercisesPage*>(stack->widget(7));
+        auto* suggest = qobject_cast<SuggestPage*>(stack->widget(9));
+        auto* password = qobject_cast<ChangePasswordPage*>(stack->widget(10));
         assert(exercisesPage && suggest && password);
 
         // Bài tập thêm ở trang Quản lý thì trang Gợi ý dùng được ngay khi chuyển sang
         auto nav = admin.findChildren<QPushButton*>("navButton");
-        nav[5]->click();
+        nav[7]->click();
         WithModal([](QWidget& dlg) {
             Type(dlg, "exerciseNameEdit", "Nhảy dây");
             Type(dlg, "metEdit", "11");
             Type(dlg, "hoursEdit", "0.25");
             Click(dlg, "okButton");
         }, [&] { Click(*exercisesPage, "addButton"); });
-        nav[6]->click();
+        nav[9]->click();
         assert(Find<QPushButton>(*suggest, "suggestButton")->isEnabled());
 
-        nav[7]->click();
+        nav[10]->click();
         Type(*password, "oldPasswordEdit", "admin123");
         Type(*password, "newPasswordEdit", "bimat");
         Type(*password, "confirmPasswordEdit", "bimat");

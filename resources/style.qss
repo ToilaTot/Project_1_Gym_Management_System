@@ -60,6 +60,16 @@ QLabel#sectionTitle {
     padding: 4px 6px 2px 6px;
 }
 
+/* Vùng cuộn chứa các mục menu */
+QScrollArea#navScroll, QFrame#navContent {
+    background-color: #111827;
+    border: none;
+}
+
+QScrollArea#navScroll QScrollBar::handle:vertical {
+    background: #374151;
+}
+
 QPushButton#navButton {
     background-color: transparent;
     color: #ffffff;
@@ -406,4 +416,11 @@ QLabel#noExercisesLabel {
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     padding: 12px 16px;
+}
+
+/* ---- Ô số liệu của trang Thống kê ---- */
+QLabel[role="statValue"] {
+    color: #172554;
+    font-size: 18pt;
+    font-weight: bold;
 }

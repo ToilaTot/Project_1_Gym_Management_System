@@ -4,6 +4,7 @@
 #include <QButtonGroup>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
@@ -49,10 +50,22 @@ Sidebar::Sidebar(QWidget* parent) : QFrame(parent) {
     layout->addWidget(userCard);
     layout->addSpacing(10);
 
+    // Các mục menu nằm trong vùng cuộn: menu admin dài, cửa sổ thấp vẫn bấm được mọi mục.
+    auto* scroll = new QScrollArea(this);
+    scroll->setObjectName("navScroll");
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* content = new QFrame(scroll);
+    content->setObjectName("navContent");
+    auto* contentLayout = new QVBoxLayout(content);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
     itemLayout = new QVBoxLayout();
     itemLayout->setSpacing(4);
-    layout->addLayout(itemLayout);
-    layout->addStretch();
+    contentLayout->addLayout(itemLayout);
+    contentLayout->addStretch();
+    scroll->setWidget(content);
+    layout->addWidget(scroll, 1);
 
     footer = new QLabel(this);
     footer->setObjectName("sidebarFooter");

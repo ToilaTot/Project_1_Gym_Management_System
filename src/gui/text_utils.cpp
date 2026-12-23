@@ -15,8 +15,8 @@ QString FoldForSearch(const QString& text) {
     return folded;
 }
 
-QString FormatPrice(int price) {
-    QString digits = QString::number(price < 0 ? -static_cast<long long>(price) : price);
+QString FormatPrice(long long price) {
+    QString digits = QString::number(price < 0 ? -price : price);
     QString grouped;
     for (int i = 0; i < digits.size(); i++) {
         if (i > 0 && (digits.size() - i) % 3 == 0) grouped.append('.');

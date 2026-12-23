@@ -8,7 +8,7 @@
 QString FoldForSearch(const QString& text);
 
 // Giá tiền có dấu chấm ngăn cách hàng nghìn kèm đơn vị: 1500000 -> "1.500.000 VNĐ".
-QString FormatPrice(int price);
+QString FormatPrice(long long price);
 
 // Trạng thái thẻ theo số ngày còn lại (DaysLeft của core):
 // > 0 "Còn N ngày", 0 "Hết hạn hôm nay", < 0 "Đã hết hạn N ngày".
