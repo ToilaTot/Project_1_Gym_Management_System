@@ -128,6 +128,7 @@ if(Qt6_FOUND)
         src/gui/suggest_page.cpp
         src/gui/suggest_page.h
         src/gui/admin_table.h
+        src/gui/combo_box.h
         src/gui/form_dialog.cpp
         src/gui/form_dialog.h
         src/gui/accounts_page.cpp

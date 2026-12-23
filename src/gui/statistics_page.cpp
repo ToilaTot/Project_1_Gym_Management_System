@@ -9,6 +9,7 @@
 #include <QVBoxLayout>
 
 #include "admin_table.h"
+#include "combo_box.h"
 #include "date_format.h"
 #include "globals.h"
 #include "statistics.h"
@@ -71,11 +72,9 @@ StatisticsPage::StatisticsPage(const std::string& actorID, QWidget* parent)
 
     auto* monthRow = new QHBoxLayout();
     monthRow->setSpacing(12);
-    monthCombo = new QComboBox(monthCard);
-    monthCombo->setObjectName("monthCombo");
+    monthCombo = MakeComboBox(monthCard, "monthCombo");
     monthCombo->setFixedWidth(130);
-    yearCombo = new QComboBox(monthCard);
-    yearCombo->setObjectName("yearCombo");
+    yearCombo = MakeComboBox(monthCard, "yearCombo");
     yearCombo->setFixedWidth(100);
     QDate now = ParseDataDate(today);
     for (int year = now.year(); year >= MIN_REVENUE_YEAR; year--)

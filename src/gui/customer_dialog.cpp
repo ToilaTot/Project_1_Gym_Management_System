@@ -9,6 +9,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+#include "combo_box.h"
 #include "customers.h"
 #include "globals.h"
 #include "renewal.h"
@@ -20,8 +21,7 @@ static const char* FORBIDDEN_TEXT =
 CustomerDialog::CustomerDialog(QWidget* parent) : QDialog(parent), editMode(false) {
     BuildCommon("Thêm khách hàng");
 
-    packageCombo = new QComboBox(this);
-    packageCombo->setObjectName("packageCombo");
+    packageCombo = MakeComboBox(this, "packageCombo");
     for (const GymPackage& p : GetGymPackages()) {
         QString text = QString("%1 - %2 (%3 ngày, %4)")
                            .arg(QString::fromStdString(p.ID), QString::fromStdString(p.name))

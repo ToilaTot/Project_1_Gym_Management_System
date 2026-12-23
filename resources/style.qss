@@ -208,6 +208,11 @@ QComboBox::down-arrow, QDateEdit::down-arrow {
     height: 8px;
 }
 
+/* Danh sách thả xuống ngay dưới ô (không phủ lên ô) và theo đúng setMaxVisibleItems; xem combo_box.h */
+QComboBox {
+    combobox-popup: 0;
+}
+
 QComboBox QAbstractItemView {
     background-color: #ffffff;
     color: #111827;
@@ -215,6 +220,16 @@ QComboBox QAbstractItemView {
     border-radius: 0;
     selection-background-color: #dbeafe;
     selection-color: #172554;
+}
+
+QComboBox QAbstractItemView::item {
+    min-height: 20px;
+    padding: 4px 8px;
+}
+
+QComboBox QAbstractItemView::item:hover, QComboBox QAbstractItemView::item:selected {
+    background-color: #dbeafe;
+    color: #172554;
 }
 
 /* ---- Bảng ---- */
@@ -285,6 +300,16 @@ QScrollBar::handle:horizontal {
     background: #d1d5db;
     border-radius: 5px;
     min-width: 24px;
+}
+
+/* Danh sách xổ xuống: thanh cuộn mảnh, đậm hơn để thấy là còn mục bên dưới */
+QComboBox QAbstractItemView QScrollBar:vertical {
+    width: 6px;
+}
+
+QComboBox QAbstractItemView QScrollBar::handle:vertical {
+    background: #9ca3af;
+    border-radius: 3px;
 }
 
 QScrollBar::handle:hover {

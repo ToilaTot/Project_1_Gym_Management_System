@@ -9,6 +9,7 @@
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
+#include "combo_box.h"
 #include "customers.h"
 #include "date_format.h"
 #include "globals.h"
@@ -40,8 +41,7 @@ SendRequestPage::SendRequestPage(const std::string& customerID, QWidget* parent)
     auto* form = new QFormLayout();
     form->setHorizontalSpacing(16);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    packageCombo = new QComboBox(this);
-    packageCombo->setObjectName("requestPackageCombo");
+    packageCombo = MakeComboBox(this, "requestPackageCombo");
     packageCombo->setPlaceholderText("Chọn gói tập...");
     form->addRow("Gói tập", packageCombo);
     layout->addLayout(form);

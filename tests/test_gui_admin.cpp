@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -295,6 +296,42 @@ static void TestStatisticsPage() {
     SaveShot(page, "admin_statistics");
 }
 
+// Danh sách xổ xuống nằm ngay dưới ô, hiện min(4, số mục) dòng, có thanh cuộn khi nhiều hơn.
+static void CheckPopup(QComboBox* combo) {
+    combo->showPopup();
+    QCoreApplication::processEvents();
+    QAbstractItemView* view = combo->view();
+    QWidget* popup = view->window();
+    assert(popup->isVisible() && popup != combo->window());
+    int gap = popup->mapToGlobal(QPoint(0, 0)).y() - combo->mapToGlobal(QPoint(0, combo->height())).y();
+    assert(gap >= -1 && gap <= 2);
+    int shown = 0;                                         // số dòng hiện trọn vẹn
+    for (int row = 0; row < combo->count(); row++) {
+        QRect r = view->visualRect(combo->model()->index(row, 0));
+        if (r.height() > 0 && view->viewport()->rect().contains(r)) shown++;
+    }
+    assert(shown == qMin(4, combo->count()));
+    assert(view->verticalScrollBar()->isVisible() == (combo->count() > 4));
+    combo->hidePopup();
+}
+
+static void TestComboPopups() {
+    ResetData();
+    AddTestAdmin();
+    for (int i = 0; i < 6; i++) assert(!CreateCustomer("Khach", "", "1M").empty());
+    MainWindow window("admin");
+    window.show();
+    auto* stack = Find<QStackedWidget>(window, "pageStack");
+    auto nav = window.findChildren<QPushButton*>("navButton");
+    nav[8]->click();
+    CheckPopup(Find<QComboBox>(*stack->currentWidget(), "monthCombo"));      // 12 tháng
+    CheckPopup(Find<QComboBox>(*stack->currentWidget(), "yearCombo"));       // 27 năm
+    nav[1]->click();
+    CheckPopup(Find<QComboBox>(*stack->currentWidget(), "customerCombo"));   // 6 khách
+    CheckPopup(Find<QComboBox>(*stack->currentWidget(), "packageCombo"));    // 2 gói: không cuộn
+    for (QComboBox* combo : window.findChildren<QComboBox*>()) assert(combo->maxVisibleItems() == 4);
+}
+
 // Đầu năm: năm hiện tại chỉ có các tháng đến tháng hiện tại.
 static void TestStatisticsMonthLimit() {
     ResetData();
@@ -460,6 +497,7 @@ int main(int argc, char* argv[]) {
     TestPackagesPage();
     TestStatisticsPage();
     TestStatisticsMonthLimit();
+    TestComboPopups();
     TestEditPackageInRequest();
     TestQueuePanel();
     TestLoginNotice();

@@ -8,6 +8,7 @@
 #include <iostream>
 #include <string>
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
 #include <QDateEdit>
@@ -59,6 +60,20 @@ static void Shot(QWidget& w, const char* name) {
     QCoreApplication::processEvents();
     QString file = QDir(shotDir).filePath(QString(name) + ".png");
     Require(w.grab().save(file), name);
+    std::cout << name << ".png\n";
+}
+
+// Chụp cửa sổ khi danh sách của combo đang mở. Danh sách là cửa sổ riêng nên vẽ thêm vào đúng vị trí thật.
+static void ShotWithPopup(QWidget& w, QComboBox* combo, const char* name) {
+    combo->showPopup();
+    QCoreApplication::processEvents();
+    QWidget* popup = combo->view()->window();
+    QPixmap image = w.grab();
+    QPainter painter(&image);
+    painter.drawPixmap(w.mapFromGlobal(popup->mapToGlobal(QPoint(0, 0))), popup->grab());
+    painter.end();
+    combo->hidePopup();
+    Require(image.save(QDir(shotDir).filePath(QString(name) + ".png")), name);
     std::cout << name << ".png\n";
 }
 
@@ -187,8 +202,9 @@ static void ShootAdmin() {
     Find<QTableWidget>(exercisesPage, "exerciseTable")->selectRow(0);
     Shot(window, "19_quan_ly_bai_tap");
 
-    Open(window, 8);
+    QWidget& statistics = Open(window, 8);
     Shot(window, "20_thong_ke");
+    ShotWithPopup(window, Find<QComboBox>(statistics, "monthCombo"), "25_thong_ke_chon_thang");
 
     LoginWindow login;
     login.show();

@@ -10,6 +10,7 @@
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
+#include "combo_box.h"
 #include "customers.h"
 #include "date_format.h"
 #include "date_utils.h"
@@ -43,10 +44,8 @@ RenewPage::RenewPage(QWidget* parent) : PageBase(parent) {
     searchEdit->setObjectName("renewSearchEdit");
     searchEdit->setPlaceholderText("Gõ mã hoặc họ tên để lọc danh sách khách...");
     searchEdit->setClearButtonEnabled(true);
-    customerCombo = new QComboBox(this);
-    customerCombo->setObjectName("customerCombo");
-    packageCombo = new QComboBox(this);
-    packageCombo->setObjectName("packageCombo");
+    customerCombo = MakeComboBox(this, "customerCombo");
+    packageCombo = MakeComboBox(this, "packageCombo");
     packageCombo->setPlaceholderText("Chọn gói tập...");
     form->addRow("Tìm khách", searchEdit);
     form->addRow("Khách", customerCombo);

@@ -9,6 +9,7 @@
 #include <QVBoxLayout>
 
 #include "admin_table.h"
+#include "combo_box.h"
 #include "dialogs.h"
 #include "form_dialog.h"
 
@@ -130,8 +131,7 @@ void AccountsPage::Report(AdminError error, const QString& success, const QStrin
 
 void AccountsPage::AddClicked() {
     FormDialog dialog("Thêm tài khoản", "Thêm", this);
-    auto* roleCombo = new QComboBox(&dialog);
-    roleCombo->setObjectName("roleCombo");
+    auto* roleCombo = MakeComboBox(&dialog, "roleCombo");
     roleCombo->addItem("Nhân viên");
     roleCombo->addItem("Quản trị viên");
     dialog.AddRow("Vai trò", roleCombo);
