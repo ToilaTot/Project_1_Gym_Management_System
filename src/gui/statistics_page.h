@@ -3,10 +3,12 @@
 
 #include "page_base.h"
 
+class QComboBox;
 class QLabel;
 class QTableWidget;
 
-// Trang Thống kê (admin): các ô số hội viên và doanh thu, bảng theo từng gói (ComputeStatistics).
+// Trang Thống kê (admin): tổng số hội viên, doanh thu tổng, bảng theo từng gói (ComputeStatistics)
+// và khung doanh thu theo tháng (GetMonthlyRevenue). Ô chọn chỉ có các tháng đến tháng hiện tại.
 class StatisticsPage : public PageBase {
     Q_OBJECT
 
@@ -16,12 +18,15 @@ public:
     void Refresh() override;
 
 private:
+    void FillMonths();      // các tháng chọn được của năm đang chọn, giữ tháng cũ nếu còn hợp lệ
+    void ShowMonthlyRevenue();
+
     std::string actorID;
     QLabel* totalValue;
-    QLabel* activeValue;
-    QLabel* soonValue;
-    QLabel* expiredValue;
     QLabel* revenueValue;
-    QLabel* monthValue;
+    QComboBox* monthCombo;
+    QComboBox* yearCombo;
+    QLabel* monthRevenueValue;
+    QLabel* monthSalesValue;
     QTableWidget* table;
 };

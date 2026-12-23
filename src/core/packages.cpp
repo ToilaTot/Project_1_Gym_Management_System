@@ -40,6 +40,35 @@ unordered_map<string, string> CurrentPackageIDs() {
     return current;
 }
 
+CurrentPackage GetCurrentPackage(const string& customerID) {
+    CurrentPackage result;
+    int latestDay = 0;
+    for (const Transaction& t : transactions) {
+        if (t.customerID != customerID) continue;
+        int day = ConvertToDays(t.date);
+        if (result.hasTransaction && day < latestDay) continue;   // cùng ngày: lần ghi sau thắng
+        result.hasTransaction = true;
+        latestDay = day;
+        result.gymPackageID = t.gymPackageID;
+        result.purchaseDate = t.date;
+        result.price = t.price;
+    }
+    if (!result.hasTransaction) return result;
+    auto it = gymPackages.find(result.gymPackageID);
+    if (it != gymPackages.end()) {
+        result.packageExists = true;
+        result.name = it->second.name;
+        result.durationDays = it->second.durationDays;
+    }
+    return result;
+}
+
+string CurrentPackageText(const CurrentPackage& package, bool expired) {
+    if (!package.hasTransaction) return "Chưa rõ";
+    string text = package.packageExists ? package.name : "Chưa rõ (mã gói " + package.gymPackageID + ")";
+    return expired ? text + " (đã hết hạn)" : text;
+}
+
 AdminError AddPackage(const string& actorID, const string& ID, const string& name,
                       int durationDays, int price) {
     if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;

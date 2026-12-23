@@ -121,7 +121,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | bool UpdateCustomer(customerID, newName, newPhone) | Sửa tên, SDT; để trống thì giữ nguyên. Trả false nếu họ tên hoặc SĐT chứa '\|', '\r' hoặc '\n' |
 | bool SetCustomerInfo(customerID, name, phone) | Ghi đè họ tên và SĐT đúng như truyền vào; SĐT trống nghĩa là xóa SĐT. Trả false, không đổi gì, nếu khách không tồn tại, họ tên trống, hoặc họ tên/SĐT chứa '\|', '\r', '\n' hay đúng bằng "0". Qt dùng ở hộp thoại Sửa (điền sẵn giá trị hiện tại); console vẫn dùng UpdateCustomer |
 | bool RemoveCustomer(customerID)                    | Xóa khỏi customers và accounts. Không sửa heap, prefixSum, renewRequests                                                                                                        |
-| void ViewMyInfo(customerID)                        | Hội viên xem thông tin và số ngày còn lại của chính mình (hoặc đã hết hạn bao nhiêu ngày)                                                                                        |
+| void ViewMyInfo(customerID)                        | Hội viên xem thông tin, gói tập hiện tại (GetCurrentPackage, nhóm 11: tên gói, thời hạn, ngày mua gần nhất, giá đã trả) và số ngày còn lại của chính mình (hoặc đã hết hạn bao nhiêu ngày) |
 | string GenerateStaffID()                           | Tăng staffCounter, trả "NV" + 3 chữ số                                                                                                                                           |
 | (tạo tài khoản nhân viên)                          | AddStaff của bản đầu được thay bằng AddAccount ở nhóm 10, chỉ admin gọi được                                                                                                        |
 | vector\<Customer\> GetAllCustomers()               | Mọi khách đang có trong customers, sắp theo customerID tăng dần (core, Qt dùng lại). Khách đã xóa không còn trong map nên không hiện                                                |
@@ -173,7 +173,7 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | void ExerciseMenu(actorID)  | Admin: xem, thêm, sửa, xóa (hỏi xác nhận) bài tập. Người khác: chỉ in danh sách                                                                               |
 | void AccountMenu(actorID)   | Admin: xem, thêm, khóa, mở khóa, xóa, đặt lại mật khẩu (khóa, xóa, đặt lại hỏi xác nhận y/n)                                                                  |
 | void PackageMenu(actorID)   | Admin: xem, thêm, sửa (Enter = giữ giá trị cũ), xóa gói (hỏi xác nhận)                                                                                        |
-| void ShowStatistics(actorID) | Admin: in số hội viên, doanh thu và bảng theo gói                                                                                                            |
+| void ShowStatistics(actorID) | Admin: in tổng số hội viên, doanh thu tổng và bảng theo gói, rồi menu "1. Doanh thu theo tháng / 0. Quay lại". Mục 1 hỏi tháng (1–12) và năm (từ 2000, không sau tháng hiện tại; sai thì hỏi lại, 0 = quay lại), in doanh thu và số lượt mua của tháng đó |
 | void SuggestExercises()     | Nhập cân nặng (kg) và "Tổng thời gian tập (phút, 0 = quay lại):" (số nguyên 1–1440, ngoài khoảng thì hỏi lại), gọi GoiYBaiTap. In "Tìm được X tổ hợp bài tập (Y kcal)" và tổ hợp 1 dạng bảng (tên, phút, calo, dòng tổng); có từ 2 tổ hợp thì hỏi "k = hiển thị kết quả khác, 0 = quay lại" (k in tổ hợp tiếp theo, vòng lại từ đầu). Dùng chung cho nhân viên và hội viên                                                                |
 | void StaffMenu(staffID)     | Dùng cho nhân viên và admin. 12 chức năng chung: thêm, xóa, sửa, tra cứu khách; đếm đăng ký A–B; thẻ sắp hết hạn; duyệt yêu cầu; gia hạn trực tiếp; bài tập (nhân viên chỉ xem); gợi ý bài tập; đổi mật khẩu; hiển thị toàn bộ khách hàng. Admin thêm: 13 quản lý tài khoản, 14 quản lý gói tập, 15 thống kê |
 | void MemberMenu(customerID) | 4 chức năng: xem thông tin, gửi yêu cầu gia hạn, gợi ý bài tập, đổi mật khẩu. Chỉ nhận customerID của chính mình                                              |
@@ -199,12 +199,16 @@ expiryHeap không lưu file mà dựng lại từ customers khi khởi động.
 | AdminError UpdatePackage(actorID, ID, name, durationDays, price) | Sửa tên, thời hạn, giá; không đổi mã, không đổi hạn thẻ và doanh thu đã có                                            |
 | AdminError RemovePackage(actorID, ID)                            | Chặn nếu gói đang trong yêu cầu chờ duyệt, hoặc có hội viên còn hạn mà lần mua gần nhất là gói đó                     |
 | unordered_map CurrentPackageIDs()                                | customerID → gói của lần mua gần nhất                                                                                 |
+| CurrentPackage GetCurrentPackage(customerID)                     | Không cần quyền admin. Gói trong giao dịch gần nhất của khách (cùng ngày thì lần ghi sau): hasTransaction, packageExists, gymPackageID, name, durationDays, purchaseDate, price. Không có giao dịch: hasTransaction = false. Gói đã bị xóa: packageExists = false, vẫn có mã gói, ngày mua, giá |
+| string CurrentPackageText(package, expired)                      | Tên gói để hiển thị, console và Qt dùng chung: tên gói, "Chưa rõ (mã gói X)" nếu gói đã xóa, "Chưa rõ" nếu không có giao dịch; có giao dịch mà thẻ hết hạn thì thêm "(đã hết hạn)" |
 
 ### 12. Thống kê (core/statistics, chỉ admin)
 
 | Hàm                                                       | Chức năng                                                                                                                                       |
 |-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| AdminError ComputeStatistics(actorID, Statistics& result) | Số hội viên (tổng, còn hạn, sắp hết hạn, đã hết hạn), doanh thu (tổng, tháng này), và mỗi gói: số hội viên, còn hạn, lượt mua, doanh thu       |
+| AdminError ComputeStatistics(actorID, Statistics& result) | Tổng số hội viên, doanh thu tổng, và mỗi gói: số hội viên, lượt mua, doanh thu (kèm số hội viên còn hạn, chỉ trang Gói tập dùng) |
+| MonthlyRevenue GetMonthlyRevenue(month, year) | Duyệt transactions, trả {revenue, sales}: doanh thu và số lượt mua của tháng đó, không có giao dịch thì bằng 0. Không nhận actorID, nơi gọi kiểm tra quyền admin trước |
+| bool IsValidRevenueMonth(month, year) | Tháng 1–12, năm từ 2000 (MIN_REVENUE_YEAR), không sau tháng của today |
 
 ## Thứ tự code gợi ý
 
@@ -256,6 +260,6 @@ Mỗi bước có thể biên dịch và test riêng trước khi sang bước s
 
 ## Quay lại (hủy) khi đang nhập
 
-- Mọi chức năng có nhập liệu cho phép gõ đúng "0" ở bất kỳ ô nhập nào để hủy và về menu, không đổi dữ liệu: thêm, xóa, sửa, tra cứu khách; đếm A–B; duyệt yêu cầu (câu hỏi "y = đồng ý, n = từ chối, 0 = quay lại", chọn 0 thì yêu cầu vẫn ở đầu hàng đợi); gia hạn trực tiếp; quản lý bài tập, tài khoản, gói tập (admin); gợi ý bài tập; đổi mật khẩu; gửi yêu cầu gia hạn (hội viên); đăng nhập (về màn hình chính). Chức năng chỉ hiển thị (thẻ sắp hết hạn, hiển thị toàn bộ khách, thống kê, xem thông tin của tôi) không có ô nhập nên không cần.
+- Mọi chức năng có nhập liệu cho phép gõ đúng "0" ở bất kỳ ô nhập nào để hủy và về menu, không đổi dữ liệu: thêm, xóa, sửa, tra cứu khách; đếm A–B; duyệt yêu cầu (câu hỏi "y = đồng ý, n = từ chối, 0 = quay lại", chọn 0 thì yêu cầu vẫn ở đầu hàng đợi); gia hạn trực tiếp; quản lý bài tập, tài khoản, gói tập (admin); doanh thu theo tháng (admin); gợi ý bài tập; đổi mật khẩu; gửi yêu cầu gia hạn (hội viên); đăng nhập (về màn hình chính). Chức năng chỉ hiển thị (thẻ sắp hết hạn, hiển thị toàn bộ khách, xem thông tin của tôi) không có ô nhập nên không cần.
 - Quy tắc cài đặt: mọi lời gọi hàm core làm thay đổi dữ liệu nằm SAU khi đã nhập xong mọi thông tin của chức năng, nên hủy giữa chừng không để lại thay đổi dở dang.
 - Vì "0" dành cho lệnh quay lại, họ tên, SĐT, mật khẩu và tên bài tập không được đúng bằng "0" (HasForbiddenChar trả true cho "0"; AddExercise cũng chặn qua hàm này).

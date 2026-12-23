@@ -41,7 +41,7 @@ static int T;   // hôm nay, số ngày kể từ 1_1_2000
 
 static void ResetData() {
     customers.clear(); accounts.clear(); staffs.clear(); gymPackages.clear();
-    renewRequests.clear();
+    transactions.clear(); renewRequests.clear();
     while (!renewQueue.empty()) renewQueue.pop();
     expiryHeap = {};
     prefixSum.clear();
@@ -246,17 +246,29 @@ static void TestMyInfoPage() {
     assert(Text(page, "myExpiryLabel") == ToDisplayDate(ToDateString(T + 3)));
     assert(Text(page, "myExpiryStatusLabel") == "Còn 3 ngày");
     assert(Find<QLabel>(page, "myExpiryStatusLabel")->property("warn").toBool());
+    // Khách không có giao dịch nào (dữ liệu cũ)
+    for (const char* label : {"myPackageLabel", "myPackageDurationLabel", "myPurchaseDateLabel", "myPaidPriceLabel"})
+        assert(Text(page, label) == "Chưa rõ");
     SaveShot(page, "b5_my_info");
 
     assert(RenewPackage("KH000001", "3M"));               // gia hạn ở nơi khác
     page.Refresh();
+    assert(Text(page, "myPackageLabel") == "Goi 3 thang" && Text(page, "myPackageDurationLabel") == "90 ngày");
+    assert(Text(page, "myPurchaseDateLabel") == ToDisplayDate(today));
+    assert(Text(page, "myPaidPriceLabel") == "800.000 VNĐ");
     assert(Text(page, "myExpiryStatusLabel") == "Còn 93 ngày");
     assert(!Find<QLabel>(page, "myExpiryStatusLabel")->property("warn").toBool());
 
     MyInfoPage noPhone("KH000002");
     assert(Text(noPhone, "myPhoneLabel") == "(không có)");
+    transactions.push_back({ToDateString(T - 34), "KH000003", "1M", 300000});
     MyInfoPage expired("KH000003");
     assert(Text(expired, "myExpiryStatusLabel") == "Đã hết hạn 4 ngày");
+    assert(Text(expired, "myPackageLabel") == "Goi 1 thang (đã hết hạn)");
+    gymPackages.erase("1M");                              // gói đã bị admin xóa
+    expired.Refresh();
+    assert(Text(expired, "myPackageLabel") == "Chưa rõ (mã gói 1M) (đã hết hạn)");
+    assert(Text(expired, "myPackageDurationLabel") == "Chưa rõ" && Text(expired, "myPaidPriceLabel") == "300.000 VNĐ");
 }
 
 static void TestExpiringPage() {

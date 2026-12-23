@@ -199,12 +199,15 @@ int main() {
          << " thẻ sắp hết hạn; sau đó chạy lại chương trình này.\n";
 
     Statistics s;
-    if (ComputeStatistics(DEFAULT_ADMIN_USERNAME, s) != AdminError::OK || s.monthRevenue <= 0) {
+    int day, month, year;
+    sscanf(today.c_str(), "%d_%d_%d", &day, &month, &year);
+    MonthlyRevenue thisMonth = GetMonthlyRevenue(month, year);
+    if (ComputeStatistics(DEFAULT_ADMIN_USERNAME, s) != AdminError::OK || thisMonth.revenue <= 0) {
         cerr << "Lỗi: thiếu tài khoản admin hoặc không có giao dịch trong tháng này\n";
         return 1;
     }
     cout << transactions.size() << " giao dịch từ " << transactions.front().date << " đến " << today
-         << "; doanh thu " << s.totalRevenue << " đồng, tháng này " << s.monthRevenue << " đồng.\n";
+         << "; doanh thu " << s.totalRevenue << " đồng, tháng này " << thisMonth.revenue << " đồng.\n";
     cout << "Admin: " << DEFAULT_ADMIN_USERNAME << " / " << DEFAULT_ADMIN_PASSWORD
          << ". Mật khẩu các tài khoản khác = mã đăng nhập (NV001, KH000001, ...).\n";
     return 0;

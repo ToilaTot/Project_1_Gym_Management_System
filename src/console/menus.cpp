@@ -207,6 +207,13 @@ double ReadPositive(const string& prompt) {
     }
 }
 
+// 1500000 -> "1.500.000 VNĐ".
+string Money(long long amount) {
+    string s = to_string(amount);
+    for (int i = (int)s.size() - 3; i > (amount < 0 ? 1 : 0); i -= 3) s.insert(i, ".");
+    return s + " VNĐ";
+}
+
 void DoAddCustomer() {
     string name = ReadLine("Họ tên: ", true);
     if (name.empty()) { cout << "Họ tên không được rỗng.\n"; return; }
@@ -279,6 +286,11 @@ void ViewMyInfo(const string& customerID) {
     if (!c) { cout << "Không tìm thấy thông tin.\n"; return; }
     PrintCustomer(*c);
     int left = DaysLeft(*c);
+    CurrentPackage p = GetCurrentPackage(customerID);
+    cout << "Gói tập hiện tại: " << CurrentPackageText(p, left < 0) << "\n"
+         << "Thời hạn gói: " << (p.packageExists ? to_string(p.durationDays) + " ngày" : "Chưa rõ") << "\n"
+         << "Ngày mua gần nhất: " << (p.hasTransaction ? p.purchaseDate : "Chưa rõ") << "\n"
+         << "Giá đã trả: " << (p.hasTransaction ? Money(p.price) : "Chưa rõ") << "\n";
     if (left > 0) cout << "Thẻ còn " << left << " ngày.\n";
     else if (left == 0) cout << "Thẻ hết hạn hôm nay.\n";
     else cout << "Thẻ đã hết hạn " << -left << " ngày.\n";
@@ -364,13 +376,6 @@ void SuggestExercises() {
 // ---------------- Menu riêng của admin ----------------
 
 namespace {
-
-// 1500000 -> "1.500.000 VNĐ".
-string Money(long long amount) {
-    string s = to_string(amount);
-    for (int i = (int)s.size() - 3; i > (amount < 0 ? 1 : 0); i -= 3) s.insert(i, ".");
-    return s + " VNĐ";
-}
 
 void PrintAccounts(const vector<AccountInfo>& list) {
     cout << Pad("Tên đăng nhập", 18) << Pad("Họ tên", 28) << Pad("Vai trò", 16) << "Trạng thái\n";
@@ -505,24 +510,53 @@ void PackageMenu(const string& actorID) {
     }
 }
 
+namespace {
+
+// Hỏi tháng và năm đến khi hợp lệ (0 = quay lại), in doanh thu và số lượt mua của tháng đó.
+void DoMonthlyRevenue() {
+    int month, year;
+    while (true) {
+        month = ReadInt("Tháng (1-12): ", true);
+        while (month < 1 || month > 12) {
+            cout << "Tháng phải từ 1 đến 12.\n";
+            month = ReadInt("Tháng (1-12): ", true);
+        }
+        year = ReadInt("Năm: ", true);
+        while (year < MIN_REVENUE_YEAR) {
+            cout << "Năm không được trước " << MIN_REVENUE_YEAR << ".\n";
+            year = ReadInt("Năm: ", true);
+        }
+        if (IsValidRevenueMonth(month, year)) break;
+        cout << "Không xem được tháng sau tháng hiện tại, hãy nhập lại.\n";
+    }
+    MonthlyRevenue r = GetMonthlyRevenue(month, year);
+    cout << "Doanh thu tháng " << month << "/" << year << ": " << Money(r.revenue) << "\n"
+         << "Số lượt mua trong tháng: " << r.sales << "\n";
+}
+
+}  // namespace
+
 void ShowStatistics(const string& actorID) {
     Statistics s;
     AdminError error = ComputeStatistics(actorID, s);
     if (error != AdminError::OK) { cout << AdminErrorText(error) << "\n"; return; }
     cout << "\n--- Thống kê ---\n"
          << "Tổng số hội viên: " << s.totalMembers << "\n"
-         << "  Còn hạn: " << s.activeMembers << " (trong đó sắp hết hạn trong " << EXPIRING_SOON_DAYS
-         << " ngày: " << s.expiringSoon << ")\n"
-         << "  Đã hết hạn: " << s.expired << "\n"
-         << "Doanh thu tổng: " << Money(s.totalRevenue) << "\n"
-         << "Doanh thu tháng này: " << Money(s.monthRevenue) << "\n\n";
-    cout << Pad("Mã", 8) << Pad("Tên gói", 34) << Pad("Hội viên", 10) << Pad("Còn hạn", 9)
+         << "Doanh thu tổng: " << Money(s.totalRevenue) << "\n\n";
+    cout << Pad("Mã", 8) << Pad("Tên gói", 34) << Pad("Hội viên", 10)
          << Pad("Lượt mua", 10) << "Doanh thu\n";
-    cout << string(90, '-') << "\n";
+    cout << string(81, '-') << "\n";
     for (const PackageStats& p : s.packages)
         cout << Pad(p.gymPackageID.empty() ? "-" : p.gymPackageID, 7) << ' ' << Pad(p.name, 33) << ' '
-             << Pad(to_string(p.members), 10) << Pad(to_string(p.activeMembers), 9)
-             << Pad(to_string(p.sales), 10) << Money(p.revenue) << "\n";
+             << Pad(to_string(p.members), 10) << Pad(to_string(p.sales), 10)
+             << Money(p.revenue) << "\n";
+    while (true) {
+        cout << "\n1. Doanh thu theo tháng\n0. Quay lại\n";
+        int ch = ReadInt("Chọn: ");
+        if (ch == 0) return;
+        if (ch == 1) DoMonthlyRevenue();
+        else cout << "Lựa chọn không hợp lệ.\n";
+    }
 }
 
 void StaffMenu(const string& staffID) {

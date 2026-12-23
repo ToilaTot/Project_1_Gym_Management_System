@@ -259,13 +259,59 @@ static void TestStatisticsPage() {
     assert(!CreateCustomer("An", "0901", "1M").empty());
     assert(!CreateCustomer("Binh", "0902", "3M").empty());
     page.Refresh();
-    assert(Text(page, "totalValue") == "2" && Text(page, "activeValue") == "2");
-    assert(Text(page, "soonValue") == "0" && Text(page, "expiredValue") == "0");
-    assert(Text(page, "revenueValue") == "1.100.000 VNĐ" && Text(page, "monthValue") == "1.100.000 VNĐ");
+    assert(Text(page, "totalValue") == "2" && Text(page, "revenueValue") == "1.100.000 VNĐ");
+    for (const char* removed : {"activeValue", "soonValue", "expiredValue"})
+        assert(!page.findChild<QLabel*>(removed));
     auto* table = Find<QTableWidget>(page, "statisticsTable");
+    QStringList headers;
+    for (int col = 0; col < table->columnCount(); col++) headers << table->horizontalHeaderItem(col)->text();
+    assert(headers == QStringList({"Gói", "Tên gói", "Hội viên", "Lượt mua", "Doanh thu"}));
     assert(table->rowCount() == 2 && table->item(1, 0)->text() == "3M");
-    assert(table->item(1, 2)->text() == "1" && table->item(1, 5)->text() == "800.000 VNĐ");
+    assert(table->item(1, 2)->text() == "1" && table->item(1, 3)->text() == "1");
+    assert(table->item(1, 4)->text() == "800.000 VNĐ");
+
+    // Doanh thu theo tháng: mặc định tháng hiện tại (16/12/2026), năm từ 2026 về 2000
+    auto* month = Find<QComboBox>(page, "monthCombo");
+    auto* year = Find<QComboBox>(page, "yearCombo");
+    auto shows = [&](const QString& revenue, const QString& sales) {
+        return Text(page, "monthRevenueValue") == revenue && Text(page, "monthSalesValue") == sales;
+    };
+    assert(month->currentData().toInt() == 12 && year->currentData().toInt() == 2026);
+    assert(year->itemData(0).toInt() == 2026 && year->itemData(year->count() - 1).toInt() == 2000);
+    assert(shows("1.100.000 VNĐ", "2"));
+    transactions.push_back({"29_2_2024", "KH000001", "1M", 250000});
+    month->setCurrentIndex(month->findData(2));           // 2/2026: không có giao dịch
+    assert(shows("0 VNĐ", "0"));
+    year->setCurrentIndex(year->findData(2024));          // đổi năm giữ nguyên tháng
+    assert(month->currentData().toInt() == 2 && shows("250.000 VNĐ", "1"));
+    page.Refresh();                                       // chuyển trang rồi quay lại: giữ lựa chọn
+    assert(month->currentData().toInt() == 2 && year->currentData().toInt() == 2024);
     SaveShot(page, "admin_statistics");
+}
+
+// Đầu năm: năm hiện tại chỉ có các tháng đến tháng hiện tại.
+static void TestStatisticsMonthLimit() {
+    ResetData();
+    AddTestAdmin();
+    today = "10_3_2027";
+    transactions.push_back({"5_3_2027", "KH000001", "1M", 300000});
+    transactions.push_back({"5_11_2026", "KH000001", "3M", 800000});
+    StatisticsPage page("admin");
+    auto* month = Find<QComboBox>(page, "monthCombo");
+    auto* year = Find<QComboBox>(page, "yearCombo");
+    assert(month->count() == 3 && month->currentData().toInt() == 3 && month->findData(4) < 0);
+    assert(Text(page, "monthRevenueValue") == "300.000 VNĐ");
+    year->setCurrentIndex(year->findData(2026));
+    assert(month->count() == 12 && month->currentData().toInt() == 3);
+    month->setCurrentIndex(month->findData(11));
+    assert(Text(page, "monthRevenueValue") == "800.000 VNĐ" && Text(page, "monthSalesValue") == "1");
+    year->setCurrentIndex(year->findData(2027));          // tháng 11/2027 chưa tới: lùi về tháng 3
+    assert(month->count() == 3 && month->currentData().toInt() == 3);
+    assert(Text(page, "monthRevenueValue") == "300.000 VNĐ");
+
+    // Không phải admin thì không thấy số liệu
+    StatisticsPage staffPage(AddTestStaff("Nhan vien"));
+    assert(Text(staffPage, "revenueValue") == "0 VNĐ" && Text(staffPage, "monthRevenueValue") == "0 VNĐ");
 }
 
 int main(int argc, char* argv[]) {
@@ -281,6 +327,7 @@ int main(int argc, char* argv[]) {
     TestAccountsPage();
     TestPackagesPage();
     TestStatisticsPage();
+    TestStatisticsMonthLimit();
 
     fs::remove_all(dataDir);
     cout << "test_gui_admin: OK\n";

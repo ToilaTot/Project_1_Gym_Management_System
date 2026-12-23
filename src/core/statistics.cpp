@@ -12,12 +12,10 @@ using namespace std;
 
 namespace {
 
-// Hai ngày d_m_y cùng tháng, cùng năm.
-bool SameMonth(const string& a, const string& b) {
-    int d1, m1, y1, d2, m2, y2;
-    if (sscanf(a.c_str(), "%d_%d_%d", &d1, &m1, &y1) != 3) return false;
-    if (sscanf(b.c_str(), "%d_%d_%d", &d2, &m2, &y2) != 3) return false;
-    return m1 == m2 && y1 == y2;
+// Tách tháng và năm của ngày d_m_y.
+bool ParseMonth(const string& date, int& month, int& year) {
+    int day;
+    return sscanf(date.c_str(), "%d_%d_%d", &day, &month, &year) == 3;
 }
 
 }  // namespace
@@ -32,24 +30,17 @@ AdminError ComputeStatistics(const string& actorID, Statistics& result) {
         s.sales++;
         s.revenue += t.price;
         result.totalRevenue += t.price;
-        if (SameMonth(t.date, today)) result.monthRevenue += t.price;
     }
 
     PackageStats unknown;
     unknown.name = "Chưa rõ (không có lịch sử mua)";
     auto current = CurrentPackageIDs();
     for (const auto& kv : customers) {
-        int left = DaysLeft(kv.second);
-        bool active = left >= 0;
         result.totalMembers++;
-        if (active) result.activeMembers++;
-        else result.expired++;
-        if (active && left <= EXPIRING_SOON_DAYS) result.expiringSoon++;
-
         auto it = current.find(kv.first);
         PackageStats& s = it == current.end() ? unknown : byID[it->second];
         s.members++;
-        if (active) s.activeMembers++;
+        if (DaysLeft(kv.second) >= 0) s.activeMembers++;
     }
 
     for (const GymPackage& p : GetGymPackages()) {
@@ -66,4 +57,22 @@ AdminError ComputeStatistics(const string& actorID, Statistics& result) {
     }
     if (unknown.members > 0) result.packages.push_back(unknown);
     return AdminError::OK;
+}
+
+bool IsValidRevenueMonth(int month, int year) {
+    int nowMonth, nowYear;
+    if (!ParseMonth(today, nowMonth, nowYear)) return false;
+    if (month < 1 || month > 12 || year < MIN_REVENUE_YEAR) return false;
+    return year < nowYear || (year == nowYear && month <= nowMonth);
+}
+
+MonthlyRevenue GetMonthlyRevenue(int month, int year) {
+    MonthlyRevenue result;
+    for (const Transaction& t : transactions) {
+        int m, y;
+        if (!ParseMonth(t.date, m, y) || m != month || y != year) continue;
+        result.revenue += t.price;
+        result.sales++;
+    }
+    return result;
 }

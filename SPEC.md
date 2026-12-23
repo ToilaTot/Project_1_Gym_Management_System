@@ -28,13 +28,13 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được đ�
 | 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). |
 | 8 | Quản lý bài tập | Admin thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). Nhân viên chỉ xem danh sách. |
 | 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời gian S phút (người dùng nhập cân nặng và S bằng số phút nguyên từ 1 đến 1440; cả nhân viên và hội viên dùng được). |
-| 10 | Xem thông tin cá nhân | Hội viên xem hạn thẻ của chính mình. |
+| 10 | Xem thông tin cá nhân | Hội viên xem thông tin và hạn thẻ của chính mình, kèm gói tập hiện tại: tên gói, thời hạn gói, ngày mua gần nhất, giá đã trả (mục 6.10). |
 | 11 | Tra cứu khách hàng | Nhân viên nhập customerID để xem họ tên, SĐT, ngày đăng ký, ngày hết hạn thẻ. |
 | 12 | Thêm nhân viên | Chuyển thành quyền của admin, gộp vào chức năng 14. |
 | 13 | Hiển thị toàn bộ khách hàng | Nhân viên xem bảng mọi khách (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái thẻ) kèm tổng số khách, sắp theo mã. |
 | 14 | Quản lý tài khoản (admin) | Xem danh sách tài khoản nhân viên và admin; thêm nhân viên hoặc admin; khóa, mở khóa; xóa; đặt lại mật khẩu. Không tự khóa, tự xóa; không khóa, xóa admin cuối cùng; tên đăng nhập không trùng. |
 | 15 | Quản lý gói tập (admin) | Thêm gói; sửa tên, giá, thời hạn; xóa gói. Không xóa gói đang có hội viên còn hạn dùng hoặc đang nằm trong yêu cầu gia hạn chờ duyệt. |
-| 16 | Thống kê (admin) | Tổng số hội viên, số còn hạn, sắp hết hạn (7 ngày), đã hết hạn; số hội viên và lượt mua theo từng gói; doanh thu tổng và tháng này. |
+| 16 | Thống kê (admin) | Tổng số hội viên, doanh thu tổng; số hội viên, lượt mua và doanh thu theo từng gói; doanh thu và số lượt mua của một tháng do admin chọn (mặc định tháng hiện tại, từ năm 2000, không chọn được tháng sau tháng hiện tại). |
 
 ### 2.3. Bảng phân quyền
 
@@ -55,7 +55,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được đ�
 | Gợi ý bài tập trong S phút | Có | Có | Có |
 | Đổi mật khẩu | Có | Có | Có |
 
-Quyền được kiểm tra trong phần xử lý (core), không chỉ ẩn nút: mỗi hàm quản trị nhận `actorID` của người đang thao tác và trả lỗi không đủ quyền nếu người đó không phải admin đang hoạt động.
+Quyền được kiểm tra trong phần xử lý (core), không chỉ ẩn nút: mỗi hàm quản trị nhận `actorID` của người đang thao tác và trả lỗi không đủ quyền nếu người đó không phải admin đang hoạt động. Ngoại lệ: `GetMonthlyRevenue(month, year)` chỉ đọc và không nhận `actorID`, nên nơi gọi (menu và trang Thống kê) kiểm tra quyền admin trước.
 
 ## 3. Sơ đồ tổng quan hệ thống
 
@@ -184,6 +184,8 @@ vector<Transaction> transactions;   // theo thứ tự mua, lưu trong transacti
 | Quản lý tài khoản | Thêm, khóa, xóa trên unordered_map accounts và staffs; đếm admin đang hoạt động trước khi khóa, xóa. | O(1) thêm; O(a) khóa, xóa; O(a log a) liệt kê | a: số tài khoản |
 | Quản lý gói tập | unordered_map gymPackages; trước khi xóa duyệt yêu cầu chờ và gói hiện tại của hội viên còn hạn. | O(1) thêm, sửa; O(r + g + n) xóa | g: số giao dịch, r: số yêu cầu chờ, n: số khách |
 | Thống kê | Duyệt transactions một lần (lượt mua, doanh thu, gói gần nhất của mỗi khách), rồi duyệt customers một lần. | O(g log p + n log p) | p: số gói |
+| Doanh thu theo tháng | GetMonthlyRevenue: duyệt transactions, cộng các giao dịch cùng tháng, cùng năm. | O(g) | g: số giao dịch |
+| Gói tập hiện tại của hội viên | GetCurrentPackage: duyệt transactions tìm giao dịch gần nhất của khách, rồi tra gymPackages. | O(g) | Mục 6.10 |
 
 ## 6. Chi tiết các thuật toán chính
 
@@ -414,8 +416,9 @@ bool AddCustomer(const string& name, const string& phone, const string& gymPacka
 
 ### 6.9. Thống kê và cách tính doanh thu (admin)
 
-- **Doanh thu** = tổng `price` của các giao dịch. Doanh thu tháng này = các giao dịch có cùng tháng, năm với hôm nay. Giá lưu tại thời điểm mua, nên đổi giá gói không làm đổi doanh thu cũ; xóa khách không làm giảm doanh thu. Dữ liệu có từ trước khi lưu lịch sử thì doanh thu bắt đầu từ 0.
-- **Hội viên:** còn hạn là số ngày còn lại >= 0 (gồm cả sắp hết hạn: 0 đến 7 ngày); đã hết hạn là < 0. Tổng = còn hạn + đã hết hạn.
+- **Doanh thu** = tổng `price` của các giao dịch. Giá lưu tại thời điểm mua, nên đổi giá gói không làm đổi doanh thu cũ; xóa khách không làm giảm doanh thu. Dữ liệu có từ trước khi lưu lịch sử thì doanh thu bắt đầu từ 0.
+- **Doanh thu theo tháng:** `GetMonthlyRevenue(month, year)` cộng `price` và đếm các giao dịch có đúng tháng, năm đó; tháng không có giao dịch thì cả hai bằng 0. `IsValidRevenueMonth` chỉ nhận tháng 1–12, từ năm 2000 đến tháng hiện tại. Giao diện Qt chỉ liệt kê các tháng hợp lệ; console nhập sai thì hỏi lại, nhập 0 để quay lại.
+- **Hội viên:** tổng số hội viên gồm cả người đã hết hạn.
 - **Gói của một hội viên** = gói của lần mua gần nhất. Khách không có giao dịch nào được gom vào dòng "Chưa rõ"; gói đã xóa nhưng còn giao dịch hiện là "(đã xóa)".
 
 ```cpp
@@ -423,17 +426,32 @@ for (const Transaction& t : transactions) {        // lượt mua và doanh thu 
     byID[t.gymPackageID].sales++;
     byID[t.gymPackageID].revenue += t.price;
     totalRevenue += t.price;
-    if (SameMonth(t.date, today)) monthRevenue += t.price;
 }
 auto current = CurrentPackageIDs();                // customerID -> gói của lần mua gần nhất
 for (const auto& kv : customers) {
-    int left = DaysLeft(kv.second);
     totalMembers++;
-    if (left >= 0) activeMembers++; else expired++;
-    if (left >= 0 && left <= 7) expiringSoon++;
     byID[current[kv.first]].members++;             // dòng "Chưa rõ" xử lý riêng
 }
+
+MonthlyRevenue GetMonthlyRevenue(int month, int year) {
+    MonthlyRevenue result;                         // revenue = 0, sales = 0
+    for (const Transaction& t : transactions) {
+        int m, y;
+        if (!ParseMonth(t.date, m, y) || m != month || y != year) continue;
+        result.revenue += t.price;
+        result.sales++;
+    }
+    return result;
+}
 ```
+
+### 6.10. Gói tập hiện tại của hội viên
+
+- Gói hiện tại = gói trong giao dịch mua gần nhất của khách. `GetCurrentPackage(customerID)` so ngày bằng `ConvertToDays`; hai giao dịch cùng ngày thì giao dịch ghi sau là gần nhất.
+- Hiện bốn dòng ngay dưới "Ngày hết hạn": gói tập hiện tại, thời hạn gói (số ngày), ngày mua gần nhất, giá đã trả. Giá là giá lúc mua; thời hạn là thời hạn hiện nay của gói, vì giao dịch không lưu thời hạn.
+- Thẻ đã hết hạn: vẫn hiện tên gói, thêm "(đã hết hạn)".
+- Khách không có giao dịch nào (dữ liệu cũ): cả bốn dòng là "Chưa rõ".
+- Gói đã bị admin xóa: tên gói là "Chưa rõ (mã gói X)" với mã lấy từ giao dịch, thời hạn là "Chưa rõ"; ngày mua và giá vẫn hiện.
 
 ## 7. Nguồn dữ liệu tham khảo
 

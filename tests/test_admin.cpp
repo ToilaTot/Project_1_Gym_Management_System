@@ -366,7 +366,7 @@ static void TestStatistics() {
     SetupGym();
     Statistics s;
     assert(ComputeStatistics("admin", s) == AdminError::OK);
-    assert(s.totalMembers == 0 && s.totalRevenue == 0 && s.monthRevenue == 0 && s.packages.size() == 2);
+    assert(s.totalMembers == 0 && s.totalRevenue == 0 && s.packages.size() == 2);
 
     string a = AddMember("1M", "1_10_2026");                       // hết hạn 31/10
     string b = AddMember("1M", "20_11_2026");                      // hạn 20/12: còn 4 ngày
@@ -385,10 +385,10 @@ static void TestStatistics() {
     // Đổi giá sau khi mua: doanh thu giữ giá lúc mua
     assert(UpdatePackage("admin", "3M", "Goi 3 thang", 90, 999999) == AdminError::OK);
     assert(ComputeStatistics("admin", s) == AdminError::OK);
-    assert(s.totalMembers == 5 && s.activeMembers == 5 && s.expired == 0);
-    assert(s.expiringSoon == 2);                                   // b còn 4 ngày, d còn 0
+    assert(s.totalMembers == 5);
     assert(s.totalRevenue == 3 * 300000 + 2 * 800000);
-    assert(s.monthRevenue == 2 * 800000);                          // c (5/12) và a (hôm nay)
+    MonthlyRevenue december = GetMonthlyRevenue(12, 2026);
+    assert(december.revenue == 2 * 800000 && december.sales == 2);  // c (5/12) và a (hôm nay)
 
     assert(s.packages.size() == 3);
     const PackageStats& one = s.packages[0];
@@ -403,8 +403,9 @@ static void TestStatistics() {
     assert(RemoveCustomer(c));
     today = "1_1_2027";
     assert(ComputeStatistics("admin", s) == AdminError::OK);
-    assert(s.totalMembers == 4 && s.expired == 2 && s.activeMembers == 2 && s.expiringSoon == 1);
-    assert(s.totalRevenue == 2500000 && s.monthRevenue == 0);
+    assert(s.totalMembers == 4 && s.totalRevenue == 2500000);
+    assert(s.packages[0].members == 2 && s.packages[0].activeMembers == 0);   // b, d hết hạn
+    assert(GetMonthlyRevenue(1, 2027).revenue == 0 && GetMonthlyRevenue(12, 2026).revenue == 1600000);
 
     // Gói đã xóa vẫn còn dòng doanh thu; lịch sử được lưu và nạp lại
     gymPackages.erase("1M");
@@ -419,6 +420,84 @@ static void TestStatistics() {
     assert(ComputeStatistics("admin", s) == AdminError::OK);
     assert(s.packages.size() == 3 && s.packages[1].gymPackageID == "1M");
     assert(s.packages[1].name == "(đã xóa)" && s.packages[1].revenue == 900000 && s.totalRevenue == 2500000);
+}
+
+// ---- gói tập hiện tại của hội viên ----
+static void TestCurrentPackage() {
+    SetupGym();
+    // Không có giao dịch (dữ liệu cũ), hoặc không có khách này
+    customers["KH000009"] = {"KH000009", "Cu", "", "1_12_2026", "1_1_2027"};
+    for (const char* id : {"KH000009", "KH999999", ""}) {
+        CurrentPackage p = GetCurrentPackage(id);
+        assert(!p.hasTransaction && !p.packageExists && p.gymPackageID.empty() && p.purchaseDate.empty());
+        assert(CurrentPackageText(p, false) == "Chưa rõ" && CurrentPackageText(p, true) == "Chưa rõ");
+    }
+
+    // Nhiều giao dịch: lấy ngày mới nhất, không lẫn giao dịch của khách khác
+    string a = AddMember("1M", "9_10_2026");
+    string now = today;
+    today = "10_11_2026";                                 // so theo ngày, không theo chuỗi: "9_..." > "10_..."
+    assert(RenewPackage(a, "3M"));
+    today = now;
+    string b = AddMember("1M", "15_12_2026");
+    CurrentPackage p = GetCurrentPackage(a);
+    assert(p.hasTransaction && p.packageExists && p.gymPackageID == "3M" && p.name == "Goi 3 thang");
+    assert(p.durationDays == 90 && p.purchaseDate == "10_11_2026" && p.price == 800000);
+    assert(GetCurrentPackage(b).gymPackageID == "1M" && GetCurrentPackage(b).purchaseDate == "15_12_2026");
+    assert(CurrentPackageText(p, false) == "Goi 3 thang");
+    assert(CurrentPackageText(p, true) == "Goi 3 thang (đã hết hạn)");
+
+    // Giao dịch cũ nằm cuối file không thắng; cùng ngày thì lần ghi sau thắng
+    transactions.push_back({"1_1_2026", a, "1M", 1});
+    assert(GetCurrentPackage(a).gymPackageID == "3M");
+    transactions.push_back({"10_11_2026", a, "1M", 300000});
+    assert(GetCurrentPackage(a).gymPackageID == "1M" && CurrentPackageIDs().at(a) == "1M");
+
+    // Đổi giá gói: giá đã trả giữ nguyên
+    assert(UpdatePackage("admin", "1M", "Goi 1 thang", 30, 999999) == AdminError::OK);
+    assert(GetCurrentPackage(b).price == 300000);
+
+    // Gói đã bị xóa: vẫn có mã gói, ngày mua và giá từ giao dịch
+    gymPackages.erase("1M");
+    p = GetCurrentPackage(b);
+    assert(p.hasTransaction && !p.packageExists && p.gymPackageID == "1M" && p.name.empty());
+    assert(p.purchaseDate == "15_12_2026" && p.price == 300000);
+    assert(CurrentPackageText(p, false) == "Chưa rõ (mã gói 1M)");
+    assert(CurrentPackageText(p, true) == "Chưa rõ (mã gói 1M) (đã hết hạn)");
+}
+
+// ---- doanh thu theo tháng ----
+static void TestMonthlyRevenue() {
+    SetupGym();
+    transactions = {
+        {"31_10_2026", "KH000001", "1M", 1},             // ngay trước tháng 11
+        {"1_11_2026", "KH000001", "1M", 300000},         // ngày đầu tháng
+        {"15_11_2026", "KH000002", "3M", 800000},
+        {"30_11_2026", "KH000003", "1M", 300000},        // ngày cuối tháng
+        {"1_12_2026", "KH000001", "1M", 2},              // ngay sau tháng 11
+        {"15_11_2025", "KH000001", "1M", 4},             // cùng tháng, khác năm
+        {"29_2_2024", "KH000001", "1M", 500},            // tháng 2 năm nhuận
+        {"1_3_2024", "KH000001", "1M", 7},
+        {"28_2_2023", "KH000001", "1M", 90},
+    };
+    auto is = [](int month, int year, long long revenue, int sales) {
+        MonthlyRevenue r = GetMonthlyRevenue(month, year);
+        return r.revenue == revenue && r.sales == sales;
+    };
+    assert(is(11, 2026, 1400000, 3));
+    assert(is(10, 2026, 1, 1) && is(12, 2026, 2, 1) && is(11, 2025, 4, 1));
+    assert(is(2, 2024, 500, 1) && is(3, 2024, 7, 1) && is(2, 2023, 90, 1));
+    assert(is(9, 2026, 0, 0) && is(1, 2000, 0, 0));      // không có giao dịch
+    transactions = {{"1_1_2026", "KH000001", "1M", 1000000000}, {"2_1_2026", "KH000001", "1M", 1000000000},
+                    {"3_1_2026", "KH000001", "1M", 1000000000}};
+    assert(is(1, 2026, 3000000000LL, 3));                // tổng vượt int
+
+    // Tháng được phép chọn (hôm nay 16/12/2026, rồi 1/2/2027)
+    assert(IsValidRevenueMonth(12, 2026) && IsValidRevenueMonth(1, 2000) && IsValidRevenueMonth(12, 2000));
+    assert(!IsValidRevenueMonth(1, 2027) && !IsValidRevenueMonth(12, 1999));
+    assert(!IsValidRevenueMonth(0, 2026) && !IsValidRevenueMonth(13, 2025) && !IsValidRevenueMonth(-1, 2026));
+    today = "1_2_2027";
+    assert(IsValidRevenueMonth(2, 2027) && !IsValidRevenueMonth(3, 2027) && IsValidRevenueMonth(12, 2026));
 }
 
 // ---- menu admin trên console ----
@@ -475,9 +554,48 @@ static void TestConsoleMenus() {
     assert(gymPackages.count("1M") && Contains(out, "đang có hội viên"));
 
     // Thống kê
-    out = RunStaffMenu("admin", "15\n0\n");
+    out = RunStaffMenu("admin", "15\n0\n0\n");
     assert(Contains(out, "Tổng số hội viên: 1") && Contains(out, "Doanh thu tổng: 300.000 VNĐ"));
-    assert(Contains(out, "Doanh thu tháng này: 300.000 VNĐ"));
+    assert(!Contains(out, "Còn hạn") && !Contains(out, "ắp hết hạn trong") && !Contains(out, "Đã hết hạn"));
+
+    // Doanh thu theo tháng: tháng này, tháng không có giao dịch
+    out = RunStaffMenu("admin", "15\n1\n12\n2026\n1\n11\n2026\n0\n0\n");
+    assert(Contains(out, "Doanh thu tháng 12/2026: 300.000 VNĐ\nSố lượt mua trong tháng: 1\n"));
+    assert(Contains(out, "Doanh thu tháng 11/2026: 0 VNĐ\nSố lượt mua trong tháng: 0\n"));
+    // Nhập sai thì hỏi lại: tháng ngoài 1..12, năm trước 2000, tháng sau tháng hiện tại
+    out = RunStaffMenu("admin", "15\n1\n13\n-1\nabc\n1\n1999\n2027\n12\n2026\n0\n0\n");
+    assert(Contains(out, "Tháng phải từ 1 đến 12.") && Contains(out, "Năm không được trước 2000."));
+    assert(Contains(out, "Không xem được tháng sau tháng hiện tại"));
+    assert(!Contains(out, "Doanh thu tháng 1/2027") && Contains(out, "Doanh thu tháng 12/2026: 300.000 VNĐ"));
+    // 0 ở ô tháng hoặc năm: quay về menu
+    for (const char* input : {"15\n1\n0\n0\n", "15\n1\n12\n0\n0\n"}) {
+        out = RunStaffMenu("admin", input);
+        assert(Contains(out, "Đã hủy, quay về menu.") && !Contains(out, "Doanh thu tháng"));
+    }
+}
+
+static string RunViewMyInfo(const string& customerID) {
+    ostringstream out;
+    streambuf* old = cout.rdbuf(out.rdbuf());
+    ViewMyInfo(customerID);
+    cout.rdbuf(old);
+    return out.str();
+}
+
+static void TestConsoleMyInfo() {
+    SetupGym();
+    string a = AddMember("1M", "1_12_2026");             // còn hạn
+    string b = AddMember("1M", "1_10_2026");             // đã hết hạn
+    customers["KH000009"] = {"KH000009", "Cu", "", "1_12_2026", "1_1_2027"};
+    // Bốn dòng gói tập nằm ngay sau dòng có ngày hết hạn
+    assert(Contains(RunViewMyInfo(a), "Hết hạn: 31_12_2026\nGói tập hiện tại: Goi 1 thang\nThời hạn gói: 30 ngày\n"
+                                      "Ngày mua gần nhất: 1_12_2026\nGiá đã trả: 300.000 VNĐ\nThẻ còn 15 ngày."));
+    assert(Contains(RunViewMyInfo(b), "Gói tập hiện tại: Goi 1 thang (đã hết hạn)\n"));
+    assert(Contains(RunViewMyInfo("KH000009"), "Gói tập hiện tại: Chưa rõ\nThời hạn gói: Chưa rõ\n"
+                                               "Ngày mua gần nhất: Chưa rõ\nGiá đã trả: Chưa rõ\n"));
+    gymPackages.erase("1M");
+    assert(Contains(RunViewMyInfo(a), "Gói tập hiện tại: Chưa rõ (mã gói 1M)\nThời hạn gói: Chưa rõ\n"
+                                      "Ngày mua gần nhất: 1_12_2026\nGiá đã trả: 300.000 VNĐ\n"));
 }
 
 int main() {
@@ -490,7 +608,10 @@ int main() {
     TestExerciseValidation();
     TestPackages();
     TestStatistics();
+    TestCurrentPackage();
+    TestMonthlyRevenue();
     TestConsoleMenus();
+    TestConsoleMyInfo();
     fs::remove_all(dataDir);
     cout << "test_admin: OK\n";
     return 0;

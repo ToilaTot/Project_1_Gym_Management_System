@@ -38,7 +38,8 @@ bool Login(std::string& username);
 // Hỏi mật khẩu cũ, nhập mới hai lần (không rỗng, không chứa '|'). Trả true nếu đã đổi.
 bool ChangePassword(const std::string& username);
 
-// Hội viên xem thông tin và số ngày còn lại (hoặc đã hết hạn bao nhiêu ngày) của chính mình.
+// Hội viên xem thông tin, gói tập hiện tại và số ngày còn lại (hoặc đã hết hạn bao nhiêu ngày)
+// của chính mình.
 void ViewMyInfo(const std::string& customerID);
 
 // Admin: xem, thêm, sửa, xóa bài tập. Người khác: chỉ in danh sách.
@@ -53,7 +54,7 @@ void SuggestExercises();
 // Lỗi từ core in bằng AdminErrorText; xóa và khóa đều hỏi xác nhận y/n.
 void AccountMenu(const std::string& actorID);    // danh sách, thêm, khóa, mở khóa, xóa, đặt lại mật khẩu
 void PackageMenu(const std::string& actorID);    // danh sách, thêm, sửa, xóa gói tập
-void ShowStatistics(const std::string& actorID); // hội viên, gói, doanh thu
+void ShowStatistics(const std::string& actorID); // hội viên, gói, doanh thu tổng và theo tháng
 
 // Menu của nhân viên và admin (12 chức năng chung, admin thêm 3). Thoát (0) thì trở về MainMenu.
 void StaffMenu(const std::string& staffID);

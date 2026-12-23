@@ -7,6 +7,7 @@
 
 #include "customers.h"
 #include "date_format.h"
+#include "packages.h"
 #include "renewal.h"
 #include "text_utils.h"
 
@@ -46,6 +47,10 @@ MyInfoPage::MyInfoPage(const std::string& customerID, QWidget* parent)
     phoneLabel = addRow("SĐT", "myPhoneLabel");
     registerLabel = addRow("Ngày đăng ký", "myRegisterLabel");
     expiryLabel = addRow("Ngày hết hạn", "myExpiryLabel");
+    packageLabel = addRow("Gói tập hiện tại", "myPackageLabel");
+    durationLabel = addRow("Thời hạn gói", "myPackageDurationLabel");
+    purchaseLabel = addRow("Ngày mua gần nhất", "myPurchaseDateLabel");
+    priceLabel = addRow("Giá đã trả", "myPaidPriceLabel");
     statusTextLabel = addRow("Trạng thái thẻ", "myExpiryStatusLabel");
     layout->addWidget(card);
     layout->addStretch();
@@ -60,6 +65,11 @@ void MyInfoPage::Refresh() {
     phoneLabel->setText(!c ? "-" : c->phone.empty() ? "(không có)" : Q(c->phone));
     registerLabel->setText(c ? ToDisplayDate(c->registerDate) : "-");
     expiryLabel->setText(c ? ToDisplayDate(c->expiryDate) : "-");
+    CurrentPackage p = GetCurrentPackage(customerID);
+    packageLabel->setText(c ? Q(CurrentPackageText(p, DaysLeft(*c) < 0)) : "-");
+    durationLabel->setText(!c ? "-" : p.packageExists ? QString("%1 ngày").arg(p.durationDays) : "Chưa rõ");
+    purchaseLabel->setText(!c ? "-" : p.hasTransaction ? ToDisplayDate(p.purchaseDate) : "Chưa rõ");
+    priceLabel->setText(!c ? "-" : p.hasTransaction ? FormatPrice(p.price) : "Chưa rõ");
     statusTextLabel->setText(c ? ExpiryStatusText(DaysLeft(*c)) : "Không tìm thấy thông tin hội viên.");
     // Sắp hết hạn hoặc đã hết hạn: chữ màu cảnh báo (luật [warn="true"] trong style.qss).
     statusTextLabel->setProperty("warn", !c || DaysLeft(*c) <= EXPIRING_SOON_DAYS);
