@@ -12,9 +12,14 @@
 
 #include "accounts.h"
 #include "auth.h"
+#include "date_utils.h"
 #include "exercises.h"
 #include "globals.h"
 #include "menus.h"
+#include "packages.h"
+#include "registrations.h"
+#include "renewal.h"
+#include "statistics.h"
 #include "storage.h"
 #include "test_helpers.h"
 
@@ -23,7 +28,7 @@ namespace fs = std::filesystem;
 
 static void ClearAll() {
     customers.clear(); staffs.clear(); accounts.clear(); gymPackages.clear();
-    exercises.clear(); renewRequests.clear();
+    exercises.clear(); transactions.clear(); renewRequests.clear();
     while (!renewQueue.empty()) renewQueue.pop();
     expiryHeap = {};
     prefixSum.clear();
@@ -273,6 +278,149 @@ static void TestExerciseValidation() {
     assert((int)exercises.size() == MAX_EXERCISES);
 }
 
+// ---- quản lý gói tập ----
+static void SetupGym() {
+    FreshDir();
+    today = "16_12_2026";
+    ExtendPrefixSum(ConvertToDays(today));
+    AddTestAdmin();
+    gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
+    gymPackages["3M"] = {"3M", "Goi 3 thang", 90, 800000};
+}
+
+// Khách mua gói ngày date (today tạm lùi về ngày đó); trả mã khách.
+static string AddMember(const string& packageID, const string& date) {
+    string now = today;
+    today = date;
+    string id = CreateCustomer("Khach", "", packageID);
+    today = now;
+    assert(!id.empty());
+    return id;
+}
+
+static void TestPackages() {
+    SetupGym();
+    string staff = AddTestStaff("Nhan vien");
+    for (const string& actor : {staff, string("khongco")}) {
+        assert(AddPackage(actor, "6M", "Sau thang", 180, 1500000) == AdminError::NO_PERMISSION);
+        assert(UpdatePackage(actor, "1M", "Moi", 31, 1) == AdminError::NO_PERMISSION);
+        assert(RemovePackage(actor, "1M") == AdminError::NO_PERMISSION);
+        Statistics s;
+        assert(ComputeStatistics(actor, s) == AdminError::NO_PERMISSION);
+    }
+    assert(gymPackages.size() == 2 && gymPackages["1M"].name == "Goi 1 thang");
+
+    // Kiểm tra dữ liệu
+    for (const char* bad : {"", "a b", "a|b", "0"})
+        assert(AddPackage("admin", bad, "Ten", 30, 1) == AdminError::INVALID_ID);
+    assert(AddPackage("admin", "1M", "Ten", 30, 1) == AdminError::DUPLICATE_ID);
+    for (const char* bad : {"", "  ", "a|b", "a\nb", "0"}) {
+        assert(AddPackage("admin", "X", bad, 30, 1) == AdminError::INVALID_NAME);
+        assert(UpdatePackage("admin", "1M", bad, 30, 1) == AdminError::INVALID_NAME);
+    }
+    for (int days : {0, -1, MAX_PACKAGE_DAYS + 1}) {
+        assert(AddPackage("admin", "X", "Ten", days, 1) == AdminError::INVALID_VALUES);
+        assert(UpdatePackage("admin", "1M", "Ten", days, 1) == AdminError::INVALID_VALUES);
+    }
+    for (int price : {-1, MAX_PACKAGE_PRICE + 1}) {
+        assert(AddPackage("admin", "X", "Ten", 30, price) == AdminError::INVALID_VALUES);
+        assert(UpdatePackage("admin", "1M", "Ten", 30, price) == AdminError::INVALID_VALUES);
+    }
+    assert(UpdatePackage("admin", "9M", "Ten", 30, 1) == AdminError::NOT_FOUND);
+    assert(RemovePackage("admin", "9M") == AdminError::NOT_FOUND);
+    assert(gymPackages.size() == 2 && gymPackages["1M"].price == 300000);
+
+    // Thêm, sửa: lưu ra file theo thời hạn tăng dần và nạp lại được
+    assert(AddPackage("admin", "6M", "Sau thang", 180, 1500000) == AdminError::OK);
+    assert(AddPackage("admin", "1D", "Tap thu", 1, 0) == AdminError::OK);
+    assert(UpdatePackage("admin", "3M", "Quy", 92, 850000) == AdminError::OK);
+    SaveGymPackages();
+    assert(Read("gym_packages.txt") ==
+           "1D|Tap thu|1|0\n1M|Goi 1 thang|30|300000\n3M|Quy|92|850000\n6M|Sau thang|180|1500000\n");
+    LoadGymPackages();
+    assert(gymPackages.size() == 4 && gymPackages["3M"].durationDays == 92);
+
+    // Không xóa gói đang có hội viên còn hạn (tính theo lần mua gần nhất)
+    string active = AddMember("1M", "1_12_2026");        // hạn 31/12, còn hạn
+    AddMember("3M", "1_1_2026");                         // đã hết hạn từ lâu
+    assert(RemovePackage("admin", "1M") == AdminError::PACKAGE_IN_USE);
+    assert(RemovePackage("admin", "3M") == AdminError::OK);      // chỉ hội viên hết hạn dùng
+    assert(RenewPackage(active, "6M"));                  // đổi sang 6M: 1M hết người dùng
+    assert(RemovePackage("admin", "6M") == AdminError::PACKAGE_IN_USE);
+    assert(RemovePackage("admin", "1M") == AdminError::OK);
+
+    // Không xóa gói đang nằm trong yêu cầu chờ duyệt
+    assert(SendRenewRequest(active, "1D"));
+    assert(RemovePackage("admin", "1D") == AdminError::PACKAGE_IN_REQUEST);
+    ProcessNextRequest(false);
+    assert(RemovePackage("admin", "1D") == AdminError::OK);
+    assert(gymPackages.size() == 1 && gymPackages.count("6M"));
+
+    // Khách đã bị xóa không giữ gói lại
+    assert(RemoveCustomer(active));
+    assert(RemovePackage("admin", "6M") == AdminError::OK);
+}
+
+// ---- lịch sử mua và thống kê ----
+static void TestStatistics() {
+    SetupGym();
+    Statistics s;
+    assert(ComputeStatistics("admin", s) == AdminError::OK);
+    assert(s.totalMembers == 0 && s.totalRevenue == 0 && s.monthRevenue == 0 && s.packages.size() == 2);
+
+    string a = AddMember("1M", "1_10_2026");                       // hết hạn 31/10
+    string b = AddMember("1M", "20_11_2026");                      // hạn 20/12: còn 4 ngày
+    string c = AddMember("3M", "5_12_2026");                       // còn hạn lâu
+    AddMember("1M", "16_11_2026");                                 // hết hạn đúng hôm nay
+    customers["KH000009"] = {"KH000009", "Cu", "", "1_12_2026", "1_1_2027"};   // không có lịch sử
+
+    assert(transactions.size() == 4);                              // mỗi đăng ký một giao dịch
+    assert(SendRenewRequest(a, "3M") && transactions.size() == 4);  // gửi yêu cầu chưa phải mua
+    assert(ProcessNextRequest(true) && transactions.size() == 5);   // duyệt: mua hôm nay
+    assert(SendRenewRequest(b, "3M"));
+    assert(!ProcessNextRequest(false) && transactions.size() == 5); // từ chối: không mua
+    assert(transactions.back().date == today && transactions.back().customerID == a &&
+           transactions.back().price == 800000);
+
+    // Đổi giá sau khi mua: doanh thu giữ giá lúc mua
+    assert(UpdatePackage("admin", "3M", "Goi 3 thang", 90, 999999) == AdminError::OK);
+    assert(ComputeStatistics("admin", s) == AdminError::OK);
+    assert(s.totalMembers == 5 && s.activeMembers == 5 && s.expired == 0);
+    assert(s.expiringSoon == 2);                                   // b còn 4 ngày, d còn 0
+    assert(s.totalRevenue == 3 * 300000 + 2 * 800000);
+    assert(s.monthRevenue == 2 * 800000);                          // c (5/12) và a (hôm nay)
+
+    assert(s.packages.size() == 3);
+    const PackageStats& one = s.packages[0];
+    const PackageStats& three = s.packages[1];
+    const PackageStats& unknown = s.packages[2];
+    assert(one.gymPackageID == "1M" && one.members == 2 && one.activeMembers == 2);
+    assert(one.sales == 3 && one.revenue == 900000);
+    assert(three.gymPackageID == "3M" && three.members == 2 && three.sales == 2 && three.revenue == 1600000);
+    assert(unknown.gymPackageID.empty() && unknown.members == 1 && unknown.sales == 0);
+
+    // Xóa khách không làm giảm doanh thu; hội viên hết hạn vẫn được đếm trong tổng
+    assert(RemoveCustomer(c));
+    today = "1_1_2027";
+    assert(ComputeStatistics("admin", s) == AdminError::OK);
+    assert(s.totalMembers == 4 && s.expired == 2 && s.activeMembers == 2 && s.expiringSoon == 1);
+    assert(s.totalRevenue == 2500000 && s.monthRevenue == 0);
+
+    // Gói đã xóa vẫn còn dòng doanh thu; lịch sử được lưu và nạp lại
+    gymPackages.erase("1M");
+    SaveTransactions();
+    transactions.clear();
+    Write("transactions.txt", Read("transactions.txt") + "32_1_2026|x|1M|1\n1_1_2026|x|1M|-5\n1_1_2026|x\n");
+    ostringstream err;
+    streambuf* old = cerr.rdbuf(err.rdbuf());
+    LoadTransactions();
+    cerr.rdbuf(old);
+    assert(transactions.size() == 5 && err.str().find("transactions.txt dòng 6") != string::npos);
+    assert(ComputeStatistics("admin", s) == AdminError::OK);
+    assert(s.packages.size() == 3 && s.packages[1].gymPackageID == "1M");
+    assert(s.packages[1].name == "(đã xóa)" && s.packages[1].revenue == 900000 && s.totalRevenue == 2500000);
+}
+
 int main() {
     dataDir = (fs::temp_directory_path() / "gym_test_admin").string();
     TestAccountsFile();
@@ -281,6 +429,8 @@ int main() {
     TestAddAccount();
     TestLockRemoveReset();
     TestExerciseValidation();
+    TestPackages();
+    TestStatistics();
     fs::remove_all(dataDir);
     cout << "test_admin: OK\n";
     return 0;

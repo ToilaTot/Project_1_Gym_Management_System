@@ -5,6 +5,7 @@ std::unordered_map<std::string, Staff>      staffs;
 std::unordered_map<std::string, Account>    accounts;
 std::unordered_map<std::string, GymPackage> gymPackages;
 std::vector<Exercise>                       exercises;
+std::vector<Transaction>                    transactions;
 
 std::unordered_map<std::string, std::string> renewRequests;
 std::queue<std::string>                      renewQueue;

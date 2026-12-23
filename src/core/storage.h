@@ -15,7 +15,10 @@ std::vector<std::string> Split(const std::string& line, char sep = '|');
 void LoadCustomers();      void SaveCustomers();
 void LoadStaffs();         void SaveStaffs();
 void LoadAccounts();       void SaveAccounts();
-void LoadGymPackages();                                // chỉ đọc
+void LoadGymPackages();
+void SaveGymPackages();                                // theo thời hạn tăng dần
+void LoadTransactions();
+void SaveTransactions();
 void LoadExercises();      void SaveExercises();
 void LoadRenewRequests();  void SaveRenewRequests();   // renewRequests + renewQueue
 void LoadPrefixSum();      void SavePrefixSum();

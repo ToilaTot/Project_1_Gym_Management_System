@@ -46,6 +46,10 @@ string AdminErrorText(AdminError error) {
         case AdminError::INVALID_VALUES: return "Giá trị không hợp lệ hoặc ngoài giới hạn cho phép.";
         case AdminError::DUPLICATE_NAME: return "Tên này đã được dùng.";
         case AdminError::LIMIT_REACHED: return "Đã đủ số lượng tối đa, hãy xóa bớt trước khi thêm.";
+        case AdminError::INVALID_ID: return "Mã không hợp lệ: không rỗng, không có khoảng trắng hoặc dấu |, không đúng bằng 0.";
+        case AdminError::DUPLICATE_ID: return "Mã này đã tồn tại.";
+        case AdminError::PACKAGE_IN_USE: return "Không xóa được: gói đang có hội viên còn hạn sử dụng.";
+        case AdminError::PACKAGE_IN_REQUEST: return "Không xóa được: gói đang nằm trong yêu cầu gia hạn chờ duyệt.";
     }
     return "";
 }

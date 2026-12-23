@@ -26,7 +26,7 @@ namespace fs = std::filesystem;
 
 static void ClearAll() {
     customers.clear(); staffs.clear(); accounts.clear(); gymPackages.clear();
-    exercises.clear(); renewRequests.clear();
+    exercises.clear(); transactions.clear(); renewRequests.clear();
     while (!renewQueue.empty()) renewQueue.pop();
     expiryHeap = {};
     prefixSum.clear();
@@ -71,7 +71,6 @@ int main() {
 
     // Dữ liệu mẫu: khách (SĐT trống), yêu cầu theo thứ tự, bài tập
     gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
-    Write("gym_packages.txt", "1M|Goi 1 thang|30|300000\nxx|loi|abc|1\n");
     assert(AddCustomer("An", "", "1M"));
     assert(AddCustomer("Binh", "0901", "1M"));
     assert(AddExercise("admin", "Chay bo", 7.5, 0.5) == AdminError::OK);
@@ -81,6 +80,8 @@ int main() {
     assert(SetPassword("KH000001", "KH000001", "mk1"));
     SaveAll();
 
+    assert(transactions.size() == 2);                 // hai lần đăng ký mới
+    Write("gym_packages.txt", "1M|Goi 1 thang|30|300000\nxx|loi|abc|1\n");   // thêm một dòng hỏng
     // Nạp lại thì giữ nguyên
     auto customersBefore = customers;
     auto prefixBefore = prefixSum;
@@ -88,6 +89,8 @@ int main() {
     string err = CaptureErr([] { LoadAll(); });
     assert(err.find("gym_packages.txt dòng 2") != string::npos);  // dòng gói sai bị cảnh báo
     assert(gymPackages.size() == 1 && gymPackages["1M"].durationDays == 30);
+    assert(transactions.size() == 2 && transactions[0].customerID == "KH000001" &&
+           transactions[1].gymPackageID == "1M" && transactions[1].price == 300000 && transactions[1].date == today);
     assert(customers.size() == 2);
     for (auto& [id, c] : customersBefore) {
         const Customer& d = customers.at(id);
@@ -198,7 +201,8 @@ int main() {
         assert(exercises[0].name == "Yoga");          // thứ tự trong bộ nhớ không đổi
 
         const vector<string> files = {"customers.txt", "staffs.txt", "accounts.txt", "exercises.txt",
-                                      "renew_requests.txt", "prefix_sum.txt", "counters.txt"};
+                                      "renew_requests.txt", "prefix_sum.txt", "counters.txt",
+                                      "gym_packages.txt", "transactions.txt"};
         auto snapshot = [&] {
             map<string, string> m;
             for (const string& f : files) {

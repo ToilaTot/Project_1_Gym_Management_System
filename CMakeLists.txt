@@ -30,6 +30,8 @@ add_library(gym_core STATIC
     src/core/storage.cpp
     src/core/auth.cpp
     src/core/accounts.cpp
+    src/core/packages.cpp
+    src/core/statistics.cpp
 )
 target_include_directories(gym_core PUBLIC src/core)
 

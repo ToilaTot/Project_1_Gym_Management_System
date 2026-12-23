@@ -11,6 +11,7 @@
 #include "exercises.h"
 #include "globals.h"
 #include "registrations.h"
+#include "renewal.h"
 
 using namespace std;
 
@@ -154,7 +155,7 @@ void SaveAccounts() {
     });
 }
 
-// ---- gym packages (chỉ đọc) ----
+// ---- gym packages ----
 void LoadGymPackages() {
     gymPackages.clear();
     ForEachLine("gym_packages.txt", [](int no, const string& line) {
@@ -164,6 +165,32 @@ void LoadGymPackages() {
         if (!ParseInt(f[2], days) || days <= 0) return Warn("gym_packages.txt", no, "durationDays không hợp lệ");
         if (!ParseInt(f[3], price) || price < 0) return Warn("gym_packages.txt", no, "price không hợp lệ");
         gymPackages[f[0]] = {f[0], f[1], days, price};
+    });
+}
+
+void SaveGymPackages() {
+    WriteFile("gym_packages.txt", [](ostream& out) {
+        for (const GymPackage& p : GetGymPackages())
+            out << p.ID << '|' << p.name << '|' << p.durationDays << '|' << p.price << '\n';
+    });
+}
+
+// ---- transactions ----
+void LoadTransactions() {
+    transactions.clear();
+    ForEachLine("transactions.txt", [](int no, const string& line) {
+        auto f = Split(line);
+        int price;
+        if (f.size() != 4 || f[1].empty() || f[2].empty()) return Warn("transactions.txt", no, "sai số trường");
+        if (!GoodDate(f[0])) return Warn("transactions.txt", no, "ngày không hợp lệ");
+        if (!ParseInt(f[3], price) || price < 0) return Warn("transactions.txt", no, "price không hợp lệ");
+        transactions.push_back({f[0], f[1], f[2], price});
+    });
+}
+void SaveTransactions() {
+    WriteFile("transactions.txt", [](ostream& out) {
+        for (const Transaction& t : transactions)
+            out << t.date << '|' << t.customerID << '|' << t.gymPackageID << '|' << t.price << '\n';
     });
 }
 
@@ -258,6 +285,7 @@ void LoadAll() {
     LoadStaffs();
     LoadAccounts();
     LoadGymPackages();
+    LoadTransactions();
     LoadExercises();
     LoadRenewRequests();
     LoadPrefixSum();
@@ -273,6 +301,8 @@ void SaveAll() {
     SaveCustomers();
     SaveStaffs();
     SaveAccounts();
+    SaveGymPackages();
+    SaveTransactions();
     SaveExercises();
     SaveRenewRequests();
     SavePrefixSum();

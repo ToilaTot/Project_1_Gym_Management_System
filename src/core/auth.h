@@ -25,7 +25,11 @@ enum class AdminError {
     LAST_ADMIN,
     INVALID_VALUES,
     DUPLICATE_NAME,
-    LIMIT_REACHED
+    LIMIT_REACHED,
+    INVALID_ID,
+    DUPLICATE_ID,
+    PACKAGE_IN_USE,
+    PACKAGE_IN_REQUEST
 };
 
 // Câu báo lỗi tiếng Việt, console và Qt dùng chung; OK trả chuỗi rỗng.

@@ -38,6 +38,7 @@ bool RenewPackage(const string& customerID, const string& gymPackageID) {
     int newExpiry = NewExpiryDays(c, pit->second);
     c.expiryDate = ToDateString(newExpiry);
     expiryHeap.push({newExpiry, customerID});   // phần tử cũ để lại trong heap (lazy deletion)
+    transactions.push_back({today, customerID, gymPackageID, pit->second.price});
     return true;
 }
 

@@ -14,6 +14,7 @@ extern std::unordered_map<std::string, Staff>      staffs;        // key = staff
 extern std::unordered_map<std::string, Account>    accounts;      // key = username
 extern std::unordered_map<std::string, GymPackage> gymPackages;   // key = ID gói
 extern std::vector<Exercise>                       exercises;
+extern std::vector<Transaction>                    transactions;  // theo thứ tự mua
 
 extern std::unordered_map<std::string, std::string> renewRequests; // customerID -> gymPackageID
 extern std::queue<std::string>                      renewQueue;    // customerID theo thứ tự gửi

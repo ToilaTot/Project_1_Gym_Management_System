@@ -37,6 +37,14 @@ struct GymPackage {
     int price;
 };
 
+// Một lần mua gói (đăng ký mới, gia hạn trực tiếp hoặc duyệt yêu cầu). price là giá lúc mua.
+struct Transaction {
+    std::string date;           // d_m_y
+    std::string customerID;
+    std::string gymPackageID;
+    int price;
+};
+
 // Dùng cho bài toán chọn bài đốt nhiều calo trong S giờ.
 struct Exercise {
     std::string name;

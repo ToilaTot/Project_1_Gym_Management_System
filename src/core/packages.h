@@ -1,0 +1,27 @@
+#pragma once
+#include <string>
+#include <unordered_map>
+
+#include "auth.h"
+
+// Nhóm 10: quản lý gói tập (chỉ admin). Danh sách để hiển thị lấy bằng GetGymPackages (renewal.h).
+
+const int MAX_PACKAGE_DAYS = 3650;               // 10 năm
+const int MAX_PACKAGE_PRICE = 1000000000;        // đồng
+
+// Thêm gói. INVALID_ID, DUPLICATE_ID, INVALID_NAME, INVALID_VALUES (durationDays ngoài
+// 1..MAX_PACKAGE_DAYS hoặc price ngoài 0..MAX_PACKAGE_PRICE).
+AdminError AddPackage(const std::string& actorID, const std::string& ID, const std::string& name,
+                      int durationDays, int price);
+
+// Sửa tên, thời hạn, giá; mã gói không đổi. Không ảnh hưởng hạn thẻ và doanh thu đã ghi.
+AdminError UpdatePackage(const std::string& actorID, const std::string& ID, const std::string& name,
+                         int durationDays, int price);
+
+// Xóa gói. PACKAGE_IN_REQUEST: còn yêu cầu gia hạn chờ duyệt chọn gói này.
+// PACKAGE_IN_USE: có hội viên còn hạn mà lần mua gần nhất là gói này.
+AdminError RemovePackage(const std::string& actorID, const std::string& ID);
+
+// Gói mỗi hội viên đang dùng = gói của lần mua gần nhất: customerID -> mã gói.
+// Khách không có lịch sử mua (dữ liệu cũ) thì không có trong kết quả.
+std::unordered_map<std::string, std::string> CurrentPackageIDs();
