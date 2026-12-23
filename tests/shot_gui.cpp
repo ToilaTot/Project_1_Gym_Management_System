@@ -14,6 +14,8 @@
 #include <QDir>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QPainter>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTableWidget>
@@ -24,6 +26,7 @@
 #include "gui_app.h"
 #include "login_window.h"
 #include "main_window.h"
+#include "packages.h"
 #include "sidebar.h"
 #include "storage.h"
 
@@ -196,6 +199,46 @@ static void ShootAdmin() {
     Shot(login, "21_dang_nhap_bi_khoa");
 }
 
+// Hàng đợi gia hạn đang đóng: hộp thoại nhắc khi admin đăng nhập, trang Gói tập, trang của hội viên.
+static void ShootQueueClosed() {
+    Require(SetRenewQueueOpen("admin", false) == AdminError::OK, "đóng hàng đợi");
+    {
+        LoginWindow login;
+        ConnectLoginFlow(login);
+        login.show();
+        Type(login, "usernameEdit", "admin");
+        Type(login, "passwordEdit", "admin123");
+        Click(login, "loginButton");
+        MainWindow* window = nullptr;
+        for (QWidget* w : QApplication::topLevelWidgets())
+            if (auto* m = qobject_cast<MainWindow*>(w); m && m->isVisible()) window = m;
+        Require(window != nullptr, "admin không đăng nhập được");
+        auto* box = Find<QMessageBox>(*window, "noticeBox");
+        QCoreApplication::processEvents();
+        // grab() chỉ chụp một cửa sổ: vẽ hộp thoại vào giữa ảnh cửa sổ chính, thêm viền.
+        QPixmap image = window->grab(), dialog = box->grab();
+        QPainter painter(&image);
+        QPoint corner((image.width() - dialog.width()) / 2, (image.height() - dialog.height()) / 2);
+        painter.drawPixmap(corner, dialog);
+        painter.setPen(QColor("#6b7280"));
+        painter.drawRect(QRect(corner, dialog.size()));
+        painter.end();
+        Require(image.save(QDir(shotDir).filePath("22_nhac_hang_doi_dong.png")), "22");
+        std::cout << "22_nhac_hang_doi_dong.png\n";
+        Click(*box, "okButton");
+        Open(*window, 6);
+        Shot(*window, "23_goi_tap_hang_doi_dong");
+        window->close();
+    }
+    MainWindow member("KH000001");
+    member.show();
+    QWidget& request = Open(member, 1);
+    auto* package = Find<QComboBox>(request, "requestPackageCombo");
+    package->setCurrentIndex(package->findData("3M"));
+    Require(!Find<QPushButton>(request, "sendRequestButton")->isEnabled(), "nút gửi phải bị khóa");
+    Shot(member, "24_gui_yeu_cau_hang_doi_dong");
+}
+
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     ApplyAppStyle(app);
@@ -215,6 +258,7 @@ int main(int argc, char* argv[]) {
     ShootStaff();
     ShootMember();
     ShootAdmin();
+    ShootQueueClosed();
 
     fs::remove_all(copy);
     return 0;

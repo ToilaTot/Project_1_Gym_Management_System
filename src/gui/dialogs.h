@@ -9,3 +9,7 @@ class QWidget;
 // Trả true khi người dùng chọn nút xác nhận.
 bool AskConfirm(QWidget* parent, const QString& title, const QString& text,
                 const QString& confirmText, bool danger);
+
+// Hộp thoại thông báo (objectName "noticeBox") với một nút "Đã hiểu" (objectName "okButton").
+// Khóa cửa sổ parent nhưng không chờ: hàm trả về ngay, hộp thoại tự xóa khi đóng.
+void ShowNotice(QWidget* parent, const QString& title, const QString& text);

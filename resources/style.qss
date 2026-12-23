@@ -362,6 +362,38 @@ QLabel#myExpiryStatusLabel[warn="true"] {
     color: #dc2626;
 }
 
+/* ---- Hàng đợi gia hạn: dải nhắc trên mọi trang khi đóng, thông báo trong trang, khung của admin ---- */
+QLabel#queueNotice {
+    color: #ffffff;
+    background-color: #dc2626;
+    font-weight: bold;
+    padding: 8px 28px;
+}
+
+QLabel#queueClosedLabel {
+    color: #dc2626;
+    background-color: #ffffff;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: bold;
+}
+
+QFrame#queuePanel {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+QLabel#queueStateLabel {
+    color: #65a30d;
+    font-weight: bold;
+}
+
+QLabel#queueStateLabel[warn="true"] {
+    color: #dc2626;
+}
+
 /* ---- Lịch bật ra, dòng kết quả (B6) ---- */
 QCalendarWidget QWidget#qt_calendar_navigationbar {
     background-color: #e5e7eb;

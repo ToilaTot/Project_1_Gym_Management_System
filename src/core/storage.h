@@ -6,7 +6,7 @@
 // File không có thì coi như rỗng. Dòng sai (thiếu trường, số hoặc ngày không hợp lệ)
 // bị bỏ qua và in cảnh báo ra cerr.
 
-// Thư mục chứa 8 file .txt (mặc định "data"); test đổi sang thư mục tạm.
+// Thư mục chứa 10 file .txt (mặc định "data"); test đổi sang thư mục tạm.
 extern std::string dataDir;
 
 // Tách dòng theo sep, giữ cả trường rỗng ("a||" -> {"a", "", ""}).
@@ -23,6 +23,7 @@ void LoadExercises();      void SaveExercises();
 void LoadRenewRequests();  void SaveRenewRequests();   // renewRequests + renewQueue
 void LoadPrefixSum();      void SavePrefixSum();
 void LoadCounters();       void SaveCounters();
+void LoadSettings();       void SaveSettings();        // renewQueueOpen; không có file thì là mở
 
 // Xóa heap cũ, đẩy (ConvertToDays(expiryDate), customerID) của mọi khách.
 void BuildExpiryHeap();

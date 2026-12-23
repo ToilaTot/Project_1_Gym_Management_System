@@ -274,6 +274,22 @@ void SaveCounters() {
     WriteFile("counters.txt", [](ostream& out) { out << customerCounter << ' ' << staffCounter << '\n'; });
 }
 
+// ---- settings: mỗi dòng tên|giá trị ----
+void LoadSettings() {
+    renewQueueOpen = true;   // dữ liệu cũ không có settings.txt
+    ForEachLine("settings.txt", [](int no, const string& line) {
+        auto f = Split(line);
+        if (f.size() != 2 || f[0] != "renewQueue" || (f[1] != "OPEN" && f[1] != "CLOSED"))
+            return Warn("settings.txt", no, "cài đặt không hợp lệ");
+        renewQueueOpen = f[1] == "OPEN";
+    });
+}
+void SaveSettings() {
+    WriteFile("settings.txt", [](ostream& out) {
+        out << "renewQueue|" << (renewQueueOpen ? "OPEN" : "CLOSED") << '\n';
+    });
+}
+
 void BuildExpiryHeap() {
     expiryHeap = {};
     for (auto& [id, c] : customers) expiryHeap.push({ConvertToDays(c.expiryDate), id});
@@ -290,6 +306,7 @@ void LoadAll() {
     LoadRenewRequests();
     LoadPrefixSum();
     LoadCounters();
+    LoadSettings();
     ExtendPrefixSum(ConvertToDays(today));
     BuildExpiryHeap();
     EnsureDefaultAccounts();
@@ -307,4 +324,5 @@ void SaveAll() {
     SaveRenewRequests();
     SavePrefixSum();
     SaveCounters();
+    SaveSettings();
 }

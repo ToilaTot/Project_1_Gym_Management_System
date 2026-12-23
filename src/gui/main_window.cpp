@@ -2,8 +2,10 @@
 
 #include <QCloseEvent>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QStackedWidget>
 #include <QStringList>
+#include <QVBoxLayout>
 #include <QWidget>
 
 #include "accounts_page.h"
@@ -21,7 +23,9 @@
 #include "date_format.h"
 #include "globals.h"
 #include "page_base.h"
+#include "queue_panel.h"
 #include "renew_page.h"
+#include "renewal.h"
 #include "sidebar.h"
 #include "storage.h"
 
@@ -69,8 +73,15 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     sidebar = new Sidebar(central);
     stack = new QStackedWidget(central);
     stack->setObjectName("pageStack");
+    queueNotice = new QLabel(central);
+    queueNotice->setObjectName("queueNotice");
+    queueNotice->setWordWrap(true);
+    auto* content = new QVBoxLayout();
+    content->setSpacing(0);
+    content->addWidget(queueNotice);
+    content->addWidget(stack, 1);
     layout->addWidget(sidebar);
-    layout->addWidget(stack, 1);
+    layout->addLayout(content, 1);
     setCentralWidget(central);
 
     // Các màn hình theo bảng "Màn hình và hàm core tương ứng" trong PLAN.md.
@@ -91,8 +102,16 @@ MainWindow::MainWindow(const std::string& username, QWidget* parent)
     sidebar->SetFooter("Hôm nay: " + ToDisplayDate(today));
     connect(sidebar, &Sidebar::PageSelected, this, &MainWindow::ShowPage);
     connect(sidebar, &Sidebar::LogoutClicked, this, &MainWindow::LogoutRequested);
+    for (QueuePanel* panel : findChildren<QueuePanel*>())
+        connect(panel, &QueuePanel::QueueChanged, this, &MainWindow::UpdateQueueNotice);
+    UpdateQueueNotice();
     stack->setCurrentIndex(0);
     sidebar->SelectButton(0);
+}
+
+void MainWindow::UpdateQueueNotice() {
+    queueNotice->setText(role == Role::ADMIN ? QUEUE_CLOSED_ADMIN_TEXT : QUEUE_CLOSED_STAFF_TEXT);
+    queueNotice->setVisible(role != Role::MEMBER && !renewQueueOpen);   // hội viên: báo ở trang gửi yêu cầu
 }
 
 void MainWindow::ShowPage(int id) {
@@ -126,7 +145,7 @@ QWidget* MainWindow::MakePage(const QString& title) {
     if (title == PAGE_MY_INFO) return new MyInfoPage(username);
     if (title == PAGE_SEND_REQUEST) return new SendRequestPage(username);
     if (title == PAGE_REVIEW) {
-        auto* page = new ReviewPage;
+        auto* page = new ReviewPage(username);
         connect(page, &ReviewPage::BackRequested, this, [this] { ShowPage(previousPage); });
         return page;
     }

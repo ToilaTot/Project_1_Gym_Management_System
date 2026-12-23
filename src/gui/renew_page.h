@@ -12,6 +12,7 @@ class QPushButton;
 // Trang Gia hạn trực tiếp (nhân viên): tìm và chọn khách, chọn gói tập, xem hạn mới dự kiến
 // (PreviewRenewal, cùng công thức với RenewPackage) rồi bấm "Xác nhận gia hạn".
 // Sau khi gia hạn, ô gói tập về trạng thái chưa chọn để không bấm nhầm hai lần.
+// Hàng đợi đang đóng thì hiện thông báo và khóa nút xác nhận.
 class RenewPage : public PageBase {
     Q_OBJECT
 
@@ -44,5 +45,6 @@ private:
     QLabel* newExpiryLabel;
     QLabel* baseNoteLabel;
     QPushButton* confirmButton;
+    QLabel* closedLabel;
     QLabel* statusLabel;
 };

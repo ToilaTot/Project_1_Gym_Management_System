@@ -8,8 +8,12 @@
 #include <QStringList>
 #include <QStyleFactory>
 
+#include "auth.h"
+#include "dialogs.h"
+#include "globals.h"
 #include "login_window.h"
 #include "main_window.h"
+#include "renewal.h"
 
 // Bảng màu sáng cho những phần style.qss không phủ hết (hộp thoại chuẩn, lịch...).
 // Hàm tạo hai màu suy ra các màu còn lại, nên không lẫn màu của Windows đang ở chế độ tối.
@@ -62,5 +66,7 @@ void ConnectLoginFlow(LoginWindow& login) {
         });
         window->show();
         login.hide();
+        if (!renewQueueOpen && IsAdmin(username.toStdString()))
+            ShowNotice(window, "Hàng đợi gia hạn đang đóng", QUEUE_CLOSED_ADMIN_TEXT);
     });
 }

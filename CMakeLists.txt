@@ -134,6 +134,8 @@ if(Qt6_FOUND)
         src/gui/accounts_page.h
         src/gui/packages_page.cpp
         src/gui/packages_page.h
+        src/gui/queue_panel.cpp
+        src/gui/queue_panel.h
         src/gui/statistics_page.cpp
         src/gui/statistics_page.h
     )

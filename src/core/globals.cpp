@@ -9,6 +9,7 @@ std::vector<Transaction>                    transactions;
 
 std::unordered_map<std::string, std::string> renewRequests;
 std::queue<std::string>                      renewQueue;
+bool renewQueueOpen = true;
 
 std::priority_queue<ExpiryEntry, std::vector<ExpiryEntry>,
                     std::greater<ExpiryEntry>> expiryHeap;

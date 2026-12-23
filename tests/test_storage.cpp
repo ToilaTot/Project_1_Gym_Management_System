@@ -17,6 +17,7 @@
 #include "exercises.h"
 #include "globals.h"
 #include "menus.h"
+#include "packages.h"
 #include "registrations.h"
 #include "renewal.h"
 #include "storage.h"
@@ -31,6 +32,7 @@ static void ClearAll() {
     expiryHeap = {};
     prefixSum.clear();
     customerCounter = staffCounter = 0;
+    renewQueueOpen = true;
 }
 
 static void Write(const string& file, const string& text) {
@@ -202,7 +204,7 @@ int main() {
 
         const vector<string> files = {"customers.txt", "staffs.txt", "accounts.txt", "exercises.txt",
                                       "renew_requests.txt", "prefix_sum.txt", "counters.txt",
-                                      "gym_packages.txt", "transactions.txt"};
+                                      "gym_packages.txt", "transactions.txt", "settings.txt"};
         auto snapshot = [&] {
             map<string, string> m;
             for (const string& f : files) {
@@ -235,6 +237,34 @@ int main() {
         LoadAll();                                    // nạp lại (map dựng lại theo thứ tự khác) rồi lưu
         SaveAll();
         assert(snapshot() == first);
+    }
+
+    // ---- Trạng thái hàng đợi: lưu và đọc lại; dữ liệu cũ không có settings.txt thì là MỞ ----
+    {
+        assert(SetRenewQueueOpen("admin", false) == AdminError::OK);
+        SaveAll();
+        ClearAll();
+        LoadAll();
+        assert(!renewQueueOpen && renewQueue.size() == 2);   // khởi động lại vẫn đóng, yêu cầu còn nguyên
+        assert(SetRenewQueueOpen("admin", true) == AdminError::OK);
+        SaveAll();
+        renewQueueOpen = false;
+        LoadAll();
+        assert(renewQueueOpen);
+
+        fs::remove(dataDir + "/settings.txt");
+        renewQueueOpen = false;
+        err = CaptureErr([] { LoadAll(); });
+        assert(renewQueueOpen && err.empty());
+        for (const char* bad : {"renewQueue|abc\n", "renewQueue\n", "khac|CLOSED\n"}) {
+            Write("settings.txt", bad);
+            renewQueueOpen = false;
+            err = CaptureErr([] { LoadSettings(); });
+            assert(renewQueueOpen && err.find("settings.txt dòng 1") != string::npos);
+        }
+        Write("settings.txt", "renewQueue|CLOSED\r\n");
+        LoadSettings();
+        assert(!renewQueueOpen);
     }
 
     fs::remove_all(dataDir);

@@ -188,6 +188,7 @@ int main() {
     SaveRenewRequests();
     SavePrefixSum();
     SaveCounters();
+    SaveSettings();
     LoadAll();
     auto soon = CollectExpiringSoon();
     cout << "Đã sinh " << customers.size() << " khách, " << soon.size() << " thẻ sắp hết hạn, "

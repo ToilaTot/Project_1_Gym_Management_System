@@ -18,6 +18,7 @@ extern std::vector<Transaction>                    transactions;  // theo thứ 
 
 extern std::unordered_map<std::string, std::string> renewRequests; // customerID -> gymPackageID
 extern std::queue<std::string>                      renewQueue;    // customerID theo thứ tự gửi
+extern bool renewQueueOpen;   // false: tạm dừng mọi giao dịch mua gói mới; đổi bằng SetRenewQueueOpen
 
 // Min-heap (expiryDays, customerID), dùng lazy deletion.
 using ExpiryEntry = std::pair<int, std::string>;

@@ -215,6 +215,7 @@ string Money(long long amount) {
 }
 
 void DoAddCustomer() {
+    if (!renewQueueOpen) { cout << QUEUE_CLOSED_CUSTOMER_TEXT << "\n"; return; }
     string name = ReadLine("Họ tên: ", true);
     if (name.empty()) { cout << "Họ tên không được rỗng.\n"; return; }
     string phone = ReadLine("SĐT (có thể để trống): ", true);
@@ -270,6 +271,7 @@ void DoCountRegistered() {
 }
 
 void DoDirectRenew() {
+    if (!renewQueueOpen) { cout << QUEUE_CLOSED_RENEW_TEXT << "\n"; return; }
     string id = ReadLine("Mã khách cần gia hạn: ", true);
     Customer* c = FindCustomer(id);
     if (!c) { cout << "Không có khách " << id << ".\n"; return; }
@@ -464,7 +466,9 @@ void DoUpdatePackage(const string& actorID) {
     int days = ReadIntOrKeep("Thời hạn (ngày)", p.durationDays);
     int price = ReadIntOrKeep("Giá (VNĐ)", p.price);
     AdminError error = UpdatePackage(actorID, ID, name, days, price);
-    cout << (error == AdminError::OK ? "Đã cập nhật gói." : AdminErrorText(error)) << "\n";
+    if (error == AdminError::OK) cout << "Đã cập nhật gói.\n";
+    else if (error == AdminError::PACKAGE_IN_REQUEST) cout << PackageChangeBlockedText(ID) << "\n";
+    else cout << AdminErrorText(error) << "\n";
 }
 
 void DoRemovePackage(const string& actorID) {
@@ -559,11 +563,26 @@ void ShowStatistics(const string& actorID) {
     }
 }
 
+void QueueMenu(const string& actorID) {
+    if (!IsAdmin(actorID)) { cout << AdminErrorText(AdminError::NO_PERMISSION) << "\n"; return; }
+    cout << "\n--- Hàng đợi gia hạn ---\n" << QueueStatusText() << "\n";
+    bool open = !renewQueueOpen;
+    if (open) cout << "Mở lại thì hội viên gửi được yêu cầu, gia hạn trực tiếp và thêm khách mới được.\n";
+    else cout << "Khi đóng: hội viên không gửi được yêu cầu mới, không gia hạn trực tiếp và không thêm khách "
+                 "mới được.\nCác yêu cầu đang chờ vẫn duyệt hoặc từ chối được.\n";
+    if (!AskYesNo(open ? "Mở hàng đợi? (y/n): " : "Đóng hàng đợi? (y/n): ")) { cout << "Không thay đổi.\n"; return; }
+    AdminError error = SetRenewQueueOpen(actorID, open);
+    if (error != AdminError::OK) cout << AdminErrorText(error) << "\n";
+    else cout << (open ? "Đã mở hàng đợi. " : "Đã đóng hàng đợi. ") << QueueStatusText() << "\n";
+}
+
 void StaffMenu(const string& staffID) {
     bool admin = IsAdmin(staffID);
     auto it = staffs.find(staffID);
     cout << "\nXin chào " << (admin ? "quản trị viên " : "nhân viên ")
          << (it != staffs.end() ? it->second.name : staffID) << ".\n";
+    if (!renewQueueOpen)
+        cout << "*** " << (admin ? QUEUE_CLOSED_ADMIN_TEXT : QUEUE_CLOSED_STAFF_TEXT) << " ***\n";
     while (true) {
         cout << (admin ? "\n=== MENU QUẢN TRỊ ===\n" : "\n=== MENU NHÂN VIÊN ===\n")
              << " 1. Thêm khách hàng\n 2. Xóa khách hàng\n 3. Sửa thông tin khách\n"
@@ -571,7 +590,9 @@ void StaffMenu(const string& staffID) {
                 " 6. Thẻ sắp hết hạn\n 7. Duyệt yêu cầu gia hạn\n 8. Gia hạn trực tiếp\n"
              << (admin ? " 9. Quản lý bài tập\n" : " 9. Xem danh sách bài tập\n")
              << "10. Gợi ý bài tập\n11. Đổi mật khẩu\n12. Hiển thị toàn bộ khách hàng\n"
-             << (admin ? "13. Quản lý tài khoản\n14. Quản lý gói tập\n15. Thống kê\n" : "")
+             << (admin ? "13. Quản lý tài khoản\n14. Quản lý gói tập\n15. Thống kê\n16. Đóng/mở hàng đợi gia hạn ["
+                             + QueueStatusText() + "]\n"
+                       : "")
              << " 0. Đăng xuất\n";
         int ch = ReadInt("Chọn: ");
         if (ch == 0) return;
@@ -589,11 +610,12 @@ void StaffMenu(const string& staffID) {
             case 10: SuggestExercises(); break;
             case 11: ChangePassword(staffID); break;
             case 12: ListAllCustomers(); break;
-            case 13: case 14: case 15:
+            case 13: case 14: case 15: case 16:
                 if (!admin) { cout << "Lựa chọn không hợp lệ.\n"; break; }
                 if (ch == 13) AccountMenu(staffID);
                 else if (ch == 14) PackageMenu(staffID);
-                else ShowStatistics(staffID);
+                else if (ch == 15) ShowStatistics(staffID);
+                else QueueMenu(staffID);
                 break;
             default: cout << "Lựa chọn không hợp lệ.\n";
         }
@@ -614,10 +636,10 @@ void MemberMenu(const string& customerID) {
         switch (ch) {
             case 1: ViewMyInfo(customerID); break;
             case 2: {
-                if (renewRequests.count(customerID)) {
-                    cout << "Bạn đã có yêu cầu đang chờ duyệt.\n";
-                    break;
-                }
+                bool pending = renewRequests.count(customerID) > 0;
+                if (pending) cout << "Bạn đã có yêu cầu đang chờ duyệt.\n";
+                if (!renewQueueOpen) cout << QUEUE_CLOSED_REQUEST_TEXT << ".\n";
+                if (pending || !renewQueueOpen) break;
                 ListGymPackages();
                 string pkg = ReadLine("Mã gói muốn gia hạn: ", true);
                 if (SendRenewRequest(customerID, pkg)) cout << "Đã gửi yêu cầu, chờ nhân viên duyệt.\n";

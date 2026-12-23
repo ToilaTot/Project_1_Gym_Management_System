@@ -14,6 +14,7 @@
 #include "form_dialog.h"
 #include "globals.h"
 #include "packages.h"
+#include "queue_panel.h"
 #include "renewal.h"
 #include "statistics.h"
 #include "text_utils.h"
@@ -44,10 +45,15 @@ PackagesPage::PackagesPage(const std::string& actorID, QWidget* parent)
     title->setObjectName("pageTitle");
     layout->addWidget(title);
     auto* intro = new QLabel("Không xóa được gói đang có hội viên còn hạn hoặc đang chờ duyệt gia hạn. "
-                             "Đổi giá không làm đổi doanh thu đã ghi.", this);
+                             "Đổi giá không làm đổi doanh thu đã ghi. Gói đang có yêu cầu chờ duyệt: đóng hàng "
+                             "đợi, duyệt hoặc từ chối hết yêu cầu rồi mới đổi thời hạn, giá; xong thì mở lại.",
+                             this);
     intro->setObjectName("hintLabel");
     intro->setWordWrap(true);
     layout->addWidget(intro);
+
+    queuePanel = new QueuePanel(actorID, this);
+    layout->addWidget(queuePanel);
 
     auto* toolbar = new QHBoxLayout();
     toolbar->setSpacing(8);
@@ -91,6 +97,7 @@ PackagesPage::PackagesPage(const std::string& actorID, QWidget* parent)
 
 void PackagesPage::Refresh() {
     ShowStatus(statusLabel, "", false);
+    queuePanel->Refresh();
     Populate(SelectedKey(table));
 }
 
@@ -153,6 +160,7 @@ void PackagesPage::EditPackage(const QString& ID) {
         if (idEdit) id = idEdit->text().trimmed().toStdString();
         AdminError error = adding ? AddPackage(actorID, id, name, days, price)
                                   : UpdatePackage(actorID, id, name, days, price);
+        if (!adding && error == AdminError::PACKAGE_IN_REQUEST) return Q(PackageChangeBlockedText(id));
         return Q(AdminErrorText(error));
     });
     if (dialog.exec() != QDialog::Accepted) return;

@@ -111,7 +111,11 @@ CustomersPage::CustomersPage(QWidget* parent) : PageBase(parent) {
     Refresh();
 }
 
-void CustomersPage::Refresh() { Populate(SelectedID()); }
+void CustomersPage::Refresh() {
+    if (renewQueueOpen && statusLabel->text() == QUEUE_CLOSED_CUSTOMER_TEXT)
+        ShowStatus(statusLabel, "", false);   // hàng đợi đã mở lại: thông báo cũ không còn đúng
+    Populate(SelectedID());
+}
 
 std::string CustomersPage::SelectedID() const {
     QList<QTableWidgetItem*> items = table->selectedItems();
@@ -192,6 +196,10 @@ void CustomersPage::UpdateButtons() {
 }
 
 void CustomersPage::AddClicked() {
+    if (!renewQueueOpen) {   // thêm khách có mua gói nên cũng tạm dừng
+        ShowStatus(statusLabel, QUEUE_CLOSED_CUSTOMER_TEXT, true);
+        return;
+    }
     CustomerDialog dialog(this);
     if (dialog.exec() != QDialog::Accepted) return;
 

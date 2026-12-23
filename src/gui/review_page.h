@@ -7,6 +7,7 @@
 class QLabel;
 class QPushButton;
 class QTimer;
+class QueuePanel;
 
 // Trang Duyệt yêu cầu gia hạn (nhân viên): hiện yêu cầu đầu hàng đợi (PeekNextRequest) kèm hạn
 // hiện tại và hạn mới dự kiến nếu đồng ý (PreviewRenewal). Ba nút:
@@ -14,14 +15,14 @@ class QTimer;
 //   Từ chối  : hỏi xác nhận rồi ProcessNextRequest(false). Khách đã bị xóa thì nút là "Bỏ yêu cầu".
 //   Quay lại : phát BackRequested, không xử lý; yêu cầu vẫn ở đầu hàng đợi.
 // Sau mỗi lần xử lý, Đồng ý và Từ chối bị khóa trong LOCK_MS để một cú bấm đúp không xử lý
-// luôn yêu cầu kế tiếp.
+// luôn yêu cầu kế tiếp. Admin có thêm khung đóng/mở hàng đợi (QueuePanel).
 class ReviewPage : public PageBase {
     Q_OBJECT
 
 public:
     static constexpr int LOCK_MS = 700;
 
-    explicit ReviewPage(QWidget* parent = nullptr);
+    explicit ReviewPage(const std::string& actorID = "", QWidget* parent = nullptr);
 
     void Refresh() override;
 
@@ -42,6 +43,7 @@ private:
     std::string shownPackageID;
     bool canApprove = false;
 
+    QueuePanel* queuePanel = nullptr;   // chỉ có khi người đăng nhập là admin
     QLabel* countLabel;
     QLabel* customerLabel;
     QLabel* currentExpiryLabel;

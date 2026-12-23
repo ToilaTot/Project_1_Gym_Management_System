@@ -7,10 +7,12 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include "auth.h"
 #include "customers.h"
 #include "date_format.h"
 #include "dialogs.h"
 #include "globals.h"
+#include "queue_panel.h"
 #include "renewal.h"
 #include "text_utils.h"
 
@@ -18,7 +20,7 @@ namespace {
 QString Q(const std::string& s) { return QString::fromStdString(s); }
 }  // namespace
 
-ReviewPage::ReviewPage(QWidget* parent) : PageBase(parent) {
+ReviewPage::ReviewPage(const std::string& actorID, QWidget* parent) : PageBase(parent) {
     setObjectName("reviewPage");
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 24, 28, 20);
@@ -27,6 +29,10 @@ ReviewPage::ReviewPage(QWidget* parent) : PageBase(parent) {
     auto* title = new QLabel("Duyệt yêu cầu gia hạn", this);
     title->setObjectName("pageTitle");
     layout->addWidget(title);
+    if (IsAdmin(actorID)) {
+        queuePanel = new QueuePanel(actorID, this);
+        layout->addWidget(queuePanel);
+    }
     countLabel = new QLabel(this);
     countLabel->setObjectName("requestCountLabel");
     layout->addWidget(countLabel);
@@ -95,6 +101,7 @@ ReviewPage::ReviewPage(QWidget* parent) : PageBase(parent) {
 }
 
 void ReviewPage::Refresh() {
+    if (queuePanel) queuePanel->Refresh();   // số yêu cầu chờ đổi sau mỗi lần xử lý
     shownCustomerID.clear();
     shownPackageID.clear();
     shownStatus = PeekNextRequest(shownCustomerID, shownPackageID);

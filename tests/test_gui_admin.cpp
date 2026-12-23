@@ -25,9 +25,14 @@
 #include "date_utils.h"
 #include "exercises_page.h"
 #include "globals.h"
+#include "customers_page.h"
 #include "gui_app.h"
+#include "login_window.h"
 #include "main_window.h"
+#include "packages.h"
 #include "packages_page.h"
+#include "renew_page.h"
+#include "review_page.h"
 #include "registrations.h"
 #include "renewal.h"
 #include "statistics_page.h"
@@ -44,6 +49,7 @@ static void ResetData() {
     expiryHeap = {};
     prefixSum.clear();
     customerCounter = staffCounter = 0;
+    renewQueueOpen = true;
     today = "16_12_2026";
     gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
     gymPackages["3M"] = {"3M", "Goi 3 thang", 90, 800000};
@@ -314,6 +320,132 @@ static void TestStatisticsMonthLimit() {
     assert(Text(staffPage, "revenueValue") == "0 VNĐ" && Text(staffPage, "monthRevenueValue") == "0 VNĐ");
 }
 
+// Sửa gói đang có yêu cầu chờ: hộp thoại báo lỗi khi đổi giá, chấp nhận khi chỉ đổi tên.
+static void TestEditPackageInRequest() {
+    ResetData();
+    AddTestAdmin();
+    assert(!CreateCustomer("An", "0901", "1M").empty());
+    assert(SendRenewRequest("KH000001", "3M"));
+    PackagesPage page("admin");
+    page.show();
+    SelectRow(Find<QTableWidget>(page, "packageTable"), "3M");
+    WithModal([](QWidget& dlg) {
+        Type(dlg, "packagePriceEdit", "900000");
+        Click(dlg, "okButton");
+        assert(dlg.isVisible() && Text(dlg, "errorLabel").contains("Gói đang có 1 yêu cầu gia hạn chờ duyệt"));
+        SaveShot(dlg, "admin_package_in_request");
+        Type(dlg, "packagePriceEdit", "800000");
+        Type(dlg, "packageNameEdit", "Goi quy");
+        Click(dlg, "okButton");
+    }, [&] { Click(page, "editButton"); });
+    assert(gymPackages.at("3M").price == 800000 && gymPackages.at("3M").name == "Goi quy");
+}
+
+// Đóng, mở hàng đợi ở trang Gói tập và trang Duyệt; dải nhắc và các nút trong cửa sổ admin.
+static void TestQueuePanel() {
+    ResetData();
+    AddTestAdmin();
+    string staffID = AddTestStaff("Tran Quan Ly");
+    assert(!CreateCustomer("An", "0901", "1M").empty());
+    assert(SendRenewRequest("KH000001", "3M"));
+    MainWindow admin("admin");
+    admin.show();
+    auto* stack = Find<QStackedWidget>(admin, "pageStack");
+    auto nav = admin.findChildren<QPushButton*>("navButton");
+    auto* notice = Find<QLabel>(admin, "queueNotice");
+    assert(notice->isHidden());
+
+    nav[6]->click();                                      // trang Gói tập
+    QWidget& packages = *stack->currentWidget();
+    assert(Text(packages, "queueStateLabel") == "Hàng đợi: Đang mở (1 yêu cầu chờ)");
+    assert(Find<QPushButton>(packages, "queueToggleButton")->text() == "Đóng hàng đợi");
+    WithModal([](QWidget& box) { Click(box, "secondaryButton"); }, [&] { Click(packages, "queueToggleButton"); });
+    assert(renewQueueOpen && notice->isHidden());         // Hủy: không đổi
+    WithModal([](QWidget& box) { Click(box, "okButton"); }, [&] { Click(packages, "queueToggleButton"); });
+    assert(!renewQueueOpen && !notice->isHidden() && notice->text() == QUEUE_CLOSED_ADMIN_TEXT);
+    assert(Text(packages, "queueStateLabel") == "Hàng đợi: Đã đóng (1 yêu cầu chờ)");
+    assert(Find<QPushButton>(packages, "queueToggleButton")->text() == "Mở hàng đợi");
+
+    nav[0]->click();                                      // Quản lý khách hàng: Thêm bị chặn, không mở hộp thoại
+    QWidget& customersPage = *stack->currentWidget();
+    Click(customersPage, "addButton");
+    assert(!QApplication::activeModalWidget() && Text(customersPage, "statusLabel") == QUEUE_CLOSED_CUSTOMER_TEXT);
+    assert(customers.size() == 1);
+
+    nav[1]->click();                                      // Gia hạn trực tiếp: báo lý do, khóa nút
+    QWidget& renew = *stack->currentWidget();
+    auto* customer = Find<QComboBox>(renew, "customerCombo");
+    auto* package = Find<QComboBox>(renew, "packageCombo");
+    customer->setCurrentIndex(customer->findData("KH000001"));
+    package->setCurrentIndex(package->findData("1M"));
+    assert(!Find<QPushButton>(renew, "confirmRenewButton")->isEnabled());
+    assert(!Find<QLabel>(renew, "queueClosedLabel")->isHidden());
+    assert(Text(renew, "queueClosedLabel") == QUEUE_CLOSED_RENEW_TEXT);
+
+    nav[2]->click();                                      // Duyệt: vẫn đồng ý được, số yêu cầu giảm
+    QWidget& review = *stack->currentWidget();
+    assert(Text(review, "queueStateLabel") == "Hàng đợi: Đã đóng (1 yêu cầu chờ)");
+    Click(review, "approveButton");
+    assert(renewQueue.empty() && transactions.size() == 2);
+    assert(Text(review, "queueStateLabel") == "Hàng đợi: Đã đóng (0 yêu cầu chờ)");
+
+    // Nhân viên: thấy dải thông báo, không có khung đóng/mở
+    {
+        MainWindow staff(staffID);
+        assert(!Find<QLabel>(staff, "queueNotice")->isHidden());
+        assert(Text(staff, "queueNotice") == QUEUE_CLOSED_STAFF_TEXT);
+        assert(!staff.findChild<QPushButton*>("queueToggleButton"));
+    }
+
+    WithModal([](QWidget& box) { Click(box, "okButton"); }, [&] { Click(review, "queueToggleButton"); });
+    assert(renewQueueOpen && notice->isHidden());
+    nav[0]->click();
+    assert(Find<QLabel>(customersPage, "statusLabel")->isHidden());   // thông báo cũ đã mất
+    nav[1]->click();
+    assert(Find<QPushButton>(renew, "confirmRenewButton")->isEnabled());
+    assert(Find<QLabel>(renew, "queueClosedLabel")->isHidden());
+}
+
+// Admin đăng nhập khi hàng đợi đóng: hộp thoại nhắc, mỗi lần đăng nhập; nhân viên không có hộp thoại.
+static void TestLoginNotice() {
+    ResetData();
+    AddTestAdmin();
+    AddTestStaff("Tran Quan Ly");                          // NV001
+    LoginWindow login;
+    ConnectLoginFlow(login);
+    auto loginAs = [&](const char* user, const char* password) {
+        login.show();
+        Type(login, "usernameEdit", user);
+        Type(login, "passwordEdit", password);
+        Click(login, "loginButton");
+        for (QWidget* w : QApplication::topLevelWidgets())
+            if (auto* window = qobject_cast<MainWindow*>(w); window && window->isVisible()) return window;
+        assert(false && "không mở được cửa sổ chính");
+        return (MainWindow*)nullptr;
+    };
+    auto finish = [&](MainWindow* window) {
+        Click(*window, "logoutButton");
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+
+    MainWindow* window = loginAs("admin", "admin123");
+    assert(!window->findChild<QMessageBox*>("noticeBox"));  // đang mở: không nhắc
+    finish(window);
+
+    renewQueueOpen = false;
+    for (int time = 0; time < 2; time++) {
+        window = loginAs("admin", "admin123");
+        auto* box = window->findChild<QMessageBox*>("noticeBox");
+        assert(box && box->isVisible() && box->isModal() && box->text() == QUEUE_CLOSED_ADMIN_TEXT);
+        Click(*box, "okButton");
+        assert(!box->isVisible() && !Find<QLabel>(*window, "queueNotice")->isHidden());
+        finish(window);
+    }
+    window = loginAs("NV001", "NV001");
+    assert(!window->findChild<QMessageBox*>("noticeBox") && !Find<QLabel>(*window, "queueNotice")->isHidden());
+    finish(window);
+}
+
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     ApplyAppStyle(app);
@@ -328,6 +460,9 @@ int main(int argc, char* argv[]) {
     TestPackagesPage();
     TestStatisticsPage();
     TestStatisticsMonthLimit();
+    TestEditPackageInRequest();
+    TestQueuePanel();
+    TestLoginNotice();
 
     fs::remove_all(dataDir);
     cout << "test_gui_admin: OK\n";

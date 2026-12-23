@@ -21,6 +21,7 @@ string GenerateCustomerID() {
 }
 
 string CreateCustomer(const string& name, const string& phone, const string& gymPackageID) {
+    if (!renewQueueOpen) return "";                          // khách mới cũng là một giao dịch mua gói
     if (!gymPackages.count(gymPackageID)) return "";         // gói không tồn tại
     if (HasForbiddenChar(name) || HasForbiddenChar(phone)) return "";
     string id = GenerateCustomerID();

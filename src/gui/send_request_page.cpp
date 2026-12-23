@@ -32,6 +32,10 @@ SendRequestPage::SendRequestPage(const std::string& customerID, QWidget* parent)
     auto* intro = new QLabel("Chọn gói tập rồi gửi. Thẻ chỉ được gia hạn sau khi nhân viên duyệt.", this);
     intro->setObjectName("hintLabel");
     layout->addWidget(intro);
+    closedLabel = new QLabel(QUEUE_CLOSED_REQUEST_TEXT, this);
+    closedLabel->setObjectName("queueClosedLabel");
+    closedLabel->setWordWrap(true);
+    layout->addWidget(closedLabel);
 
     auto* form = new QFormLayout();
     form->setHorizontalSpacing(16);
@@ -133,14 +137,16 @@ void SendRequestPage::UpdatePreview() {
     } else {
         noteLabel->setText("Chọn gói tập để xem hạn mới dự kiến.");
     }
-    packageCombo->setEnabled(c && !isPending);
-    sendButton->setEnabled(c && !isPending && hasPackage);
+    closedLabel->setVisible(!renewQueueOpen);
+    packageCombo->setEnabled(c && !isPending && renewQueueOpen);
+    sendButton->setEnabled(c && !isPending && hasPackage && renewQueueOpen);
 }
 
 void SendRequestPage::SendClicked() {
     std::string packageID = CurrentPackageID();
     if (!SendRenewRequest(customerID, packageID)) {
         Refresh();
+        if (!renewQueueOpen) return;   // closedLabel đã báo lý do
         ShowStatus(statusLabel, "Không gửi được: bạn đã có yêu cầu chờ duyệt hoặc gói tập không còn tồn tại.", true);
         return;
     }

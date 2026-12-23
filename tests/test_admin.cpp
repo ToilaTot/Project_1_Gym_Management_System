@@ -33,6 +33,7 @@ static void ClearAll() {
     expiryHeap = {};
     prefixSum.clear();
     customerCounter = staffCounter = 0;
+    renewQueueOpen = true;
 }
 
 static void FreshDir() {
@@ -500,6 +501,83 @@ static void TestMonthlyRevenue() {
     assert(IsValidRevenueMonth(2, 2027) && !IsValidRevenueMonth(3, 2027) && IsValidRevenueMonth(12, 2026));
 }
 
+// ---- sửa gói đang có yêu cầu chờ duyệt ----
+static void TestUpdatePackageInRequest() {
+    SetupGym();
+    string a = AddMember("1M", "1_12_2026"), b = AddMember("1M", "2_12_2026");
+    assert(SendRenewRequest(a, "3M") && SendRenewRequest(b, "3M"));
+    assert(CountPendingRequests("3M") == 2 && CountPendingRequests("1M") == 0);
+
+    // Đổi thời hạn hoặc giá: bị chặn, gói giữ nguyên (kể cả khi tên cũng đổi)
+    assert(UpdatePackage("admin", "3M", "Goi 3 thang", 91, 800000) == AdminError::PACKAGE_IN_REQUEST);
+    assert(UpdatePackage("admin", "3M", "Goi 3 thang", 90, 900000) == AdminError::PACKAGE_IN_REQUEST);
+    assert(UpdatePackage("admin", "3M", "Ten moi", 91, 900000) == AdminError::PACKAGE_IN_REQUEST);
+    const GymPackage& p = gymPackages.at("3M");
+    assert(p.name == "Goi 3 thang" && p.durationDays == 90 && p.price == 800000);
+    assert(PackageChangeBlockedText("3M") ==
+           "Gói đang có 2 yêu cầu gia hạn chờ duyệt. Hãy đóng hàng đợi, duyệt hoặc từ chối các yêu cầu đó "
+           "trước khi đổi thời hạn hoặc giá.");
+    // Đóng hàng đợi mà chưa xử lý hết yêu cầu thì vẫn chặn
+    assert(SetRenewQueueOpen("admin", false) == AdminError::OK);
+    assert(UpdatePackage("admin", "3M", "Goi 3 thang", 90, 900000) == AdminError::PACKAGE_IN_REQUEST);
+
+    // Chỉ đổi tên: được. Gói khác không có yêu cầu chờ: sửa bình thường
+    assert(UpdatePackage("admin", "3M", "Goi quy", 90, 800000) == AdminError::OK && p.name == "Goi quy");
+    assert(UpdatePackage("admin", "1M", "Goi 1 thang", 31, 350000) == AdminError::OK);
+    assert(gymPackages.at("1M").durationDays == 31 && gymPackages.at("1M").price == 350000);
+
+    // Quy trình đổi giá: đóng -> duyệt / từ chối hết (theo giá cũ) -> sửa gói -> mở lại
+    size_t before = transactions.size();
+    assert(ProcessNextRequest(true) && transactions.size() == before + 1);
+    assert(transactions.back().customerID == a && transactions.back().price == 800000);
+    assert(UpdatePackage("admin", "3M", "Goi quy", 90, 900000) == AdminError::PACKAGE_IN_REQUEST);
+    ProcessNextRequest(false);
+    assert(UpdatePackage("admin", "3M", "Goi quy", 92, 900000) == AdminError::OK);
+    assert(SetRenewQueueOpen("admin", true) == AdminError::OK);
+    assert(RenewPackage(b, "3M") && transactions.back().price == 900000);
+}
+
+// ---- đóng, mở hàng đợi ----
+static void TestRenewQueueClosed() {
+    SetupGym();
+    string staff = AddTestStaff("Nhan vien");
+    string a = AddMember("1M", "1_12_2026"), b = AddMember("1M", "2_12_2026"), c = AddMember("1M", "3_12_2026");
+    assert(renewQueueOpen && QueueStatusText() == "Hàng đợi: Đang mở (0 yêu cầu chờ)");
+    assert(SendRenewRequest(a, "3M") && SendRenewRequest(b, "3M"));
+
+    // Chỉ admin đang hoạt động đóng, mở được
+    accounts["khoa"] = {"khoa", "x", Role::ADMIN, true};
+    for (const string& actor : {staff, a, string("khoa"), string("khongco"), string("")})
+        assert(SetRenewQueueOpen(actor, false) == AdminError::NO_PERMISSION && renewQueueOpen);
+    assert(SetRenewQueueOpen("admin", false) == AdminError::OK && !renewQueueOpen);
+    for (const string& actor : {staff, a})
+        assert(SetRenewQueueOpen(actor, true) == AdminError::NO_PERMISSION && !renewQueueOpen);
+    assert(QueueStatusText() == "Hàng đợi: Đã đóng (2 yêu cầu chờ)");
+
+    // Khi đóng: không gửi yêu cầu, không gia hạn trực tiếp, không thêm khách; không ghi gì
+    size_t sales = transactions.size(), heap = expiryHeap.size();
+    int counter = customerCounter, registered = prefixSum.back();
+    string expiry = customers.at(c).expiryDate;
+    assert(!SendRenewRequest(c, "3M") && !renewRequests.count(c) && renewQueue.size() == 2);
+    assert(!RenewPackage(c, "3M") && customers.at(c).expiryDate == expiry);
+    assert(CreateCustomer("Moi", "", "1M").empty() && !AddCustomer("Moi", "", "1M"));
+    assert(transactions.size() == sales && expiryHeap.size() == heap && customers.size() == 3);
+    assert(customerCounter == counter && prefixSum.back() == registered && !accounts.count("KH000004"));
+
+    // Yêu cầu đã có vẫn duyệt và từ chối được
+    assert(ProcessNextRequest(true) && transactions.size() == sales + 1);
+    assert(transactions.back().customerID == a && transactions.back().gymPackageID == "3M");
+    assert(customers.at(a).expiryDate == ToDateString(ConvertToDays("31_12_2026") + 90));
+    string bExpiry = customers.at(b).expiryDate;
+    assert(!ProcessNextRequest(false) && customers.at(b).expiryDate == bExpiry);
+    assert(renewQueue.empty() && transactions.size() == sales + 1);
+
+    // Mở lại: mọi thứ chạy bình thường
+    assert(SetRenewQueueOpen("admin", true) == AdminError::OK);
+    assert(SendRenewRequest(c, "3M") && RenewPackage(c, "1M") && AddCustomer("Moi", "", "1M"));
+    assert(transactions.size() == sales + 3);
+}
+
 // ---- menu admin trên console ----
 static string RunStaffMenu(const string& actorID, const string& input) {
     istringstream in(input);
@@ -574,6 +652,66 @@ static void TestConsoleMenus() {
     }
 }
 
+static string RunMemberMenu(const string& customerID, const string& input) {
+    istringstream in(input);
+    ostringstream out;
+    streambuf* oi = cin.rdbuf(in.rdbuf());
+    streambuf* oo = cout.rdbuf(out.rdbuf());
+    MemberMenu(customerID);
+    cin.rdbuf(oi);
+    cout.rdbuf(oo);
+    return out.str();
+}
+
+static void TestConsoleQueue() {
+    SetupGym();
+    string staff = AddTestStaff("Nhan vien");
+    string a = AddMember("1M", "1_12_2026"), b = AddMember("1M", "2_12_2026");
+    assert(SendRenewRequest(a, "3M"));
+
+    // Sửa giá gói có yêu cầu chờ: báo số yêu cầu; đổi tên thì được
+    string out = RunStaffMenu("admin", "14\n3\n3M\n\n\n900000\n0\n0\n");
+    assert(Contains(out, "Gói đang có 1 yêu cầu gia hạn chờ duyệt. Hãy đóng hàng đợi"));
+    assert(gymPackages.at("3M").price == 800000);
+    out = RunStaffMenu("admin", "14\n3\n3M\nGoi quy\n\n\n0\n0\n");
+    assert(Contains(out, "Đã cập nhật gói.") && gymPackages.at("3M").name == "Goi quy");
+
+    // Đang mở: không nhắc. Hủy hoặc trả lời n thì không đổi
+    assert(!Contains(out, "đang đóng") && Contains(out, "Hàng đợi: Đang mở (1 yêu cầu chờ)"));
+    RunStaffMenu("admin", "16\n0\n0\n");
+    RunStaffMenu("admin", "16\nn\n0\n");
+    assert(renewQueueOpen);
+    out = RunStaffMenu(staff, "16\n0\n");                          // nhân viên không có mục này
+    assert(renewQueueOpen && Contains(out, "Lựa chọn không hợp lệ.") && !Contains(out, "Đóng/mở hàng đợi"));
+    out = RunStaffMenu("admin", "16\ny\n0\n");
+    assert(!renewQueueOpen && Contains(out, "Đã đóng hàng đợi. Hàng đợi: Đã đóng (1 yêu cầu chờ)"));
+
+    // Đăng nhập khi đang đóng: nhắc trước khi in menu
+    out = RunStaffMenu("admin", "0\n");
+    assert(out.find(QUEUE_CLOSED_ADMIN_TEXT) < out.find("MENU QUẢN TRỊ"));
+    out = RunStaffMenu(staff, "0\n");
+    assert(out.find(QUEUE_CLOSED_STAFF_TEXT) < out.find("MENU NHÂN VIÊN"));
+
+    // Thêm khách, gia hạn trực tiếp: báo ngay, không hỏi nhập; admin cũng bị chặn
+    size_t sales = transactions.size();
+    for (const string& actor : {staff, string("admin")}) {
+        out = RunStaffMenu(actor, "1\n8\n0\n");
+        assert(Contains(out, QUEUE_CLOSED_CUSTOMER_TEXT) && Contains(out, QUEUE_CLOSED_RENEW_TEXT));
+        assert(!Contains(out, "Họ tên") && !Contains(out, "Mã khách cần gia hạn"));
+    }
+    out = RunMemberMenu(b, "2\n0\n");
+    assert(Contains(out, QUEUE_CLOSED_REQUEST_TEXT) && !Contains(out, "Mã gói muốn gia hạn"));
+    assert(transactions.size() == sales && !renewRequests.count(b) && customers.size() == 2);
+
+    // Vẫn duyệt được yêu cầu cũ, rồi mở lại
+    out = RunStaffMenu(staff, "7\ny\n0\n");
+    assert(Contains(out, "Đã gia hạn.") && transactions.size() == sales + 1);
+    out = RunStaffMenu("admin", "16\ny\n0\n");
+    assert(renewQueueOpen && Contains(out, "Đã mở hàng đợi."));
+    RunMemberMenu(b, "2\n3M\n0\n");
+    assert(renewRequests.count(b));
+}
+
 static string RunViewMyInfo(const string& customerID) {
     ostringstream out;
     streambuf* old = cout.rdbuf(out.rdbuf());
@@ -610,7 +748,10 @@ int main() {
     TestStatistics();
     TestCurrentPackage();
     TestMonthlyRevenue();
+    TestUpdatePackageInRequest();
+    TestRenewQueueClosed();
     TestConsoleMenus();
+    TestConsoleQueue();
     TestConsoleMyInfo();
     fs::remove_all(dataDir);
     cout << "test_admin: OK\n";

@@ -82,6 +82,10 @@ RenewPage::RenewPage(QWidget* parent) : PageBase(parent) {
     buttonRow->addWidget(confirmButton);
     buttonRow->addStretch();
     layout->addLayout(buttonRow);
+    closedLabel = new QLabel(QUEUE_CLOSED_RENEW_TEXT, this);
+    closedLabel->setObjectName("queueClosedLabel");
+    closedLabel->setWordWrap(true);
+    layout->addWidget(closedLabel);
 
     statusLabel = new QLabel(this);
     statusLabel->setObjectName("statusLabel");
@@ -186,7 +190,8 @@ void RenewPage::UpdatePreview() {
         newExpiryLabel->setText("Hạn mới dự kiến: -");
         baseNoteLabel->setText("Chọn khách và gói tập để xem hạn mới dự kiến.");
     }
-    confirmButton->setEnabled(hasCustomer && hasPackage);
+    closedLabel->setVisible(!renewQueueOpen);
+    confirmButton->setEnabled(hasCustomer && hasPackage && renewQueueOpen);
 }
 
 void RenewPage::ConfirmClicked() {
@@ -200,6 +205,10 @@ void RenewPage::ConfirmClicked() {
     }
     QString name = Q(cit->second.name);
 
+    if (!renewQueueOpen) {   // vừa bị đóng sau khi xem trước
+        UpdatePreview();
+        return;
+    }
     if (!RenewPackage(customerID, packageID)) {
         ShowStatus(statusLabel, "Không gia hạn được: khách hoặc gói tập không còn tồn tại.", true);
         return;

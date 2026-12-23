@@ -6,6 +6,7 @@
 
 #include "models.h"
 
+class QLabel;
 class QStackedWidget;
 class Sidebar;
 
@@ -40,9 +41,13 @@ private:
     // Chuyển sang trang id (chọn nút menu tương ứng, gọi Refresh) và nhớ trang vừa rời.
     void ShowPage(int id);
 
+    // Hiện hoặc ẩn dải nhắc "hàng đợi đang đóng" phía trên các trang (nhân viên và admin).
+    void UpdateQueueNotice();
+
     int previousPage = 0;   // trang để quay về khi bấm "Quay lại"
     std::string username;
     Role role;
     Sidebar* sidebar;
+    QLabel* queueNotice;
     QStackedWidget* stack;
 };

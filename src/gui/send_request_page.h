@@ -9,6 +9,7 @@ class QPushButton;
 
 // Trang Gửi yêu cầu gia hạn (hội viên): chọn gói, xem hạn mới dự kiến nếu được duyệt hôm nay,
 // bấm gửi (SendRenewRequest). Đang có yêu cầu chờ duyệt thì hiện gói đã xin và khóa việc gửi.
+// Hàng đợi đang đóng thì hiện thông báo tạm ngừng và khóa việc gửi.
 class SendRequestPage : public PageBase {
     Q_OBJECT
 
@@ -24,6 +25,7 @@ private:
     std::string CurrentPackageID() const;
 
     std::string customerID;
+    QLabel* closedLabel;
     QComboBox* packageCombo;
     QLabel* currentExpiryLabel;
     QLabel* newExpiryLabel;

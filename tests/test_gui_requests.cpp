@@ -46,6 +46,7 @@ static void ResetData() {
     expiryHeap = {};
     prefixSum.clear();
     customerCounter = staffCounter = 0;
+    renewQueueOpen = true;
     today = GetToday();
     T = ConvertToDays(today);
     gymPackages["1M"] = {"1M", "Goi 1 thang", 30, 300000};
@@ -234,6 +235,31 @@ static void TestSendRequestPage() {
     SaveShot(page, "b5_send_request");
 }
 
+// Hàng đợi đóng: hội viên thấy thông báo, không gửi được; mở lại thì gửi được.
+static void TestSendRequestClosed() {
+    ResetData();
+    renewQueueOpen = false;
+    SendRequestPage page("KH000002");
+    page.show();
+    auto* combo = Find<QComboBox>(page, "requestPackageCombo");
+    auto* send = Find<QPushButton>(page, "sendRequestButton");
+    auto* closed = Find<QLabel>(page, "queueClosedLabel");
+    combo->setCurrentIndex(combo->findData("3M"));
+    assert(!closed->isHidden() && !send->isEnabled());
+    assert(closed->text() == "Phòng gym tạm ngừng nhận yêu cầu gia hạn, vui lòng thử lại sau");
+    send->click();
+    assert(renewRequests.empty() && renewQueue.empty());
+
+    renewQueueOpen = true;
+    page.Refresh();
+    assert(closed->isHidden() && send->isEnabled());
+    send->click();
+    assert(renewRequests.at("KH000002") == "3M");
+
+    MainWindow member("KH000001");                        // hội viên không thấy dải nhắc của nhân viên
+    assert(Find<QLabel>(member, "queueNotice")->isHidden());
+}
+
 static void TestMyInfoPage() {
     ResetData();
     MyInfoPage page("KH000001");
@@ -354,6 +380,7 @@ int main(int argc, char* argv[]) {
 
     TestReviewPage();
     TestSendRequestPage();
+    TestSendRequestClosed();
     TestMyInfoPage();
     TestExpiringPage();
     TestMainWindowIntegration();

@@ -17,7 +17,8 @@ std::string GenerateCustomerID();
 std::string CreateCustomer(const std::string& name, const std::string& phone,
                            const std::string& gymPackageID);
 
-// Gói không tồn tại, hoặc name/phone chứa '|' hay xuống dòng: trả false, không tạo gì.
+// Hàng đợi đang đóng (renewQueueOpen = false), gói không tồn tại, hoặc name/phone chứa '|' hay
+// xuống dòng: trả false, không tạo gì.
 // Ngược lại: tạo khách (registerDate = expiryDate = today), tạo tài khoản MEMBER
 // (mật khẩu = customerID), gọi RenewPackage để tính hạn, gọi AddRegistration.
 bool AddCustomer(const std::string& name, const std::string& phone,

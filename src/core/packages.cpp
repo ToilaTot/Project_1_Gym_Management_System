@@ -83,18 +83,37 @@ AdminError AddPackage(const string& actorID, const string& ID, const string& nam
 AdminError UpdatePackage(const string& actorID, const string& ID, const string& name,
                          int durationDays, int price) {
     if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
-    if (!gymPackages.count(ID)) return AdminError::NOT_FOUND;
+    auto it = gymPackages.find(ID);
+    if (it == gymPackages.end()) return AdminError::NOT_FOUND;
     AdminError error = CheckFields(name, durationDays, price);
     if (error != AdminError::OK) return error;
-    gymPackages[ID] = {ID, name, durationDays, price};
+    bool termsChanged = durationDays != it->second.durationDays || price != it->second.price;
+    if (termsChanged && CountPendingRequests(ID) > 0) return AdminError::PACKAGE_IN_REQUEST;
+    it->second = {ID, name, durationDays, price};
+    return AdminError::OK;
+}
+
+int CountPendingRequests(const string& ID) {
+    return (int)count_if(renewRequests.begin(), renewRequests.end(),
+                         [&](const auto& kv) { return kv.second == ID; });
+}
+
+string PackageChangeBlockedText(const string& ID) {
+    return "Gói đang có " + to_string(CountPendingRequests(ID)) +
+           " yêu cầu gia hạn chờ duyệt. Hãy đóng hàng đợi, duyệt hoặc từ chối các yêu cầu đó "
+           "trước khi đổi thời hạn hoặc giá.";
+}
+
+AdminError SetRenewQueueOpen(const string& actorID, bool open) {
+    if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
+    renewQueueOpen = open;
     return AdminError::OK;
 }
 
 AdminError RemovePackage(const string& actorID, const string& ID) {
     if (!IsAdmin(actorID)) return AdminError::NO_PERMISSION;
     if (!gymPackages.count(ID)) return AdminError::NOT_FOUND;
-    for (const auto& kv : renewRequests)
-        if (kv.second == ID) return AdminError::PACKAGE_IN_REQUEST;
+    if (CountPendingRequests(ID) > 0) return AdminError::PACKAGE_IN_REQUEST;
     for (const auto& kv : CurrentPackageIDs()) {
         if (kv.second != ID) continue;
         auto it = customers.find(kv.first);

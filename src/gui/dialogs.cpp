@@ -26,3 +26,19 @@ bool AskConfirm(QWidget* parent, const QString& title, const QString& text,
     box.exec();
     return box.clickedButton() == confirm;
 }
+
+void ShowNotice(QWidget* parent, const QString& title, const QString& text) {
+    auto* box = new QMessageBox(parent);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setObjectName("noticeBox");
+    box->setWindowTitle(title);
+    box->setText(text);
+    box->setIcon(QMessageBox::Warning);
+    QPushButton* ok = box->addButton("Đã hiểu", QMessageBox::AcceptRole);
+    ok->setObjectName("okButton");
+    ok->setProperty("variant", "primary");
+    ok->style()->unpolish(ok);
+    ok->style()->polish(ok);
+    box->setDefaultButton(ok);
+    box->open();
+}

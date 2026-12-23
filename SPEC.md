@@ -20,12 +20,12 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được đ�
 | STT | Chức năng | Mô tả |
 | --- | --- | --- |
 | 1 | Đăng nhập, phân quyền | Đăng nhập bằng mã hoặc tên đăng nhập kèm mật khẩu; hiện menu theo vai trò; tài khoản bị khóa không đăng nhập được và được báo rõ; mọi tài khoản đổi được mật khẩu của mình. |
-| 2 | Thêm khách hàng | Nhập họ tên, SĐT và chọn gói tập. Hệ thống tự sinh customerID duy nhất, lấy ngày đăng ký là hôm nay, đặt ngày hết hạn bằng ngày đăng ký rồi gọi RenewPackage với gói đã chọn để tính hạn thẻ. Tự tạo tài khoản hội viên với mật khẩu mặc định và tăng prefixSum của ngày hôm nay (mục 6.7). |
+| 2 | Thêm khách hàng | Nhập họ tên, SĐT và chọn gói tập. Hệ thống tự sinh customerID duy nhất, lấy ngày đăng ký là hôm nay, đặt ngày hết hạn bằng ngày đăng ký rồi gọi RenewPackage với gói đã chọn để tính hạn thẻ. Tự tạo tài khoản hội viên với mật khẩu mặc định và tăng prefixSum của ngày hôm nay (mục 6.7). Tạm dừng khi hàng đợi gia hạn đang đóng (mục 6.11). |
 | 3 | Xóa khách hàng | Xóa theo mã khách hàng (kèm tài khoản). |
 | 4 | Sửa thông tin | Sửa họ tên, SĐT (mã khách hàng không đổi). |
 | 5 | Thống kê đăng ký theo khoảng ngày | Nhập hai ngày A và B, đưa ra số khách đã đăng ký trong khoảng đó. A không được trước 1_1_2000 và B không được sau ngày hôm nay (mục 6.2). |
 | 6 | Cảnh báo thẻ sắp hết hạn | Liệt kê khách có thẻ còn từ 0 đến 7 ngày. Thẻ đã hết hạn (hạn trước hôm nay) bị loại khỏi heap và không hiển thị. |
-| 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). |
+| 7 | Gia hạn thẻ tập | `RenewPackage(customerID, gymPackageID)` cộng thời hạn của gói vào thẻ. Nhân viên gọi trực tiếp, hoặc gọi sau khi duyệt một yêu cầu trong renewRequests (hội viên chọn gói và gửi yêu cầu, nhân viên duyệt theo thứ tự gửi). Khi admin đóng hàng đợi (mục 6.11): không gửi được yêu cầu mới, không gia hạn trực tiếp được; yêu cầu đã gửi vẫn duyệt hoặc từ chối được. |
 | 8 | Quản lý bài tập | Admin thêm, sửa, xóa bài tập (tên, chỉ số MET, thời lượng tính bằng giờ). Nhân viên chỉ xem danh sách. |
 | 9 | Gợi ý bài tập | Chọn các bài đốt được nhiều calo nhất trong tổng thời gian S phút (người dùng nhập cân nặng và S bằng số phút nguyên từ 1 đến 1440; cả nhân viên và hội viên dùng được). |
 | 10 | Xem thông tin cá nhân | Hội viên xem thông tin và hạn thẻ của chính mình, kèm gói tập hiện tại: tên gói, thời hạn gói, ngày mua gần nhất, giá đã trả (mục 6.10). |
@@ -33,7 +33,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được đ�
 | 12 | Thêm nhân viên | Chuyển thành quyền của admin, gộp vào chức năng 14. |
 | 13 | Hiển thị toàn bộ khách hàng | Nhân viên xem bảng mọi khách (mã, họ tên, SĐT, ngày đăng ký, ngày hết hạn, trạng thái thẻ) kèm tổng số khách, sắp theo mã. |
 | 14 | Quản lý tài khoản (admin) | Xem danh sách tài khoản nhân viên và admin; thêm nhân viên hoặc admin; khóa, mở khóa; xóa; đặt lại mật khẩu. Không tự khóa, tự xóa; không khóa, xóa admin cuối cùng; tên đăng nhập không trùng. |
-| 15 | Quản lý gói tập (admin) | Thêm gói; sửa tên, giá, thời hạn; xóa gói. Không xóa gói đang có hội viên còn hạn dùng hoặc đang nằm trong yêu cầu gia hạn chờ duyệt. |
+| 15 | Quản lý gói tập (admin) | Thêm gói; sửa tên, giá, thời hạn; xóa gói. Không xóa gói đang có hội viên còn hạn dùng hoặc đang nằm trong yêu cầu gia hạn chờ duyệt. Gói đang có yêu cầu chờ duyệt thì chỉ đổi được tên, không đổi được thời hạn và giá. Đóng, mở hàng đợi gia hạn; quy trình đổi giá: đóng hàng đợi → duyệt hoặc từ chối hết yêu cầu → sửa gói → mở lại hàng đợi (mục 6.11). |
 | 16 | Thống kê (admin) | Tổng số hội viên, doanh thu tổng; số hội viên, lượt mua và doanh thu theo từng gói; doanh thu và số lượt mua của một tháng do admin chọn (mặc định tháng hiện tại, từ năm 2000, không chọn được tháng sau tháng hiện tại). |
 
 ### 2.3. Bảng phân quyền
@@ -51,6 +51,7 @@ Chuyển từ file `Project1_BaoCao_YTuong_final.docx`; code mẫu được đ�
 | Hiển thị toàn bộ khách hàng | Có | Có | Không |
 | Quản lý tài khoản nhân viên, admin | Có | Không | Không |
 | Quản lý gói tập | Có | Không | Không |
+| Đóng, mở hàng đợi gia hạn | Có | Không | Không |
 | Thống kê hội viên, gói, doanh thu | Có | Không | Không |
 | Gợi ý bài tập trong S phút | Có | Có | Có |
 | Đổi mật khẩu | Có | Có | Có |
@@ -76,7 +77,7 @@ Quyền được kiểm tra trong phần xử lý (core), không chỉ ẩn nút
  │                     │                                     │
  └── File lưu trữ: customers.txt, accounts.txt, staffs.txt, gym_packages.txt, exercises.txt,
                    transactions.txt,
-                   renew_requests.txt, prefix_sum.txt, counters.txt ──┘
+                   renew_requests.txt, prefix_sum.txt, counters.txt, settings.txt ──┘
 ```
 
 ## 4. Thiết kế dữ liệu
@@ -143,6 +144,7 @@ unordered_map<string, GymPackage> gymPackages;   // key = ID gói
 unordered_map<string, string> renewRequests;      // key = customerID, value = gymPackageID
 queue<string> renewQueue;                         // customerID theo thứ tự gửi
 // yêu cầu gia hạn chờ duyệt: map chặn gửi trùng, queue giữ thứ tự gửi
+bool renewQueueOpen = true;                       // false: tạm dừng mọi giao dịch mua gói mới (6.11)
 ```
 
 - Mỗi gói có sẵn `durationDays`, nên yêu cầu gia hạn chỉ cần customerID và mã gói. Khi duyệt: hạn mới = max(hạn cũ, hôm nay) + durationDays. Gói tập đọc từ `gym_packages.txt` (khoảng 4 gói: 1, 3, 6, 12 tháng).
@@ -331,20 +333,21 @@ TimCacToHop(i, t):
 - Hội viên chọn "Xin gia hạn" và chọn một gói trong gymPackages. Yêu cầu lưu vào renewRequests (customerID → mã gói) và customerID được đẩy vào renewQueue. Kiểm tra trùng bằng `renewRequests.count(customerID)`: đã có yêu cầu chờ duyệt thì không nhận thêm.
 - Nhân viên chọn "Duyệt yêu cầu": chương trình gọi PeekNextRequest để xem yêu cầu đầu hàng đợi (customerID, mã gói) mà không lấy ra, đồng thời kiểm tra khách còn tồn tại. Nhân viên xem rồi chọn đồng ý hoặc từ chối, chương trình gọi ProcessNextRequest(approve) (6.6). Khách đã bị xóa thì yêu cầu chỉ có thể bị bỏ.
 - Khi thoát, yêu cầu chưa duyệt được ghi ra file, mỗi dòng `customerID|gymPackageID` theo thứ tự trong queue. Khi khởi động, đọc từng dòng và đẩy vào cả map lẫn queue.
+- Admin có thể đóng hàng đợi để tạm ngừng nhận yêu cầu mới (6.11).
 
 ### 6.6. Hàm gia hạn gói gym (RenewPackage)
 
-RenewPackage là hàm cốt lõi của chức năng gia hạn. Nhân viên có thể gọi trực tiếp, hoặc ProcessNextRequest gọi sau khi lấy một customerID ra khỏi renewQueue. Trả về true nếu gia hạn thành công.
+RenewPackage là hàm cốt lõi của chức năng gia hạn. Phần gia hạn thật sự nằm trong hàm nội bộ ApplyRenewal: RenewPackage (gia hạn trực tiếp, khách mới) kiểm tra hàng đợi đang mở rồi gọi nó; ProcessNextRequest gọi thẳng nó sau khi lấy một customerID ra khỏi renewQueue, nên yêu cầu cũ vẫn duyệt được khi hàng đợi đã đóng. Trả về true nếu gia hạn thành công.
 
 - Khách hoặc gói không tồn tại (ví dụ khách đã bị xóa sau khi gửi yêu cầu) thì trả về false, không thay đổi gì.
 - Mốc = max(hạn cũ, hôm nay): thẻ còn hiệu lực thì cộng nối tiếp, đã hết hạn thì tính từ hôm nay.
 - Hạn mới = mốc + durationDays; đổi lại chuỗi bằng ToDateString, ghi vào expiryDate.
 - Đẩy (hạn mới, customerID) vào min-heap ở 6.1.
 - Ghi một Transaction (hôm nay, khách, gói, giá hiện tại) vào lịch sử mua (4.6).
-- PeekNextRequest(customerID, gymPackageID) trả trạng thái yêu cầu đầu hàng đợi (rỗng, khách đã bị xóa, hoặc hợp lệ) mà không lấy ra. ProcessNextRequest(approve) lấy yêu cầu ra và xóa customerID khỏi renewRequests trong cả hai trường hợp; approve = false thì dừng ở đó; approve = true thì kiểm tra khách chưa bị xóa rồi mới gọi RenewPackage. Trả true chỉ khi đã gia hạn thành công.
+- PeekNextRequest(customerID, gymPackageID) trả trạng thái yêu cầu đầu hàng đợi (rỗng, khách đã bị xóa, hoặc hợp lệ) mà không lấy ra. ProcessNextRequest(approve) lấy yêu cầu ra và xóa customerID khỏi renewRequests trong cả hai trường hợp; approve = false thì dừng ở đó; approve = true thì kiểm tra khách chưa bị xóa rồi mới gọi ApplyRenewal. Trả true chỉ khi đã gia hạn thành công.
 
 ```cpp
-bool RenewPackage(const string& customerID, const string& gymPackageID) {
+bool ApplyRenewal(const string& customerID, const string& gymPackageID) { // nội bộ renewal.cpp
     auto cit = customers.find(customerID);
     auto pit = gymPackages.find(gymPackageID);
     if (cit == customers.end() || pit == gymPackages.end()) return false;
@@ -355,6 +358,10 @@ bool RenewPackage(const string& customerID, const string& gymPackageID) {
     expiryHeap.push({newExpiry, customerID});
     transactions.push_back({today, customerID, gymPackageID, pit->second.price});
     return true;
+}
+
+bool RenewPackage(const string& customerID, const string& gymPackageID) {
+    return renewQueueOpen && ApplyRenewal(customerID, gymPackageID);
 }
 
 enum class RequestStatus { EMPTY, CUSTOMER_DELETED, OK };
@@ -375,13 +382,13 @@ bool ProcessNextRequest(bool approve) { // nhân viên duyệt
     renewRequests.erase(customerID);                  // cả hai trường hợp đều xóa khỏi map
     if (!approve) return false;                       // từ chối: chỉ bỏ yêu cầu
     if (!customers.count(customerID)) return false;   // khách đã bị xóa
-    return RenewPackage(customerID, gymPackageID);
+    return ApplyRenewal(customerID, gymPackageID);    // được cả khi hàng đợi đã đóng
 }
 ```
 
 ### 6.7. Thêm khách hàng mới (AddCustomer)
 
-- Nhân viên nhập họ tên, SĐT và chọn gói tập. Gói không tồn tại thì không tạo khách.
+- Nhân viên nhập họ tên, SĐT và chọn gói tập. Gói không tồn tại, hoặc hàng đợi gia hạn đang đóng (6.11), thì không tạo khách.
 - customerID do GenerateCustomerID sinh từ bộ đếm customerCounter (lưu trong counters.txt), dạng KH000001, KH000002, ...
 - Khách được tạo với registerDate là hôm nay và expiryDate = registerDate; sau đó gọi RenewPackage với gói đã chọn để tính hạn và đẩy phần tử của khách vào min-heap. Nhờ vậy ngày hết hạn luôn do một hàm duy nhất tính và expiryDate không bao giờ rỗng khi ConvertToDays đọc.
 - Tạo tài khoản hội viên với username là customerID, mật khẩu mặc định trùng customerID (6.4).
@@ -397,6 +404,7 @@ string GenerateCustomerID() {
 }
 
 bool AddCustomer(const string& name, const string& phone, const string& gymPackageID) {
+    if (!renewQueueOpen) return false;                  // hàng đợi đang đóng (6.11)
     if (!gymPackages.count(gymPackageID)) return false; // gói không tồn tại
     string id = GenerateCustomerID();
     customers[id] = {id, name, phone, today, today};       // expiryDate = registerDate
@@ -413,6 +421,7 @@ bool AddCustomer(const string& name, const string& phone, const string& gymPacka
 - Thêm tài khoản: mật khẩu ban đầu bằng tên đăng nhập. Nhân viên để trống tên đăng nhập thì được cấp mã NVxxx; admin phải nhập. Tên tự nhập không có khoảng trắng và không được có dạng KH<số> hoặc NV<số> (trùng mã tự cấp).
 - Khóa hoặc xóa: xét "admin cuối cùng đang hoạt động" trước, rồi mới xét "chính mình". Người gọi luôn là admin đang hoạt động, nên sau mọi thao tác vẫn còn ít nhất một admin đăng nhập được.
 - Xóa gói: bị chặn nếu còn yêu cầu chờ duyệt chọn gói đó, hoặc có khách còn hạn mà lần mua gần nhất là gói đó.
+- Sửa gói: đổi thời hạn hoặc giá bị chặn (`PACKAGE_IN_REQUEST`) nếu còn yêu cầu chờ duyệt chọn gói đó, vì khách đã xin theo thời hạn và giá cũ. Thông báo nêu số yêu cầu đang chờ. Chỉ đổi tên thì vẫn được. Quy trình đổi giá ở mục 6.11.
 
 ### 6.9. Thống kê và cách tính doanh thu (admin)
 
@@ -452,6 +461,23 @@ MonthlyRevenue GetMonthlyRevenue(int month, int year) {
 - Thẻ đã hết hạn: vẫn hiện tên gói, thêm "(đã hết hạn)".
 - Khách không có giao dịch nào (dữ liệu cũ): cả bốn dòng là "Chưa rõ".
 - Gói đã bị admin xóa: tên gói là "Chưa rõ (mã gói X)" với mã lấy từ giao dịch, thời hạn là "Chưa rõ"; ngày mua và giá vẫn hiện.
+
+### 6.11. Đóng, mở hàng đợi gia hạn (admin)
+
+Trạng thái `renewQueueOpen` là MỞ (mặc định) hoặc ĐÓNG. Chỉ admin đổi được, bằng `SetRenewQueueOpen(actorID, open)`. Trạng thái lưu trong `settings.txt` (`renewQueue|OPEN` hoặc `renewQueue|CLOSED`) nên giữ nguyên sau khi khởi động lại; dữ liệu cũ không có file này thì coi là MỞ.
+
+**Quy trình đổi thời hạn hoặc giá của gói:** đóng hàng đợi → duyệt hoặc từ chối hết yêu cầu đang chờ → sửa gói → mở lại hàng đợi.
+
+| Thao tác | Khi hàng đợi đóng |
+| --- | --- |
+| Hội viên gửi yêu cầu gia hạn | Bị chặn: "Phòng gym tạm ngừng nhận yêu cầu gia hạn, vui lòng thử lại sau" |
+| Nhân viên, admin gia hạn trực tiếp | Bị chặn: "Hàng đợi đang đóng để cập nhật gói tập, tạm thời không gia hạn được." |
+| Thêm khách hàng mới | Bị chặn: "Hàng đợi đang đóng để cập nhật gói tập, tạm thời không thêm khách hàng mới được." |
+| Duyệt, từ chối yêu cầu đã gửi | Vẫn làm được |
+
+- Việc chặn nằm trong core (`SendRenewRequest`, `RenewPackage`, `CreateCustomer`), không chỉ ẩn nút; bị chặn thì không ghi giao dịch và không đổi dữ liệu.
+- Mỗi lần admin đăng nhập khi hàng đợi đang đóng, chương trình nhắc mở lại: Qt hiện hộp thoại và dải nhắc màu đỏ phía trên mọi trang, console in ra trước menu. Nhân viên thấy dải thông báo (Qt) hoặc dòng thông báo (console).
+- Qt: khung "Hàng đợi: Đang mở / Đã đóng (N yêu cầu chờ)" kèm nút Đóng / Mở (có xác nhận) ở trang Gói tập và trang Duyệt yêu cầu của admin. Console: mục 16 của menu quản trị.
 
 ## 7. Nguồn dữ liệu tham khảo
 

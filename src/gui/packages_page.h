@@ -7,8 +7,10 @@
 class QLabel;
 class QPushButton;
 class QTableWidget;
+class QueuePanel;
 
-// Trang Gói tập (admin): bảng gói kèm số hội viên còn hạn đang dùng; thêm, sửa, xóa (hỏi xác nhận).
+// Trang Gói tập (admin): bảng gói kèm số hội viên còn hạn đang dùng; thêm, sửa, xóa (hỏi xác nhận);
+// khung đóng/mở hàng đợi gia hạn (QueuePanel).
 class PackagesPage : public PageBase {
     Q_OBJECT
 
@@ -24,6 +26,7 @@ private:
     void RemoveClicked();
 
     std::string actorID;
+    QueuePanel* queuePanel;
     QTableWidget* table;
     QPushButton* editButton;
     QPushButton* removeButton;

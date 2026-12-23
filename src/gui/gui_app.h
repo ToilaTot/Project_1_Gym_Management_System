@@ -16,5 +16,6 @@ std::string FindDataDir();
 
 // Nối luồng phiên làm việc: LoginWindow -> (đăng nhập đúng) MainWindow -> (Đăng xuất) LoginWindow.
 // Mỗi phiên một MainWindow, tự xóa khi đóng; đóng MainWindow thì nó gọi SaveAll.
+// Admin đăng nhập khi hàng đợi gia hạn đang đóng thì hiện hộp thoại nhắc mở lại.
 // Đóng cửa sổ đang hiện mà không đăng xuất thì thoát chương trình.
 void ConnectLoginFlow(LoginWindow& login);
